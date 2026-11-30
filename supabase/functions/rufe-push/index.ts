@@ -18,6 +18,12 @@
    v760 (Version 5): neues Sprachlob an die Eltern des Kindes (lob_push_faellig, einmal je Lob und Konto,
    Ruhezeit je Konto, nur Lobs der letzten zwei Tage). Fehlt die Funktion, passiert nichts.
 
+   v997 (Version 7, Rückmeldung eines Vaters mit iPhone 28.11.: Benachrichtigungen „gar nicht oder alle auf einmal“):
+   Apple stellt Pushes ohne Dringlichkeit bei wenig Akku verzögert zu. Rufe, die sofort gehen sollen (Trainerteam,
+   @alle, Erwähnung, Antwort), kurzfristige Absagen und nachgeholte Meldungen gehen jetzt mit Urgency „high“, die
+   gebündelten („N neue Adler-Rufe“) mit „normal“. TTL 24 Stunden – eine Bündelung von vorgestern hilft niemandem.
+   Abgelehnte Zustellungen (außer abgemeldeten Geräten) werden gezählt („fehler“) und mit Statuscode protokolliert.
+
    NIE von Hand mit dem echten Cron-Schlüssel aufrufen (CLAUDE.md): Die Datenbank merkt sich
    jeden Aufruf als versendet. Schlüssel kommen aus dem Vault (RPC adler_geheimnis, v643). */
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -65,17 +71,20 @@ Deno.serve(async (req) => {
     const ids = [...new Set(faellig.map((f: any) => f.user_id))];
     const { data: subs } = await admin.from("push_subscriptions").select("endpoint,p256dh,auth,user_id").in("user_id", ids);
     const gone: string[] = [];
-    let sent = 0;
+    let sent = 0, fehler = 0;
+    const dringlich = (f: any) => f.tag === "rufe" ? !/^\d+ neue Adler-Rufe$/.test(String(f.text || "")) : !String(f.tag || "").startsWith("nest-");
     const schon = new Set<string>();   // v705: ein Handy für mehrere Konten – je Art nur einmal
     for (const f of faellig as any[]) {
       const payload = JSON.stringify({ title: f.titel, body: f.text, url: f.url, tag: f.tag });
       for (const s of (subs || []).filter((x: any) => x.user_id === f.user_id)) {
         if (schon.has(s.endpoint + "|" + f.tag)) continue; schon.add(s.endpoint + "|" + f.tag);
-        try { await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } } as any, payload); sent++; }
-        catch (e: any) { const c = e?.statusCode; if (c === 404 || c === 410 || c === 403) gone.push(s.endpoint); }
+        try { await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } } as any, payload,
+                { TTL: 86400, urgency: dringlich(f) ? "high" : "normal" }); sent++; }
+        catch (e: any) { const c = e?.statusCode; if (c === 404 || c === 410 || c === 403) gone.push(s.endpoint);
+          else { fehler++; console.error("push abgelehnt", c, new URL(s.endpoint).host, String(e?.body || e).slice(0, 200)); } }
       }
     }
     if (gone.length) await admin.from("push_subscriptions").delete().in("endpoint", gone);
-    return json({ ok: true, empfaenger: faellig.length, wiewars: (ww || []).length, nachgeholt: (ws || []).length, portraet: (pp || []).length, lob: (lp || []).length, absagen: (ap || []).length, sent, removed: gone.length });
+    return json({ ok: true, empfaenger: faellig.length, wiewars: (ww || []).length, nachgeholt: (ws || []).length, portraet: (pp || []).length, lob: (lp || []).length, absagen: (ap || []).length, sent, fehler, removed: gone.length });
   } catch (e) { return json({ error: String(e) }, 500); }
 });
