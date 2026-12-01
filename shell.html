@@ -218,6 +218,8 @@
     <!-- v936 (Charles 21.11.): fester Einstieg in die Steckbrief-Übersicht – vorher nur in der Heimspiel-Karte des Adler Nest -->
     <button class="btn" id="kader-steckbriefe" onclick="if(typeof steckbriefUebersichtOpen==='function')steckbriefUebersichtOpen()" style="display:flex;flex:1;justify-content:center;align-items:center;gap:8px;min-height:48px;font-size:var(--s-karte)">📖 Steckbriefe</button>
   </div>
+  <!-- v997 (Charles 01.12.): Buchstaben aus dem Tagebuch-Export (kader.alias) auf Tipp hinter den Namen zeigen -->
+  <div style="display:flex;justify-content:flex-end;margin:-2px 0 8px"><button type="button" class="ftag" id="kader-alias-knopf" aria-pressed="false" onclick="if(typeof kaderAliasUmschalten==='function')kaderAliasUmschalten(this)" style="min-height:44px">🔤 Aliasse</button></div>
   <div class="frow">
     <button class="ftag active" aria-pressed="true" onclick="setF('all',this)">Alle</button>
     <button class="ftag" aria-pressed="false" onclick="setF('tw',this)">🥅 TW-Option</button>
