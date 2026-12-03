@@ -1,0 +1,62 @@
+# Auftragspaket: Übung und Skizze zur C-Lizenz-Abschlussleistung 7.1 (Spielform mit Video)
+
+Repo `SV-Adler-Dellbrueck/u9-app`, Stand 03.12.2026. Gilt zusammen mit `CLAUDE.md` und
+`Projektgedaechtnis/skizzen-format.md` im privaten Repo.
+
+> **Status: offen.** Gedreht wird am Freitag, 04.12.2026, im Training – die Übung muss vorher in der App stehen.
+
+## Ausgangslage
+
+Aufgabe 7.1 der C-Lizenz (Profil Jugend), Abschlussleistung: eine Spielform mit der eigenen Mannschaft planen
+und durchführen, Planung als Dokument nach der FVM-Vorlage, dazu ein Video (Erklärung höchstens 2 Minuten,
+danach 4–5 Minuten ungeschnitten ab dem ersten rollenden Ball, gesamt höchstens 8 Minuten) und drei
+Videokommentare. Vorgabe: mindestens 2, höchstens 4 Feldspieler je Team plus 2 Torhüter.
+
+## Beschlossen (Charles, 03.12.2026)
+
+- Spielform im Spielformat der U9: **3+1 gegen 3+1 auf zwei Jugendtore** (Kreis Köln, F-Jugend: ca. 25 × 20 m,
+  Tore auf 1,65 m begrenzt, Treffer nur aus der gegnerischen Hälfte). Liegt innerhalb der Aufgabe.
+- Thema aus 3.1 weitergeführt: Platz sehen, breit bleiben, Seite wechseln. Neu: Der Torwart ist Teil des
+  Seitenwechsels (Rückpass, flache Eröffnung auf die freie Seite).
+- Stufe 2: Tor nach Seitenwechsel zählt **doppelt**, Tor ohne Seitenwechsel zählt einfach (Spielfluss für Achtjährige).
+- Ruf des Trainers bei gültigem Wechsel: „Seite!“ – nicht „Wechsel!“, das gehört am Spieltag der Rotation.
+- Die Form taugt für die U9, deshalb **kein** „Lehrgang“ im Namen.
+- Drehtag Freitag, 04.12.2026, erwartet 9–12 Kinder. Markus filmt, Peter übernimmt die zweite Gruppe.
+- Gefilmt wird Stufe 2 (eng): Erklärung am aufgebauten Feld, dann 5 Minuten ungeschnitten.
+
+## Die Übung
+
+`nachtrag.json` in diesem Ordner, Schema `adler-uebungen/1`, eine Übung:
+**„Zwei-Seiten-Spiel 3+1 – Torwart öffnet die freie Seite“** (`passspiel`, 8–10 Spieler, 17 Min., diff 2 wie die
+Schwesterübung „Zwei-Seiten-Spiel – Platz suchen, Seite wechseln“).
+
+### Absicht der Skizze (quer)
+
+- Ganzes Feld `[30,20,220,140]`, Jugendtore links und rechts mittig, Mittellinie quer.
+- Fünf Markierungsteller auf y = 90 von Tor zu Tor = Längslinie; zwei Teller an den Enden der Mittellinie.
+  Hütchen nur an den Ecken (Regel 27.11.).
+- Grün greift nach rechts an: TW links, Flitzer oben mit Ball, Flitzer unten frei, Jäger vorn.
+  Rot: drei Feldspieler, zwei davon auf der oberen Seite (Ballseite überladen), TW rechts.
+- 1 Rückpass zum TW · 2 TW eröffnet flach auf die freie untere Seite · 3 Flitzer dribbelt in den freien Raum.
+- Trainer unter der Mittellinie außen (Wechselzone wie am Spieltag).
+- Vorab im Projekt-Chat mit `doku/auftrag-lehrgangsskizzen/export-skizzen.js` gerendert: keine Konsolenfehler,
+  engster Spielerabstand 27,9, Nummernkreise frei.
+
+## Aufgaben in dieser Reihenfolge
+
+1. `nachtrag.json` mit `_euPruefung` und die Skizze mit `_eiSkizzeFehler` prüfen; Beanstandungen melden, bevor
+   etwas geschrieben wird.
+2. Übung wörtlich in `uebungen/bibliothek.json` aufnehmen (Stand hochzählen). `kurz` hat 76 Zeichen, die zwölf
+   Überschriften in `ablauf_lang` stehen je auf eigener Zeile – nichts umformulieren.
+3. Prüffall in `tests/checks/` nach der neuen Version; `node tests/run.js` grün; `sw.js` hochzählen;
+   Funktionsübersicht und Hilfe nur, wenn betroffen.
+4. Bild mit dem Exportskript nach `.wissen/Projektgedaechtnis/skizzen/aufgabe-c-7-1/zwei-seiten-spiel-3plus1.png`
+   (eigenes kleines Skript in diesem Ordner, wie bei 4.2).
+5. Im privaten Repo: Nachtrag in `Projektgedaechtnis/stand.md` (neuer Abschnitt B14 „C-Lizenz Aufgabe 7.1“) und
+   Eintrag in `entscheidungen.md` mit den Beschlüssen oben.
+
+## Abnahme
+
+- Die Übung steht nach dem Merge beim nächsten Öffnen der Trainer-App unter Passspiel, Skizze wie im Bild.
+- Materialliste: 2 Jugendtore · 4 Hütchen · 7 Markierungsteller · 1 Ball (Trainer zählt nicht).
+- Kein Kindername in Repo, Skizze oder Commit.
