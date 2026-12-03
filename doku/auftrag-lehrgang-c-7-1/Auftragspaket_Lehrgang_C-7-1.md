@@ -19,6 +19,9 @@ Videokommentare. Vorgabe: mindestens 2, höchstens 4 Feldspieler je Team plus 2 
 - Thema aus 3.1 weitergeführt: Platz sehen, breit bleiben, Seite wechseln. Neu: Der Torwart ist Teil des
   Seitenwechsels (Rückpass, flache Eröffnung auf die freie Seite).
 - Stufe 2: Tor nach Seitenwechsel zählt **doppelt**, Tor ohne Seitenwechsel zählt einfach (Spielfluss für Achtjährige).
+- Statt einer Längslinie ein **4 m breiter Korridor** (Charles, 03.12.2026): Ein ganz kurzer Pass über eine Linie
+  soll nicht als Seitenwechsel reichen. Gültig: Pass von außerhalb nach außerhalb, Dribbling durch den Korridor
+  oder über den Torwart. Im Korridor darf jeder spielen, er ist keine Sperrzone.
 - Ruf des Trainers bei gültigem Wechsel: „Seite!“ – nicht „Wechsel!“, das gehört am Spieltag der Rotation.
 - Die Form taugt für die U9, deshalb **kein** „Lehrgang“ im Namen.
 - Drehtag Freitag, 04.12.2026, erwartet 9–12 Kinder. Markus filmt, Peter übernimmt die zweite Gruppe.
@@ -33,7 +36,8 @@ Schwesterübung „Zwei-Seiten-Spiel – Platz suchen, Seite wechseln“).
 ### Absicht der Skizze (quer)
 
 - Ganzes Feld `[30,20,220,140]`, Jugendtore links und rechts mittig, Mittellinie quer.
-- Fünf Markierungsteller auf y = 90 von Tor zu Tor = Längslinie; zwei Teller an den Enden der Mittellinie.
+- Korridor von Tor zu Tor: zwei Linien aus je vier Markierungstellern auf y = 76 und y = 104 (rund 4 m bei 20 m
+  Feldbreite); zwei Teller an den Enden der Mittellinie. Der Torwart steht vor seinem Tor im Korridor.
   Hütchen nur an den Ecken (Regel 27.11.).
 - Grün greift nach rechts an: TW links, Flitzer oben mit Ball, Flitzer unten frei, Jäger vorn.
   Rot: drei Feldspieler, zwei davon auf der oberen Seite (Ballseite überladen), TW rechts.
@@ -46,7 +50,7 @@ Schwesterübung „Zwei-Seiten-Spiel – Platz suchen, Seite wechseln“).
 
 1. `nachtrag.json` mit `_euPruefung` und die Skizze mit `_eiSkizzeFehler` prüfen; Beanstandungen melden, bevor
    etwas geschrieben wird.
-2. Übung wörtlich in `uebungen/bibliothek.json` aufnehmen (Stand hochzählen). `kurz` hat 76 Zeichen, die zwölf
+2. Übung wörtlich in `uebungen/bibliothek.json` aufnehmen (Stand hochzählen). `kurz` hat 77 Zeichen, die zwölf
    Überschriften in `ablauf_lang` stehen je auf eigener Zeile – nichts umformulieren.
 3. Prüffall in `tests/checks/` nach der neuen Version; `node tests/run.js` grün; `sw.js` hochzählen;
    Funktionsübersicht und Hilfe nur, wenn betroffen.
@@ -58,5 +62,5 @@ Schwesterübung „Zwei-Seiten-Spiel – Platz suchen, Seite wechseln“).
 ## Abnahme
 
 - Die Übung steht nach dem Merge beim nächsten Öffnen der Trainer-App unter Passspiel, Skizze wie im Bild.
-- Materialliste: 2 Jugendtore · 4 Hütchen · 7 Markierungsteller · 1 Ball (Trainer zählt nicht).
+- Materialliste: 2 Jugendtore · 4 Hütchen · 10 Markierungsteller · 1 Ball (Trainer zählt nicht).
 - Kein Kindername in Repo, Skizze oder Commit.
