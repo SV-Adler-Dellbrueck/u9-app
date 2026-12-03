@@ -3,7 +3,7 @@
 Repo `SV-Adler-Dellbrueck/u9-app`, Stand 03.12.2026. Gilt zusammen mit `CLAUDE.md` und
 `Projektgedaechtnis/skizzen-format.md` im privaten Repo.
 
-> **Status: offen.** Gedreht wird am Freitag, 04.12.2026, im Training – die Übung muss vorher in der App stehen.
+> **Status: erledigt (03.12.2026, v998).** Übung in `uebungen/bibliothek.json` (Stand 2026-12-03-1), Prüffall `v998-c-7-1-zwei-seiten-3plus1.js`, Bilder und GIF mit `export-skizzen.js` in diesem Ordner nach `Projektgedaechtnis/skizzen/aufgabe-c-7-1/` im privaten Repo; Nachtrag B14 und Entscheidung dort. Gedreht wird am Freitag, 04.12.2026, im Training.
 
 ## Ausgangslage
 
