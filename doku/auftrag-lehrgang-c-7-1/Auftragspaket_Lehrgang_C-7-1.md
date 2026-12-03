@@ -20,8 +20,10 @@ Videokommentare. Vorgabe: mindestens 2, höchstens 4 Feldspieler je Team plus 2 
   Seitenwechsels (Rückpass, flache Eröffnung auf die freie Seite).
 - Stufe 2: Tor nach Seitenwechsel zählt **doppelt**, Tor ohne Seitenwechsel zählt einfach (Spielfluss für Achtjährige).
 - Statt einer Längslinie ein **4 m breiter Korridor** (Charles, 03.12.2026): Ein ganz kurzer Pass über eine Linie
-  soll nicht als Seitenwechsel reichen. Gültig: Pass von außerhalb nach außerhalb, Dribbling durch den Korridor
-  oder über den Torwart. Im Korridor darf jeder spielen, er ist keine Sperrzone.
+  soll nicht als Seitenwechsel reichen. Gültig: Pass von außerhalb nach außerhalb oder über den Torwart. Im Korridor
+  darf jeder spielen, er ist keine Sperrzone.
+- **Dribbling durch den Korridor zählt nicht als Seitenwechsel** (Charles, 03.12.2026): Die Kinder sollen den
+  Pass lernen, nicht das Alleingehen. Pfeil 3 der Skizze ist ein Dribbling auf derselben Seite nach der Eröffnung.
 - Ruf des Trainers bei gültigem Wechsel: „Seite!“ – nicht „Wechsel!“, das gehört am Spieltag der Rotation.
 - Die Form taugt für die U9, deshalb **kein** „Lehrgang“ im Namen.
 - Drehtag Freitag, 04.12.2026, erwartet 9–12 Kinder. Markus filmt, Peter übernimmt die zweite Gruppe.
