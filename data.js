@@ -6563,6 +6563,8 @@ const UEBUNG_ART_VORSCHLAG={
   "Lehrgang – Fünf-Sekunden-Jagd":"spiel",
   "Lehrgang – Erster attackiert, Zweiter sichert":"spiel",
   "Lehrgang – Drei Bahnen, klare Zuständigkeit":"spiel",
+  /* v998 – C-Lizenz Abschlussleistung 7.1 (doku/auftrag-lehrgang-c-7-1): 3+1 gegen 3+1 im U9-Format, Spielform wie 3.1 */
+  "Zwei-Seiten-Spiel 3+1 – Torwart öffnet die freie Seite":"spiel",
   /* v833 – Technik-Parcours (Training 16.11., Auftrag doku/auftrag-uebung-technik-parcours): acht Stationen, der Ablauf
      je Station ist vorgegeben – Übungsform, wie im Paket beschlossen. */
   "Technik-Parcours – acht Stationen, freie Wahl, Laufzettel":"uebung",
@@ -6773,4 +6775,6 @@ const UEBUNG_BETREUUNG_VORSCHLAG={
   "Lehrgang – Fünf-Sekunden-Jagd":"fuehrt",
   "Lehrgang – Erster attackiert, Zweiter sichert":"fuehrt",
   "Lehrgang – Drei Bahnen, klare Zuständigkeit":"fuehrt",
+  /* v998: C-Lizenz 7.1 – der Trainer ruft „Seite!“ bei gültigem Wechsel und zählt die Shot Clock */
+  "Zwei-Seiten-Spiel 3+1 – Torwart öffnet die freie Seite":"fuehrt",
 };
