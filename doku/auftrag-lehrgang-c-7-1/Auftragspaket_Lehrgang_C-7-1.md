@@ -25,7 +25,7 @@ Videokommentare. Vorgabe: mindestens 2, höchstens 4 Feldspieler je Team plus 2 
 - **Dribbling durch den Korridor zählt nicht als Seitenwechsel** (Charles, 03.12.2026): Die Kinder sollen den
   Pass lernen, nicht das Alleingehen. Pfeil 3 der Skizze ist ein Dribbling auf derselben Seite nach der Eröffnung.
 - **Vollständiges Setting wie bei allen Übungen (Grundsatz 22.11.2026)** mit Provokationsregeln (Charles, 03.12.2026):
-  Doppelpass direkt vor dem Abschluss +1, Shot Clock 10 s nach dem Seitenwechsel, Torwart-Prämie, Alle am Ball +1,
+  Doppelpass direkt vor dem Abschluss +1, Shot Clock 15 s nach dem Seitenwechsel (schwerer 10 s), Torwart-Prämie, Alle am Ball +1,
   Direktpass rüber +1, Ballgewinn im Korridor 1 Punkt für die Verteidiger – immer nur eine zur Grundform.
   Wertung additiv: Tor 1, Seitenwechsel per Pass +1.
 - Ruf des Trainers bei gültigem Wechsel: „Seite!“ – nicht „Wechsel!“, das gehört am Spieltag der Rotation.
