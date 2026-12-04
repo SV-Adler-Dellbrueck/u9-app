@@ -24,8 +24,9 @@ module.exports = async function (h) {
   const keys = v => Object.keys(v.skalierung || {}).sort((a, b) => a - b).join("/");
   const spieltag = (vor.vorlagen || []).filter(v => /^L(1-[56]|2-[56]|3-[45]|4-[678]|5-[456]|6-[345]) /.test(String(v.name)));  // v667: dazu die sechs des Saisonformats
   /* v700: L5-7 „Endzone und Fähnchen“ ist eine Zusatz-Einheit mit 8/10/12/14, aber keine des Spieltags. */
-  const zusatz = (vor.vorlagen || []).filter(v => /^L5-7 /.test(String(v.name)));
-  if (zusatz.length !== 1 || keys(zusatz[0]) !== "8/10/12/14") probleme.push(`L5-7: ${zusatz.map(v => keys(v)).join(", ") || "fehlt"} statt 8/10/12/14`);
+  /* v1002: dazu L6-6 „Zurückholen“ (drei Stationen, Auftrag 04.12.) – ebenfalls 8/10/12/14. */
+  const zusatz = (vor.vorlagen || []).filter(v => /^L(5-7|6-6) /.test(String(v.name)));
+  if (zusatz.length !== 2 || zusatz.some(v => keys(v) !== "8/10/12/14")) probleme.push(`L5-7/L6-6: ${zusatz.map(v => keys(v)).join(", ") || "fehlt"} statt 8/10/12/14`);
   /* v790: L5-8 „Anbieten“ läuft im Käfig mit zwei Stationen: 8/10/12 (der Käfig trägt keine drei). */
   const zusatz8 = (vor.vorlagen || []).filter(v => /^L5-8 /.test(String(v.name)));
   if (zusatz8.length !== 1 || keys(zusatz8[0]) !== "6/8/10/12/14") probleme.push(`L5-8: ${zusatz8.map(v => keys(v)).join(", ") || "fehlt"} statt 6/8/10/12/14`);   // v870: dazu 6 und 14
