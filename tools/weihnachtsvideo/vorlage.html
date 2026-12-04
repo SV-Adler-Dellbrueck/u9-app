@@ -34,6 +34,30 @@
   #titel{ font:800 150px/1.02 'Barlow Condensed',sans-serif; margin-top:18px; text-shadow:0 6px 24px #0007; }
   #unter{ font:600 56px/1.25 'Barlow',sans-serif; margin-top:36px; color:var(--hell); max-width:900px; }
   #adler{ position:absolute; width:620px; height:620px; object-fit:contain; transform-origin:50% 100%; filter:drop-shadow(0 24px 40px #0007); }
+  /* Karte ohne Foto: Adler-Pose mit großem Buchstaben */
+  .bst{ position:absolute; left:26px; top:26px; width:170px; height:170px; border-radius:50%; background:var(--gold); color:var(--nacht);
+        font:800 120px/170px 'Barlow Condensed',sans-serif; text-align:center; box-shadow:0 10px 30px #0006; }
+  #foto{ position:relative; }
+  #foto.mitbst img{ position:absolute; left:6%; bottom:3%; width:88%; height:74%; }
+  /* Elternszenen: Fotos rechts im Goldrahmen, nacheinander mit Überblendung und langsamem Zoom */
+  #fotoband{ position:absolute; left:940px; top:170px; width:860px; height:560px; border-radius:36px; overflow:hidden; border:8px solid var(--gold); box-shadow:0 30px 80px #0008; background:#ffffff1a; }
+  #fotoband img{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; opacity:0; }
+  body.mitband #rahmen{ width:740px; }
+  body.mitband #titel{ font-size:130px; }
+  /* Zahlen */
+  #zahlen{ position:absolute; left:150px; right:150px; top:470px; display:flex; gap:44px; }
+  .zahl{ flex:1; background:#ffffff14; border:4px solid #ffffff33; border-radius:30px; padding:34px 20px 30px; text-align:center; }
+  .zahl b{ display:block; font:800 150px/1 'Barlow Condensed',sans-serif; color:var(--gold); text-shadow:0 6px 24px #0006; }
+  .zahl span{ display:block; margin-top:16px; font:600 46px/1.1 'Barlow',sans-serif; color:var(--hell); }
+  #stand{ position:absolute; left:150px; top:850px; font:600 44px 'Barlow',sans-serif; color:var(--hell); opacity:.8; }
+  body.zahlen #rahmen{ top:170px; }
+  /* Übergang: Collage aller Kinder, danach harter Schnitt auf die erste Karte */
+  #collage{ position:absolute; left:0; right:0; top:420px; display:flex; flex-wrap:wrap; justify-content:center; gap:24px; padding:0 120px; transform-origin:50% 0; }
+  .kachel{ box-sizing:border-box; position:relative; width:190px; height:240px; border-radius:22px; overflow:hidden; border:6px solid var(--gold); background:radial-gradient(circle at 50% 40%, #fff, #dbeafe 70%); box-shadow:0 14px 36px #0007; }
+  .kachel img{ width:100%; height:100%; object-fit:cover; }
+  .kachel.pose img{ position:absolute; left:6%; bottom:2%; width:88%; height:74%; object-fit:contain; object-position:50% 100%; }
+  .kachel .bst{ left:10px; top:10px; width:76px; height:76px; font-size:54px; line-height:76px; }
+  body.uebergang #rahmen{ top:150px; }
   .aus{ display:none !important; }
 </style>
 </head>
@@ -46,6 +70,9 @@
       <div class="zeile" id="z-rolle"><span class="marke">Rolle</span><span id="rolle"></span></div>
       <div class="zeile" id="z-form"><span class="marke">Formation</span><span id="formation"></span></div></div></div>
   <div id="rahmen" class="aus"><div id="ueber"></div><div id="titel"></div><div id="unter"></div></div>
+  <div id="fotoband" class="aus"></div>
+  <div id="zahlen" class="aus"></div><div id="stand" class="aus"></div>
+  <div id="collage" class="aus"></div>
   <img id="adler" alt="">
   <img id="wappen" src="../../logo.png" alt="">
   <div id="fuss">SV Adler Dellbrück · U9 I · Hinrunde 2026</div>
@@ -87,7 +114,9 @@ function einrichten(){
     if(!s.rolle)document.getElementById("z-rolle").classList.add("aus");
     if(!s.formation)document.getElementById("z-form").classList.add("aus");
     const f=document.getElementById("foto"), img=document.getElementById("foto-img");
-    if(s.foto){ img.src=s.foto; } else { f.classList.add("adler"); img.src=s.ersatz; }
+    if(s.foto){ img.src=s.foto; }
+    else if(s.pose){ f.classList.add("adler","mitbst"); img.src=s.pose; const b=document.createElement("div"); b.className="bst"; b.textContent=s.buchstabe||""; f.appendChild(b); }
+    else { f.classList.add("adler"); img.src=s.ersatz; }
     Object.assign(adler.style,{width:"440px",height:"440px",right:"40px",bottom:"20px"});
   }else{
     document.getElementById("rahmen").classList.remove("aus");
@@ -95,6 +124,33 @@ function einrichten(){
     document.getElementById("titel").textContent=s.titel||"";
     document.getElementById("unter").textContent=s.unter||"";
     Object.assign(adler.style,{right:"120px",bottom:"110px"});
+    if(s.fotos&&s.fotos.length){
+      document.body.classList.add("mitband");
+      const band=document.getElementById("fotoband"); band.classList.remove("aus");
+      for(const u of s.fotos){ const i=document.createElement("img"); i.src=u; i.alt=""; band.appendChild(i); }
+      Object.assign(adler.style,{width:"340px",height:"340px",right:"40px",bottom:"6px"});
+    }
+    if(s.art==="zahlen"){
+      document.body.classList.add("zahlen");
+      const z=document.getElementById("zahlen"); z.classList.remove("aus");
+      z.innerHTML=(s.zahlen||[]).map(x=>`<div class="zahl"><b>0</b><span></span></div>`).join("");
+      [...z.children].forEach((d,i)=>{ d.querySelector("span").textContent=s.zahlen[i].label; });
+      const st=document.getElementById("stand"); st.classList.remove("aus"); st.textContent=s.stand||"";
+      Object.assign(adler.style,{width:"330px",height:"330px",right:"60px",bottom:"20px"});
+    }
+    if(s.art==="uebergang"){
+      document.body.classList.add("uebergang");
+      const c=document.getElementById("collage"); c.classList.remove("aus");
+      const n=(s.kacheln||[]).length, spalten=Math.max(1,n<=7?n:Math.ceil(n/2));
+      c.style.padding=`0 ${Math.max(60,(1920-spalten*190-(spalten-1)*24)/2)}px`;
+      for(const k of s.kacheln||[]){
+        const d=document.createElement("div"); d.className="kachel"+(k.foto?"":" pose");
+        const i=document.createElement("img"); i.alt=""; i.src=k.foto||k.pose; d.appendChild(i);
+        if(!k.foto){ const b=document.createElement("div"); b.className="bst"; b.textContent=k.buchstabe||""; d.appendChild(b); }
+        c.appendChild(d);
+      }
+      Object.assign(adler.style,{width:"360px",height:"360px",right:"90px",top:"70px",bottom:"auto"});
+    }
   }
   return Promise.all([...document.images].map(i=>i.complete?0:new Promise(r=>{i.onload=i.onerror=r;}))).then(()=>document.fonts.ready);
 }
@@ -106,11 +162,34 @@ function zeigeZeit(t){
   const a=(s.amp||[])[Math.min((s.amp||[]).length-1,Math.max(0,Math.round(t*fps)))]||0;
   const adler=document.getElementById("adler");
   let dx=0, dy=-a*26, rot=Math.sin(t*5.2)*a*4;
-  if(s.art==="intro"){ const k=Math.min(1,t/2.2), e=1-Math.pow(1-k,3); dx=(1-e)*-1500; dy+=(1-e)*-260+Math.sin(t*2.2)*10*e; }
+  if(s.art==="intro"||s.art==="uebergang"){ const k=Math.min(1,t/2.2), e=1-Math.pow(1-k,3); dx=(1-e)*-1500; dy+=(1-e)*-260+Math.sin(t*2.2)*10*e; }
   else dy+=Math.sin(t*1.6)*4;   // auch ohne Stimme lebt er ein wenig
   adler.style.transform=`translate(${dx.toFixed(1)}px,${dy.toFixed(1)}px) rotate(${rot.toFixed(2)}deg)`;
   const ein=Math.min(1,t/0.6);   // Text und Karte blenden in den ersten 0,6 s ein
   for(const id of ["karte","rahmen"]){ const el=document.getElementById(id); el.style.opacity=ein.toFixed(2); el.style.transform=`translateY(${((1-ein)*30).toFixed(1)}px)`; }
+  const dauer=s.sek||10;
+  /* Fotoband: jedes Foto gleich lang, 0,8 s Überblendung, langsamer Zoom */
+  const band=[...document.querySelectorAll("#fotoband img")];
+  if(band.length){
+    const je=dauer/band.length;
+    band.forEach((im,i)=>{ const lok=t-i*je; const auf=Math.min(1,Math.max(0,(lok+0.4)/0.8)), ab=i===band.length-1?1:Math.min(1,Math.max(0,(je-lok+0.4)/0.8));
+      im.style.opacity=(Math.min(auf,ab)).toFixed(3); const z=1.04+0.08*Math.min(1,Math.max(0,lok/je)); im.style.transform=`scale(${z.toFixed(4)})`; });
+  }
+  /* Zahlen: nacheinander hochzählen */
+  const zl=[...document.querySelectorAll("#zahlen .zahl")];
+  zl.forEach((d,i)=>{ const st=0.8+i*Math.min(2.2,(dauer-3)/Math.max(1,zl.length)), k=Math.min(1,Math.max(0,(t-st)/1.4)), e=1-Math.pow(1-k,3);
+    d.style.opacity=Math.min(1,Math.max(0,(t-st+0.3)/0.4)).toFixed(2); d.style.transform=`translateY(${((1-Math.min(1,Math.max(0,(t-st+0.3)/0.4)))*30).toFixed(1)}px)`;
+    d.querySelector("b").textContent=String(Math.round(e*(s.zahlen[i].wert||0))); });
+  /* Übergang: Kacheln erscheinen nacheinander; in den letzten 1,5 s Zoom auf die erste Kachel, dann harter Schnitt */
+  const ka=[...document.querySelectorAll("#collage .kachel")];
+  if(ka.length){
+    const bis=Math.max(2,dauer*0.6);
+    ka.forEach((d,i)=>{ const st=0.6+i*(bis-0.6)/ka.length, k=Math.min(1,Math.max(0,(t-st)/0.5)); d.style.opacity=k.toFixed(2); d.style.transform=`scale(${(0.7+0.3*(1-Math.pow(1-k,3))).toFixed(3)})`; });
+    const zk=Math.min(1,Math.max(0,(t-(dauer-1.5))/1.5)), e=zk*zk;
+    const c=document.getElementById("collage"), r0=ka[0];
+    const cx=r0.offsetLeft+r0.offsetWidth/2, cy=r0.offsetTop+r0.offsetHeight/2;
+    c.style.transformOrigin=`${cx}px ${cy}px`; c.style.transform=`scale(${(1+e*2.2).toFixed(3)})`;
+  }
 }
 </script>
 </body>
