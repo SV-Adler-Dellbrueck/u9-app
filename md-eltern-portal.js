@@ -504,7 +504,7 @@ function dsgvoRenderGate(onOk){
       <li><b>Wozu:</b> Organisation des Trainings- und Spielbetriebs der U9 (Termine, Rückmeldungen, Aufstellung, altersgerechte Förderung).</li>
       <li><b>Zugang:</b> nur per persönlichem Login (E-Mail mit eigenem Passwort oder Einmal-Code). Die Datenbank prüft bei jeder Anfrage, wer fragt – nicht die App.</li>
       <li><b>Nur für euch und das Trainerteam:</b> Notfallkarte, Rückmeldungen, Foto-Freigaben und die Karte eures Kindes. Einschätzungen des Trainerteams bekommt ihr in Worten, nie als Zahl oder Rangliste – auch Kinder sehen keine Zahlen.</li>
-      <li><b>Im Team sichtbar</b> (für angemeldete Eltern und die Kabine): Vornamen und Trikotnummern, Helfer- und Fahrgemeinschaftslisten, Fotos nur mit eurer Freigabe.</li>
+      <li><b>Im Team sichtbar</b> (für angemeldete Eltern und die Kabine): Vornamen und Trikotnummern, Helfer- und Fahrgemeinschaftslisten, Fotos nur mit eurer Freigabe. Eine Abholadresse, die ihr freiwillig bei „Mitfahrt gesucht“ angebt, sieht nur die Familie, die euer Kind mitnimmt (und das Trainerteam); am Tag nach dem Termin wird sie gelöscht.</li>
       <li><b>Fotos:</b> in einem privaten Speicher, nur mit ausdrücklicher Freigabe je Kind in drei Stufen (App-intern, Video, öffentlich; Standard: aus). Auf öffentlichen Seiten und im Adler Nest nur mit der Stufe „öffentlich“ – dort zusammen mit Vorname, Anfangsbuchstabe des Nachnamens und Jahrgang, nie mit dem Geburtsdatum.</li>
       <li><b>Keine Weitergabe:</b> keine Werbung, kein Verkauf; keine Zahlungs-/Kontodaten in der App.</li>
       <li><b>Technik und Dienste:</b> Datenbank bei Supabase in Frankfurt (EU); die App-Dateien samt Schrift und Symbolen kommen von GitHub Pages – kein Aufruf bei Google Fonts oder anderen Schriftdiensten; Wetter über open-meteo, Karten über OpenStreetMap (nur Orts- und Termindaten), die Strecke ab Dellbrück rechnet ein Trainergerät einmal über den OpenStreetMap-Routendienst von FOSSGIS – euer Standort wird dafür nicht abgefragt; Push-Mitteilungen über den Dienst eures Browsers (ohne Kindernamen).</li>
@@ -1157,7 +1157,7 @@ async function elternDashLoad(){
   html+='<div id="saison-slot"></div>';   // v944: Saison-Gruß mit Adler (saisonGruss), direkt unter dem Kopf
   html+=`<section id="fuer-euch" class="fe" aria-label="Für euch" hidden>
     <div class="fe-kopf"><span class="fe-titel">📌 Für euch</span><span id="fe-zahl" class="fe-zahl" aria-live="polite"></span></div>
-    <div id="fe-bahn" class="fe-bahn" tabindex="-1"><div id="akademie-melde-slot"></div><div id="eltern-offen-slot"></div><div id="nest-bogen-slot"></div><div id="feier-slot"></div><div id="mitspielen-slot"></div><div id="fe-todo-slot"><button id="eltern-todo-btn" class="btn btn-zeile" onclick="elternCatOpen('todo')" style="display:none;">
+    <div id="fe-bahn" class="fe-bahn" tabindex="-1"><div id="akademie-melde-slot"></div><div id="eltern-offen-slot"></div><div id="nest-bogen-slot"></div><div id="feier-slot"></div><div id="mitspielen-slot"></div><div id="mitfahrt-slot"></div><div id="fe-todo-slot"><button id="eltern-todo-btn" class="btn btn-zeile" onclick="elternCatOpen('todo')" style="display:none;">
     <span aria-hidden="true" style="flex:none;width:40px;height:40px;border-radius:50%;background:var(--amber-bg);display:flex;align-items:center;justify-content:center;font-size:var(--s-teil);line-height:1">📌</span>
     <span style="flex:1;min-width:0"><span style="display:block;font-size:var(--s-karte);font-weight:800">Zu erledigen</span><span style="display:block;font-size:var(--s-klein);color:var(--text2);font-weight:400;margin-top:1px">Rückmeldungen, Mitbringen, Grillhütte, „Wie war's"</span></span>
     <span id="eltern-todo-badge" style="background:var(--amber-bg);color:var(--amber);border:1px solid var(--amber);font-weight:800;font-size:var(--s-text);border-radius:12px;padding:2px 9px"></span>
@@ -1220,7 +1220,7 @@ async function elternDashLoad(){
         </div>
         <div style="display:flex;gap:6px">${btns}</div>
         ${cur&&cur.kommentar?`<div style="font-size:var(--s-klein);color:#64748b;margin-top:3px">„${esc(cur.kommentar)}"</div>`:""}
-        ${(st==="zugesagt"&&(termin.typ==="spiel"||termin.typ==="turnier")&&termin.heim===false)?`<button onclick="elternCarpoolOpen(${k.spieler_id},${termin.id})" class="btn" style="width:100%;justify-content:center;margin-top:8px">🚗 Fahrgemeinschaft</button>`:""}
+        <!-- v1001: der Knopf „🚗 Fahrgemeinschaft“ je Kind ist in die Mitfahr-Zeile der Karte gewandert (mfZeileHtml) -->
       </div>`;
     }).join("");
     // J5: Rückmelde-Frist – ab dem Vortag wird eine offene Rückmeldung rot & dringlich
@@ -1252,6 +1252,7 @@ async function elternDashLoad(){
       <div style="font-size:var(--s-text);color:#475569;margin-top:4px;line-height:1.4">${wtag} ${d.toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit",year:"numeric"})}${zeit?" · "+zeit:""}${termin.ort?" · "+mapsAnchor(termin.ort):""}${termin.platz?" · 🏟️ "+esc(termin.platz):""}</div>${typeof taChip==="function"?taChip(termin.id,true):""}
       ${(typeof elternAnfahrtHtml==="function")?elternAnfahrtHtml(termin):""}
       ${termin.typ!=="turnier"&&!faelltAus?tdAushangHtml(termin):""}<!-- v1000: beim Turnier steht der Spielplan in der Turnierplan-Karte -->
+      ${typeof mfZeileHtml==="function"?mfZeileHtml(termin):""}<!-- v1001: Mitfahrt auf jedem Auswärtstermin -->
       <div id="wetter-eltern"></div>
       ${trainerJa.length?`<div style="font-size:var(--s-klein);color:#64748b;margin-top:4px">👤 Trainer dabei: ${trainerJa.map(esc).join(", ")}</div>`:""}
       ${(kids.length>=2&&!faelltAus)?`<button onclick="elternRsvpAllYes(${termin.id})" class="btn" style="width:100%;justify-content:center;margin-top:10px">👍 Alle ${kids.length} Kinder zusagen</button>`:""}
@@ -1460,6 +1461,7 @@ async function elternDashLoad(){
   elternHelferTodoLoad();                      // J3: heute als Helfer eingetragen? Erinnerung mit Direktlink
   elternMitbringLoad(kids);                    // Event-Mitbringliste: wer bringt was mit
   mitspielenObenLoad();                        // v995: Kinder-Eltern-Turnier – „Spielt ihr mit?“ in „Für euch“
+  if(typeof mfFuellen==="function")mfFuellen(); // v1001: Mitfahr-Zeilen und „Mitfahrt gesucht“ in „Für euch“
   if(typeof feierObenLoad==="function")feierObenLoad(kids);   // v830: Karte „Weihnachtsfeier“ ganz oben (Welle 2, deshalb geprüft)
   elternBuedchenLoad();                        // v646: Grillhütte – eigener Dienst und offene zum Übernehmen
   elternGespraechStatus();                     // laufende Elterngespräch-Anfrage anzeigen
@@ -1999,6 +2001,7 @@ async function terminDetailOpen(id){
     <button class="btn" onclick="document.getElementById('td-modal').remove()" style="width:100%;justify-content:center;margin-top:8px">Schließen</button>`;
   modal.appendChild(c);document.body.appendChild(modal);
   window._tdTermin=t; // fürs Nachladen der Mitbringliste nach dem Eintragen
+  if(typeof mfFuellen==="function")mfFuellen();   // v1001: Mitfahr-Zeile im Termin-Fenster
   tdDetailLaden(t,kids);
 }
 /* v950 · Charles 22.11.: „In der Kachel-Karussellansicht sollen die weiteren Termine auch mit allen Details in der Kachel angezeigt
@@ -2025,6 +2028,7 @@ function tdDetailOben(t,opt){
     ${istSpiel?infoRow(t.heim===true?"🏠":t.heim===false?"✈️":"❓","Spielort", t.heim===true?"Heimspiel":t.heim===false?"Auswärtsspiel":'<span style="color:var(--amber)">Heim/Auswärts trägt der Trainer noch nach</span>'):""}
     ${imK&&t.ort?"":infoRow("📍","Adresse", tdAdresse(t))}
     ${(t.ort||t.heim===true)&&!karteHatRoute?routeBtn(t.ort||VEREIN_ADRESSE,{block:true}):""}
+    ${imK?"":typeof mfZeileHtml==="function"?mfZeileHtml(t):""}
     ${infoRow("🏟️","Platz", t.platz?esc(t.platz):"")}
     ${infoRow("⚽","Spielform", spielformLbl)}
     ${(typeof teeTermin==="function"&&teeTermin(t)&&!(typeof terminVorbei==="function"&&terminVorbei(t)))?`<div class="td-becher" style="display:flex;gap:8px;align-items:center;background:var(--surface2);border-radius:10px;padding:8px 10px;font-size:var(--s-text);color:var(--text);margin:6px 0">🥤 <span>Bitte <b>eigenen Becher</b> mitgeben – mit Namen.</span></div>`:""}
@@ -3382,7 +3386,7 @@ async function elternAngabenOpen(){
   let a={};
   // v729: nur die eigene Zeile – mit Trainerrechten käme sonst die erste fremde (siehe elternChecklistLoad)
   const uid=typeof sbUid==="function"?sbUid():null;
-  if(uid)try{const r=await fetch(`${SB_URL}/rest/v1/eltern_angaben?user_id=eq.${encodeURIComponent(uid)}&select=vorname,nachname,handy,geburtstag`,{headers:sbAuthHeaders()});if(r.ok)a=((await r.json())||[])[0]||{};}catch(e){}
+  if(uid)try{const r=await fetch(`${SB_URL}/rest/v1/eltern_angaben?user_id=eq.${encodeURIComponent(uid)}&select=vorname,nachname,handy,geburtstag,abholadresse`,{headers:sbAuthHeaders()});if(r.ok)a=((await r.json())||[])[0]||{};}catch(e){}
   const kids=window._elternKids||[];
   let mail="";
   try{const s=(typeof sbSession==="function")?sbSession():null;const pl=s&&s.access_token?JSON.parse(atob(s.access_token.split(".")[1].replace(/-/g,"+").replace(/_/g,"/"))):null;mail=(pl&&pl.email)||"";}catch(e){}
@@ -3408,6 +3412,9 @@ async function elternAngabenOpen(){
     <input id="ang-mail" type="email" value="${esc(mail)}" readonly aria-readonly="true" style="${feld};background:var(--surface2);color:var(--text)">
     <label for="ang-geb" style="${lbl}">Dein Geburtstag</label>
     <input id="ang-geb" type="date" value="${esc(a.geburtstag||"")}" style="${feld}">
+    <label for="ang-abhol" style="${lbl}">🏠 Abholadresse für Fahrgemeinschaften <span style="font-weight:400;color:var(--text2)">(freiwillig)</span></label>
+    <input id="ang-abhol" autocomplete="street-address" maxlength="160" placeholder="Straße Nr., PLZ Ort" value="${esc(a.abholadresse||"")}" style="${feld};margin-bottom:2px">
+    <div style="font-size:var(--s-klein);color:var(--text2);margin-bottom:12px">Wird vorgeschlagen, wenn ihr eine Mitfahrt sucht. Sieht nur die Familie, die eure Anfrage annimmt – und das Trainerteam.</div><!-- v1001 -->
     ${kindFelder}
     <div id="ang-fehler" role="alert" style="font-size:var(--s-text);color:var(--red);min-height:18px;margin-bottom:6px"></div>
     <button id="ang-save" class="btn btn-p" onclick="elternAngabenSave(this)" style="width:100%;min-height:56px;justify-content:center;font-size:var(--s-karte)">Angaben speichern</button>
@@ -3420,6 +3427,7 @@ async function elternAngabenSave(btn){
   const w=id=>(document.getElementById(id)?.value||"").trim();
   const f=document.getElementById("ang-fehler");
   const body={vorname:w("ang-vor")||null,nachname:w("ang-nach")||null,handy:w("ang-handy")||null,geburtstag:w("ang-geb")||null,updated_at:new Date().toISOString()};
+  if(document.getElementById("ang-abhol"))body.abholadresse=w("ang-abhol").slice(0,160)||null;   // v1001
   if(!_angHandyOk(body.handy)){ if(f)f.textContent="Die Handynummer bitte nur mit Ziffern, Leerzeichen, + oder /."; return; }
   if(body.geburtstag&&body.geburtstag>isoLokal()){ if(f)f.textContent="Der Geburtstag liegt in der Zukunft."; return; }
   if(btn){btn.disabled=true;btn.textContent="Speichere …";}
@@ -3606,6 +3614,7 @@ function elternTerminKarteKlein(t,kids,rsvpAll){
       <div style="font-size:var(--s-text);color:#475569;line-height:1.4">${zeit||""}${t.ort?(zeit?" · ":"")+mapsAnchor(t.ort):""}</div>
       ${(typeof elternAnfahrtHtml==="function")?elternAnfahrtHtml(t):""}
       ${ab?"":tdAushangHtml(t)}
+      ${typeof mfZeileHtml==="function"?mfZeileHtml(t):""}<!-- v1001: Mitfahrt -->
       ${rsvpRows}
       ${hilfe.length?`<div class="tk-hilfe" style="margin-top:10px;font-size:var(--s-text);color:#92400e;background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:8px 10px">🙌 Hilfe gesucht: ${hilfe.map(esc).join(" · ")}</div>`:""}
       <button type="button" class="btn tk-details-knopf" aria-expanded="false" aria-controls="tk-details-${Number(t.id)}" onclick="tkDetailsUmschalten(${Number(t.id)})" style="width:100%;justify-content:center;margin-top:10px">Alle Details ▾</button>
