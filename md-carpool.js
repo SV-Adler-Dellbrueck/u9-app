@@ -125,14 +125,14 @@ function mfZeileInnen(tid){
   const eigene=alle.filter(a=>a.eigene), fahre=alle.filter(a=>a.ich_fahrer), offen=alle.filter(a=>a.offen&&!a.eigene);
   const kids=_mfKids(), frei=kids.filter(k=>!eigene.some(a=>Number(a.spieler_id)===Number(k.spieler_id)));
   const pl=n=>n===1?"Platz":"Plätze";
-  const knopf="min-height:46px;flex:1;min-width:120px;justify-content:center;font-size:var(--s-text);font-weight:700";
+  const knopf="min-height:46px;flex:1;min-width:120px;justify-content:center;font-size:var(--s-text)";
   let h=`<div class="mf-box" style="margin-top:10px;border:1.5px solid #bfdbfe;background:#eff6ff;color:#0f172a;border-radius:14px;padding:10px 12px">
     <div style="font-size:var(--s-text);line-height:1.4">🚗 <b style="color:#1e3a8a">Mitfahrt:</b> ${s.autos} ${s.autos===1?"Auto":"Autos"} · ${s.frei} ${pl(s.frei)} frei${s.sucht?` · <b>${s.sucht} ${s.sucht===1?"Kind sucht":"Kinder suchen"}</b>`:""}</div>`;
   fahre.forEach(a=>{ h+=`<div class="mf-fahre" style="margin-top:8px;background:#ecfdf5;border:1.5px solid #6ee7b7;border-radius:12px;padding:10px">
       <div style="font-weight:800">🚙 Du nimmst ${esc(a.kind||"")} mit</div>
       ${a.adresse?`<div style="font-size:var(--s-text);margin-top:2px">Abholen: ${esc(a.adresse)}</div>`:""}${a.hinweis?`<div style="font-size:var(--s-klein);color:#475569">„${esc(a.hinweis)}“</div>`:""}
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
-        ${a.adresse?`<a class="btn btn-p mf-route" href="${mapsRouteUrl(a.adresse)}" target="_blank" rel="noopener noreferrer" style="${knopf};text-decoration:none">🧭 Route zur Abholung</a>`:""}
+        ${a.adresse?`<a class="btn mf-route" href="${mapsRouteUrl(a.adresse)}" target="_blank" rel="noopener noreferrer" style="${knopf};text-decoration:none">🧭 Route zur Abholung</a>`:""}
         <button type="button" class="btn mf-abgeben" onclick="mfAbgeben(${Number(a.id)})" style="${knopf}">Doch nicht</button></div></div>`; });
   eigene.forEach(a=>{ h+=`<div class="mf-eigene" style="margin-top:8px;font-size:var(--s-text)">${a.offen
       ?`🙋 <b>${esc(a.kind||"")}</b> sucht eine Mitfahrt – die anderen Familien sind informiert.`
@@ -140,11 +140,11 @@ function mfZeileInnen(tid){
       <button type="button" class="btn btn-sm mf-zurueck" onclick="mfZurueckziehen(${Number(a.id)})" style="min-height:44px;margin-top:6px;width:100%;justify-content:center">${a.offen?"Anfrage zurückziehen":"Doch nicht mitfahren"}</button></div>`; });
   offen.forEach(a=>{ h+=`<div class="mf-offen" style="margin-top:8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:var(--s-text)">
       <span style="flex:1;min-width:150px">🙋 <b>${esc(a.kind||"")}</b> sucht eine Mitfahrt${a.ort_kurz?` · ab ${esc(a.ort_kurz)}`:""}</span>
-      ${a.kann?`<button type="button" class="btn mf-ja" onclick="mfJa(${Number(a.id)})" style="min-height:44px;background:#047857;border-color:#047857;color:#fff;font-weight:700">✓ Ich nehme mit</button>`:""}</div>`; });
+      ${a.kann?`<button type="button" class="btn mf-ja" onclick="mfJa(${Number(a.id)})" style="min-height:44px">✓ Ich nehme mit</button>`:""}</div>`; });
   if(kids.length&&!fahre.length){
     const k0=kids.find(k=>!eigene.some(a=>Number(a.spieler_id)===Number(k.spieler_id)))||kids[0];
     h+=`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
-      ${typeof elternCarpoolOpen==="function"?`<button type="button" class="btn btn-p mf-fahre-knopf" onclick="elternCarpoolOpen(${Number(k0.spieler_id)},${Number(tid)})" style="${knopf}">🚙 Ich fahre</button>`:""}
+      ${typeof elternCarpoolOpen==="function"?`<button type="button" class="btn mf-fahre-knopf" onclick="elternCarpoolOpen(${Number(k0.spieler_id)},${Number(tid)})" style="${knopf}">🚙 Ich fahre</button>`:""}
       ${frei.length?`<button type="button" class="btn mf-suchen-knopf" onclick="mfSuchenOpen(${Number(tid)})" style="${knopf}">🙋 Wir suchen</button>`:""}</div>`;
   }
   return h+"</div>";
@@ -171,7 +171,7 @@ function mfObenRender(){
       ${a.hinweis?`<div style="font-size:var(--s-text);color:var(--text2);margin-top:2px">„${esc(a.hinweis)}“</div>`:""}
       <div style="font-size:var(--s-text);font-weight:700;margin-top:10px;margin-bottom:8px">Kannst du mitnehmen?</div>
       <div style="display:flex;gap:8px;margin-top:auto">
-        <button type="button" class="btn mf-oben-ja" onclick="mfJa(${Number(a.id)})" style="flex:2;min-height:56px;justify-content:center;font-size:var(--s-karte);font-weight:800;background:#047857;border-color:#047857;color:#fff">✓ Ja, ich nehme mit</button>
+        <button type="button" class="btn mf-oben-ja" onclick="mfJa(${Number(a.id)})" style="flex:2;min-height:56px;justify-content:center;font-size:var(--s-karte)">✓ Ja, ich nehme mit</button>
         <button type="button" class="btn mf-oben-nein" onclick="mfNein(${Number(a.id)})" style="flex:1;min-height:56px;justify-content:center;font-size:var(--s-karte)">Nein</button></div>
     </div>`; }).join("");
   slot.innerHTML=karten;
@@ -235,7 +235,7 @@ async function mfSuchenOpen(tid){
     <div style="font-size:var(--s-teil);font-weight:800">🙋 Mitfahrt suchen</div>
     <div style="font-size:var(--s-text);color:var(--text2);margin-bottom:10px">${esc(t.titel||t.gegner||"Auswärtsspiel")} · ${esc(d.toLocaleDateString("de-DE",{weekday:"short",day:"2-digit",month:"2-digit"}))}</div>
     <div style="${lbl}">Für wen?</div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 12px">${kids.map(k=>`<button type="button" class="btn mf-kind" data-kind="${Number(k.spieler_id)}" aria-pressed="${kids.length===1}" onclick="this.setAttribute('aria-pressed',this.getAttribute('aria-pressed')==='true'?'false':'true')" style="min-height:48px;flex:1;min-width:120px;justify-content:center;font-weight:700">${esc(_mfKindName(k))}</button>`).join("")}</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 12px">${kids.map(k=>`<button type="button" class="btn mf-kind" data-kind="${Number(k.spieler_id)}" aria-pressed="${kids.length===1}" onclick="this.setAttribute('aria-pressed',this.getAttribute('aria-pressed')==='true'?'false':'true')" style="min-height:48px;flex:1;min-width:120px;justify-content:center">${esc(_mfKindName(k))}</button>`).join("")}</div>
     <label for="mf-adresse" style="${lbl}">Abholadresse${profil?' <span style="font-weight:400;color:var(--text2)">(aus euren Angaben, änderbar)</span>':""}</label>
     <input id="mf-adresse" autocomplete="street-address" maxlength="160" placeholder="Straße Nr., PLZ Ort – oder „am Platz“" value="${esc(profil)}" style="${feld}">
     <label style="display:flex;align-items:center;gap:8px;font-size:var(--s-text);margin:-4px 0 12px;min-height:44px"><input id="mf-merken" type="checkbox" ${profil?"":"checked"} style="width:22px;height:22px"> Für nächstes Mal in „Meine Angaben“ merken</label>
