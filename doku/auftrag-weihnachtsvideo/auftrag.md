@@ -37,6 +37,33 @@ Lokale Datei `weihnachtsvideo/kinder.json` (nicht committen) mit je Kind: `kuerz
 - Ins Repo kommen nur Vorlage und Skripte, ohne Namen und Fotos.
 - Die fertigen Dateien legt Charles selbst in Google Drive ab (Ordner SV Adler Dellbrück / U9 I).
 
+## Elternansprache (Ergänzung 04.12.2026)
+Zwischen Anflug und Kinderkarten steht ein Teil für die Eltern, zusammen 2,5 bis 3 Minuten. Reihenfolge: Anflug, **Dank**,
+**Zahlen**, **Wünsche**, **Übergang**, Kinderkarten Teil 1, Pause, Teil 2, Ausblick. Der Schlussdank am Ende entfällt, wenn
+`audio_dank.mp3` fehlt – der Dank an die Eltern steht jetzt vorn.
+
+- **Audio** kommt von Charles: `eltern-dank.mp3`, `eltern-zahlen.mp3`, `eltern-wuensche.mp3`, `uebergang.mp3` (Ordner `weihnachtsvideo/audio/`).
+- **Zahlen** werden nicht hartkodiert. `node tools/weihnachtsvideo/zahlen.mjs` liest sie aus der App-Datenbank (Trainings und
+  Turniere/Festivals, die stattgefunden haben, also nicht abgesagt; Trainingsformen; Trainingsvorlagen) und legt
+  `weihnachtsvideo/zahlen.json` mit Abrufdatum und Zeitraum ab. **Vor dem Render Abgleich mit Charles**; erst danach
+  `zahlen.mjs --abgeglichen`. Ohne diese Marke rendert das Skript die Szene nicht. Ändern sich Zahlen oder Zeitraum, gilt der
+  Abgleich nicht mehr.
+- **Fotoszenen** (Dank, Wünsche): 6 bis 8 Fotos, die Charles in der App mit „🎬 Elternvideo“ markiert (v999). Der Knopf
+  „🎬 Fotos fürs Elternvideo laden“ (nur Trainer) liefert ein ZIP; ausgepackt nach `weihnachtsvideo/elternvideo-fotos/`.
+  Verwendet wird nur, was `liste.json` im ZIP aufführt – die App packt Mannschaftsfotos nur ein, wenn alle Kinder die
+  Video-Freigabe haben, und Profilfotos nur mit Freigabe des Kindes.
+- **Kinderkarten**: „alle mit Foto“, wenn jedes Kind ein freigegebenes Profilfoto hat; sonst „alle ohne Foto“ – dann zeigt
+  jede Karte eine Adler-Pose (`pose`: winkt, jubelt-ball, staunt, fliegt), die Rolle und einen großen Buchstaben
+  (`buchstabe`, Standard: erster Buchstabe von `anzeige_name`). Nie gemischt, damit kein Kind auffällt. Entscheidung am
+  Samstag 05.12. abends; `--karten mit|ohne` legt es fest, Standard `auto`.
+- **Übergang**: Collage aller Kinder (Profilfotos bzw. Adler mit Buchstabe, passend zu den Karten), Schnee höchstens 40
+  Flocken, Adler mit Weihnachtsmütze, Wappen unverändert; in den letzten 1,5 s Zoom auf die erste Kachel, dann harter Schnitt
+  auf die erste Kinderkarte.
+- **Render**: Gesamtvideo MP4, 1080p, 30 Bilder je Sekunde, offline abspielbar; dazu `elternteil.mp4` und Einzelclips je
+  Kind (`einzelclips/Kind-<Kürzel>.mp4`). `--nur eltern` rendert nur den Elternteil neu.
+- Abnahme zusätzlich: Elternteil 2,5 bis 3 Minuten; Zahlen stimmen mit der Datenbank; kein Foto ohne Freigabe; kein Kindername
+  in Repo oder Diff, kein interner Codename. Probelauf mit Platzhalterkind und allen Fotos: `render.mjs --probe --alle-fotos`.
+
 ## Abnahmekriterien
 1. Jedes Kind mit `einverstanden: true` hat genau eine Karte in der Reihenfolge der Datei.
 2. Text und Audio einer Karte stimmen Wort für Wort überein.
