@@ -1,7 +1,7 @@
 /* v950 · Charles 22.11. (Bildschirmfoto Eltern-Startseite): „In der Kachel-Karussellansicht sollen die weiteren Termine auch mit
    allen Details in der Kachel angezeigt werden wie die vom aktuellen Termin. Kann auch eingeklappt sein, muss sich dann aber
    direkt aufklappen und keine neue Kachel laden.“ Dazu: „Es gibt immer nur eine Klugscheißer-Info des Tages.“
-   a) Weitere Termine: „Alle Details ▾“ (aria-expanded) klappt in der Karte auf – kein Fenster (td-modal) –, mit Wetter, Adresse,
+   a) Weitere Termine: „Alle Details ▾“ (aria-expanded) klappt in der Karte auf – kein Fenster (td-modal) –, mit Wetter (seit v1000 ohne die Zeile Adresse),
       Platz, „Was muss mit?“, Betreuung und „Wer hilft mit?“; nochmal tippen klappt zu.
    b) Nur eine Karte ist offen: eine zweite schließt die erste; das Termin-Fenster schließt eine offene Karte.
    c) Das Termin-Fenster zeigt dieselben Teile wie vorher (gemeinsame Bausteine tdDetailOben/-Unten).
@@ -47,7 +47,9 @@ module.exports = async function (h) {
   else {
     if (r.anzahl < 2) probleme.push("weniger als zwei weitere Termine im Karussell: " + r.anzahl);
     if (!/Alle Details/.test(r.knopf.text) || r.knopf.exp !== "false" || r.knopf.h < 44) probleme.push("a) Knopf " + JSON.stringify(r.knopf));
-    const soll = [/Sonnig/, /Adresse/, /vorne links/, /Was muss mit\?/, /Betreuung beim Training/, /Wer hilft mit\?/];
+    /* v1000 (Charles 04.12.): die Zeile „Adresse“ steht in der aufgeklappten Karte nicht mehr – der Kopf der Karte zeigt sie schon
+       (geprüft in v1000-eltern-termin-ort-spielplan.js). */
+    const soll = [/Sonnig/, /vorne links/, /Was muss mit\?/, /Betreuung beim Training/, /Wer hilft mit\?/];
     const fehlt = soll.filter(x => !x.test(r.auf.text)).map(String);
     if (!r.auf.offen || r.auf.modal || r.auf.exp !== "true" || fehlt.length) probleme.push(`a) aufgeklappt ${r.auf.offen}, Fenster ${r.auf.modal}, fehlt ${fehlt.join(" ")}`);
     if (!r.zweite.ersteZu || !r.zweite.zweiteAuf || !r.zu) probleme.push("b) " + JSON.stringify([r.zweite, r.zu]));
@@ -56,7 +58,7 @@ module.exports = async function (h) {
     if (r.quer) probleme.push("Querscrollen");
   }
   const fehler = fe.filter(x => !/Failed to load resource/.test(x)); if (fehler.length) probleme.push("Konsole: " + fehler.slice(0, 2).join(" | "));
-  zeilen.push(`a) „${(r.knopf || {}).text}“ ${(r.knopf || {}).h} px → in der Karte: Wetter, Adresse, Platz, Mitbringen, Betreuung, Helfer · kein Fenster`);
+  zeilen.push(`a) „${(r.knopf || {}).text}“ ${(r.knopf || {}).h} px → in der Karte: Wetter, Platz, Mitbringen, Betreuung, Helfer · kein Fenster`);
   zeilen.push(`b) eine Karte offen, Fenster schließt sie · c) Fenster wie vorher · d) kein „Noch eins“`);
   return h.ergebnis(titel, !probleme.length, zeilen.concat(probleme));
 };

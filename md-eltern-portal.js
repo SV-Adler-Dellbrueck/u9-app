@@ -1251,6 +1251,7 @@ async function elternDashLoad(){
       ${(typeof elternPlatzHinweisHtml==="function")?elternPlatzHinweisHtml(termin):""}
       <div style="font-size:var(--s-text);color:#475569;margin-top:4px;line-height:1.4">${wtag} ${d.toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit",year:"numeric"})}${zeit?" · "+zeit:""}${termin.ort?" · "+mapsAnchor(termin.ort):""}${termin.platz?" · 🏟️ "+esc(termin.platz):""}</div>${typeof taChip==="function"?taChip(termin.id,true):""}
       ${(typeof elternAnfahrtHtml==="function")?elternAnfahrtHtml(termin):""}
+      ${termin.typ!=="turnier"&&!faelltAus?tdAushangHtml(termin):""}<!-- v1000: beim Turnier steht der Spielplan in der Turnierplan-Karte -->
       <div id="wetter-eltern"></div>
       ${trainerJa.length?`<div style="font-size:var(--s-klein);color:#64748b;margin-top:4px">👤 Trainer dabei: ${trainerJa.map(esc).join(", ")}</div>`:""}
       ${(kids.length>=2&&!faelltAus)?`<button onclick="elternRsvpAllYes(${termin.id})" class="btn" style="width:100%;justify-content:center;margin-top:10px">👍 Alle ${kids.length} Kinder zusagen</button>`:""}
@@ -2007,8 +2008,12 @@ async function terminDetailOpen(id){
    Fenster und die aufgeklappte Karte im Karussell nutzen dieselben – es gibt also nur eine Fassung. Die Lader schreiben in die
    festen td-…-Felder; deshalb ist immer nur eine Stelle offen (Karte oder Fenster). */
 function _tdIstSpiel(t){ return t&&(t.typ==="spiel"||t.typ==="turnier"); }
-function tdDetailOben(t){
-  const istSpiel=_tdIstSpiel(t), faelltAus=_elAbgesagt(t);
+/* v1000 · Charles 04.12. (Bildschirmfoto): in der aufgeklappten Karussellkarte standen Adresse und Route doppelt – der Kopf der Karte
+   zeigt die Adresse schon als Link und auswärts „Route starten“. Mit imKarussell entfallen dort die Zeile „Adresse“ (wenn ein Ort da ist),
+   der Routen-Knopf (wenn die Karte schon einen hat) und der Spielplan-Knopf (steht schon auf der Karte). Das Termin-Fenster bleibt vollständig. */
+function tdDetailOben(t,opt){
+  const istSpiel=_tdIstSpiel(t), faelltAus=_elAbgesagt(t), imK=!!(opt&&opt.imKarussell);
+  const karteHatRoute=imK&&typeof elternAnfahrtHtml==="function"&&!!elternAnfahrtHtml(t);
   const infoRow=(icon,label,val)=> val?`<div style="display:flex;gap:8px;font-size:var(--s-text);padding:4px 0"><span style="width:20px">${icon}</span><span style="color:var(--text3);min-width:72px">${label}</span><span style="flex:1;font-weight:600;min-width:0">${val}</span></div>`:"";
   // Rohwerte aus dem Termin ("funino"/"4+1"/"5+1") sagen Eltern nichts - deshalb ausschreiben.
   const SF_KLARTEXT={funino:"FUNiño (3 gegen 3 auf 4 Minitore, ohne Torwart)","3+1":"3+1 (drei Feldspieler + Torwart)","4+1":"4+1 (vier Feldspieler + Torwart)","5+1":"5+1 (fünf Feldspieler + Torwart)"};
@@ -2018,15 +2023,27 @@ function tdDetailOben(t){
   return `
     <div id="td-wetter" style="margin-bottom:6px"></div>
     ${istSpiel?infoRow(t.heim===true?"🏠":t.heim===false?"✈️":"❓","Spielort", t.heim===true?"Heimspiel":t.heim===false?"Auswärtsspiel":'<span style="color:var(--amber)">Heim/Auswärts trägt der Trainer noch nach</span>'):""}
-    ${infoRow("📍","Adresse", tdAdresse(t))}
-    ${(t.ort||t.heim===true)?routeBtn(t.ort||VEREIN_ADRESSE,{block:true}):""}
+    ${imK&&t.ort?"":infoRow("📍","Adresse", tdAdresse(t))}
+    ${(t.ort||t.heim===true)&&!karteHatRoute?routeBtn(t.ort||VEREIN_ADRESSE,{block:true}):""}
     ${infoRow("🏟️","Platz", t.platz?esc(t.platz):"")}
     ${infoRow("⚽","Spielform", spielformLbl)}
     ${(typeof teeTermin==="function"&&teeTermin(t)&&!(typeof terminVorbei==="function"&&terminVorbei(t)))?`<div class="td-becher" style="display:flex;gap:8px;align-items:center;background:var(--surface2);border-radius:10px;padding:8px 10px;font-size:var(--s-text);color:var(--text);margin:6px 0">🥤 <span>Bitte <b>eigenen Becher</b> mitgeben – mit Namen.</span></div>`:""}
     ${faelltAus&&typeof elternPlatzHinweisHtml==="function"?elternPlatzHinweisHtml(t):""}
     <div id="td-anhang"></div>
+    ${imK?"":tdAushangHtml(t)}
     <div id="td-spielplan"></div>
 `;
+}
+/* v1000 · Charles 04.12.: „Ich habe den Anhang mit dem Spielplan hochgeladen. Den sehe ich in der Eltern-App aber nirgendwo.“ Der Spielplan
+   aus dem Spieltag (termine.turnierplan_datei, Bucket termin_media; Link turnierplan_url) stand für Eltern nur in der großen ersten Karte
+   am Turnier selbst. Jetzt auch auf jeder Karussellkarte und im Termin-Fenster – Öffnen über elternAushangOeffnen (md-kasse.js). */
+function tdAushangHtml(t){
+  if(!t||!(t.turnierplan_datei||t.turnierplan_url))return "";
+  const st="display:flex;align-items:center;justify-content:center;gap:6px;flex:1;min-width:140px;min-height:46px;margin-top:8px;font-size:var(--s-text)";
+  return `<div class="td-aushang" style="display:flex;gap:8px;flex-wrap:wrap">
+    ${t.turnierplan_datei?`<button type="button" class="btn" onclick="if(typeof elternAushangOeffnen==='function')elternAushangOeffnen('${jsq(t.turnierplan_datei)}')" style="${st}">📄 Spielplan ansehen</button>`:""}
+    ${t.turnierplan_url?`<a class="btn" href="${esc(t.turnierplan_url)}" target="_blank" rel="noopener noreferrer" style="${st};text-decoration:none">🔗 Turnierplan online</a>`:""}
+  </div>`;
 }
 function tdDetailUnten(t){
   return `
@@ -3588,6 +3605,7 @@ function elternTerminKarteKlein(t,kids,rsvpAll){
     <div style="padding:10px 8px 0">
       <div style="font-size:var(--s-text);color:#475569;line-height:1.4">${zeit||""}${t.ort?(zeit?" · ":"")+mapsAnchor(t.ort):""}</div>
       ${(typeof elternAnfahrtHtml==="function")?elternAnfahrtHtml(t):""}
+      ${ab?"":tdAushangHtml(t)}
       ${rsvpRows}
       ${hilfe.length?`<div class="tk-hilfe" style="margin-top:10px;font-size:var(--s-text);color:#92400e;background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:8px 10px">🙌 Hilfe gesucht: ${hilfe.map(esc).join(" · ")}</div>`:""}
       <button type="button" class="btn tk-details-knopf" aria-expanded="false" aria-controls="tk-details-${Number(t.id)}" onclick="tkDetailsUmschalten(${Number(t.id)})" style="width:100%;justify-content:center;margin-top:10px">Alle Details ▾</button>
@@ -3605,7 +3623,7 @@ function tkDetailsZeigen(id){
   const t=(typeof ELTERN_TERMINE!=="undefined"?ELTERN_TERMINE:[]).find(x=>Number(x.id)===Number(id)); if(!t)return;
   const box=document.getElementById("tk-details-"+Number(id)); if(!box)return;
   document.getElementById("td-modal")?.remove();
-  box.innerHTML=`<div class="tk-details-innen">${tdDetailOben(t)}${tdDetailUnten(t)}</div>`;
+  box.innerHTML=`<div class="tk-details-innen">${tdDetailOben(t,{imKarussell:true})}${tdDetailUnten(t)}</div>`;
   box.hidden=false; _tkOffen=Number(id); window._tdTermin=t;
   const k=document.querySelector(`.tk-details-knopf[aria-controls="tk-details-${Number(id)}"]`); if(k){ k.setAttribute("aria-expanded","true"); k.textContent="Weniger ▴"; }
   try{ if(typeof elternDarkActive==="function"&&elternDarkActive()&&typeof elternThemeSweep==="function")elternThemeSweep(box); }catch(e){}
