@@ -109,6 +109,7 @@ async function galerieRender(terminId){
   try{const r=await fetch(`${SB_URL}/rest/v1/rpc/termin_gallery`,{method:"POST",headers:sbAuthHeaders(),body:JSON.stringify({p_termin:terminId})});if(r.ok)items=(await r.json())||[];}catch(e){}
   const istTrainer=(await authRole())==="trainer";
   _galListe[terminId]=items; _galTrainer=istTrainer;   // v731: auch leer merken (Großansicht schließt dann)
+  const eltern=istTrainer&&items.length?(await _galElternLaden(terminId))||{}:{};
   if(!items.length){body.innerHTML='<div style="text-align:center;padding:20px;color:var(--text3);font-size:var(--s-text)">Noch keine Fotos – mach das erste! 📷</div>';return;}
   _galListe[terminId]=items;   // v730: für die Großansicht
   _galTrainer=istTrainer;        // v731: Löschen auch in der Großansicht
@@ -116,6 +117,7 @@ async function galerieRender(terminId){
     ${items.map((f,i)=>`<div style="position:relative">
       <img id="gal-img-${f.id}" alt="Foto ${i+1} von ${items.length} – groß ansehen" role="button" tabindex="0" draggable="false" oncontextmenu="return false" onclick="galerieGross(${terminId},${i})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();galerieGross(${terminId},${i})}" style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;background:#f1f5f9;cursor:zoom-in;-webkit-touch-callout:none;user-select:none">
       ${istTrainer?`<button class="btn btn-sm btn-d" onclick="galerieDelete(${f.id},'${esc(f.foto_path)}',${terminId})" title="Löschen" style="position:absolute;top:4px;right:4px;min-width:44px;justify-content:center">🗑</button>`:""}
+      ${istTrainer?`<span id="gal-eltern-${f.id}" class="gal-eltern-marke" ${eltern[f.id]?"":"hidden"} style="position:absolute;left:4px;bottom:8px;background:#D4A64A;color:#1e293b;border-radius:8px;padding:2px 7px;font-size:var(--s-klein);font-weight:800">🎬 Elternvideo</span>`:""}
     </div>`).join("")}
   </div>`;
   items.forEach(f=>galerieFoto(f.id,f.foto_path));
@@ -173,6 +175,24 @@ async function galerieUpload(btn,terminId,inputId){
    dieselbe Abfrage termin_gallery wie am Termin, keine neue Freigabe. */
 const _galListe={};
 let _galTrainer=false;
+/* v999 (Charles 04.12.): Trainer markieren Fotos fürs Elternvideo der Weihnachtsfeier (termin_media.anlass = 'eltern').
+   Gelesen wird die Markierung nur für Trainer (Leserecht auf termin_media), geschrieben über die RPC termin_media_anlass_setzen
+   (nur Trainer, nur diese Spalte). Fehlt die Spalte (Migration v999 nicht eingespielt), bleibt die Galerie wie vorher. */
+const _galEltern={};
+async function _galElternLaden(terminId){
+  try{ const r=await fetch(`${SB_URL}/rest/v1/termin_media?termin_id=eq.${Number(terminId)}&select=id,anlass`,{headers:sbAuthHeaders()});
+    if(!r.ok)return null; const m={}; ((await r.json())||[]).forEach(x=>{ m[x.id]=x.anlass==="eltern"; }); _galEltern[terminId]=m; return m; }catch(e){ return null; }
+}
+async function galerieElternUmschalten(terminId,id){
+  const m=_galEltern[terminId]||{}, neu=!m[id];
+  try{ const r=await fetch(`${SB_URL}/rest/v1/rpc/termin_media_anlass_setzen`,{method:"POST",headers:{...sbAuthHeaders(),"Content-Type":"application/json"},body:JSON.stringify({p_id:Number(id),p_anlass:neu?"eltern":null})});
+    if(sbCheck401(r))return; if(!r.ok){ toast("Markierung nicht gespeichert","err"); return; } }catch(e){ toast("Offline – nicht gespeichert","err"); return; }
+  m[id]=neu; _galEltern[terminId]=m;
+  toast(neu?"🎬 Fürs Elternvideo markiert":"Markierung entfernt");
+  const k=document.getElementById("gal-gross-eltern"); if(k)_galElternKnopf(k,neu);
+  const b=document.getElementById("gal-eltern-"+id); if(b)b.hidden=!neu;
+}
+function _galElternKnopf(k,an){ k.setAttribute("aria-pressed",String(!!an)); k.textContent=an?"🎬 Elternvideo ✓":"🎬 Elternvideo"; k.setAttribute("aria-label",an?"Im Elternvideo – Markierung entfernen":"Fürs Elternvideo markieren"); k.style.background=an?"#D4A64A":"rgba(255,255,255,.16)"; k.style.color=an?"#1e293b":"#fff"; }
 /* v731 (PO 03.10.): „Und die alten Termine raus. Wir starten mit dem Festival heute.“ Die Galerie zeigt
    Spieltage ab diesem Tag; die Fotos älterer Termine bleiben am jeweiligen Termin. */
 const GALERIE_AB="2026-10-03";
@@ -190,10 +210,12 @@ async function spieltagGalerieOpen(){
   m.innerHTML=`<div style="background:var(--surface);border-radius:var(--rl);padding:16px;max-width:560px;width:100%;margin:auto">
     ${mdlHead("stg-modal","📸","Spieltagsgalerie","Fotos von unseren Spieltagen – ab dem Kinderfestival am 03.10.","#7c3aed")}
     <div style="font-size:var(--s-klein);color:var(--text2);margin-bottom:12px;line-height:1.5">🔒 Nur für eingeloggte Team-Eltern und das Trainerteam. Fotos hinzufügen: Spieltag antippen, dann „Foto aufnehmen“ oder „Aus Galerie“.</div>
+    <div id="stg-elternvideo"></div>
     <div id="stg-body"><div style="text-align:center;padding:20px;color:var(--text3)">Lade…</div></div>
   </div>`;
   document.body.appendChild(m);
   spieltagGalerieRender();
+  elternvideoKnopf();
 }
 async function spieltagGalerieRender(){
   const body=document.getElementById("stg-body"); if(!body)return;
@@ -235,8 +257,9 @@ async function galerieGross(terminId,idx){
     lb.style.zIndex=zOben(10050);
     const knopf="min-width:48px;min-height:48px;border:none;border-radius:12px;background:rgba(255,255,255,.16);color:#fff;font-family:inherit;font-size:var(--s-karte);font-weight:800;cursor:pointer";
     lb.innerHTML=`<div style="display:flex;align-items:center;gap:8px;width:100%;max-width:900px;margin-bottom:8px">
-        <span id="gal-gross-zahl" style="flex:1;color:#fff;font-size:var(--s-text);font-weight:700"></span>
-        <button type="button" id="gal-gross-loeschen" aria-label="Foto löschen" style="${knopf};padding:0 14px;display:none">🗑️ Löschen</button>
+        <span id="gal-gross-zahl" style="flex:1;min-width:0;color:#fff;font-size:var(--s-text);font-weight:700;white-space:nowrap"></span>
+        <button type="button" id="gal-gross-eltern" aria-pressed="false" style="${knopf};padding:0 12px;white-space:nowrap;display:none">🎬 Elternvideo</button>
+        <button type="button" id="gal-gross-loeschen" aria-label="Foto löschen" style="${knopf};padding:0 12px;display:none">🗑️</button>
         <button type="button" onclick="document.getElementById('gal-gross')?.remove()" aria-label="Schließen" style="${knopf}">✕</button></div>
       <div style="position:relative;flex:1;width:100%;max-width:900px;display:flex;align-items:center;justify-content:center;min-height:0">
         <button type="button" id="gal-gross-zurueck" aria-label="Vorheriges Foto" style="${knopf};position:absolute;left:0;z-index:1">‹</button>
@@ -258,6 +281,9 @@ async function galerieGross(terminId,idx){
   document.getElementById("gal-gross-weiter").onclick=()=>galerieGross(terminId,idx+1);
   /* v731 (PO 03.10.): „Ich sollte auch die Möglichkeit haben, hochgeladene Bilder egal von wem aus der Galerie
      zu löschen.“ Für Trainer (die Datenbank erlaubt es nur ihnen und dem Hochladenden); Rückfrage wie bisher. */
+  const ek=document.getElementById("gal-gross-eltern");
+  if(ek){ const m=_galEltern[terminId]; ek.style.display=_galTrainer&&m?"":"none";
+    if(m){ _galElternKnopf(ek,m[f.id]); ek.onclick=()=>galerieElternUmschalten(terminId,f.id); } }
   const del=document.getElementById("gal-gross-loeschen");
   if(del){ del.style.display=_galTrainer?"":"none";
     del.onclick=async()=>{ const vorher=(_galListe[terminId]||[]).length; await galerieDelete(f.id,f.foto_path,terminId);
@@ -273,6 +299,53 @@ async function galerieGross(terminId,idx){
   if(String(lb.dataset.idx)!==String(idx)||String(lb.dataset.termin)!==String(terminId))return;   // inzwischen weitergewischt
   if(!blob){toast("Foto konnte nicht geladen werden","err");return;}
   img.src=URL.createObjectURL(blob);
+}
+/* v999 · Charles 04.12.2026 (bewusste Ausnahme von v731, nur für Trainer): „Fotos fürs Elternvideo laden“ – ein ZIP mit den
+   Galerie-Fotos, die ein Trainer per „🎬 Elternvideo“ markiert hat, und den Profilfotos der Kinder. Dateinamen nur mit Nummer bzw.
+   Buchstabe (eltern/<id>.jpg, profil/Kind-A.jpg), nie mit Namen. Freigabe: ein Profilfoto nur mit Video-Freigabe des Kindes;
+   Mannschaftsfotos nur, wenn alle Kinder im Kader die Video-Freigabe haben. Dazu liste.json mit dem, was fehlt. */
+async function elternvideoKnopf(){
+  const box=document.getElementById("stg-elternvideo"); if(!box)return;
+  if((await authRole())!=="trainer"){ box.innerHTML=""; return; }
+  box.innerHTML=`<button type="button" class="btn" id="elternvideo-laden" onclick="elternvideoPaket()" style="width:100%;justify-content:center;margin-bottom:12px">🎬 Fotos fürs Elternvideo laden</button>`;
+}
+function _evCrc(b){ let c,crc=0xFFFFFFFF; const t=_evCrc.t||(_evCrc.t=Array.from({length:256},(_,n)=>{c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;return c>>>0;}));
+  for(let i=0;i<b.length;i++)crc=t[(crc^b[i])&255]^(crc>>>8); return (crc^0xFFFFFFFF)>>>0; }
+function _evZip(dateien){   // nur speichern (keine Kompression) – Fotos sind schon JPEG
+  const enc=new TextEncoder(), teile=[], zentral=[]; let ofs=0;
+  const u16=v=>[v&255,(v>>8)&255], u32=v=>[v&255,(v>>8)&255,(v>>16)&255,(v>>>24)&255];
+  for(const d of dateien){ const n=enc.encode(d.name), crc=_evCrc(d.daten), g=d.daten.length;
+    const kopf=new Uint8Array([...u32(0x04034b50),...u16(20),...u16(0x0800),...u16(0),...u16(0),...u16(0),...u32(crc),...u32(g),...u32(g),...u16(n.length),...u16(0)]);
+    teile.push(kopf,n,d.daten);
+    zentral.push(new Uint8Array([...u32(0x02014b50),...u16(20),...u16(20),...u16(0x0800),...u16(0),...u16(0),...u16(0),...u32(crc),...u32(g),...u32(g),...u16(n.length),...u16(0),...u16(0),...u16(0),...u16(0),...u32(0),...u32(ofs)]),n);
+    ofs+=kopf.length+n.length+g; }
+  const zl=zentral.reduce((a,x)=>a+x.length,0);
+  const ende=new Uint8Array([...u32(0x06054b50),...u16(0),...u16(0),...u16(dateien.length),...u16(dateien.length),...u32(zl),...u32(ofs),...u16(0)]);
+  return new Blob([...teile,...zentral,ende],{type:"application/zip"});
+}
+async function elternvideoPaket(){
+  if((await authRole())!=="trainer")return;
+  if(!await frageJaNein({emoji:"🎬",titel:"Fotos fürs Elternvideo laden?",
+    text:"Die markierten Galerie-Fotos und die Profilfotos mit Video-Freigabe kommen als ZIP auf dieses Gerät – nur fürs Video der Weihnachtsfeier, bitte nicht weitergeben.",
+    ja:"Laden"}))return;
+  const k=document.getElementById("elternvideo-laden"); if(k){ k.disabled=true; k.textContent="Lädt …"; }
+  try{
+    const holen=async q=>{ const r=await fetch(`${SB_URL}/rest/v1/${q}`,{headers:sbAuthHeaders()}); return r.ok?((await r.json())||[]):null; };
+    const [markiert,kader,consent]=await Promise.all([holen("termin_media?anlass=eq.eltern&select=id,termin_id,foto_path&order=id"),holen("kader?select=id,alias,aktiv,foto_path&order=alias"),fotoConsentLoad(true)]);
+    if(!kader){ toast("Kader nicht lesbar – bitte nochmal versuchen","err"); return; }
+    const aktiv=kader.filter(x=>x.aktiv!==false), ohneVideo=aktiv.filter(x=>!(consent[x.id]&&consent[x.id].video)).map(x=>"Kind "+(x.alias||"?"));
+    const dateien=[], liste={erzeugt:new Date().toISOString(),eltern:[],profil:[],ohne_profilfoto:[],ohne_video_freigabe:ohneVideo,mannschaftsfotos:ohneVideo.length?"weggelassen – nicht alle Kinder haben die Video-Freigabe":"dabei"};
+    const blob=async(bucket,pfad)=>{ try{ const r=await fetch(`${SB_URL}/storage/v1/object/authenticated/${bucket}/${pfad}`,{headers:{'Authorization':'Bearer '+sbToken()}}); return r.ok?new Uint8Array(await (await r.blob()).arrayBuffer()):null; }catch(e){ return null; } };
+    if(!ohneVideo.length)for(const f of (markiert||[])){ const d=await blob("termin_media",f.foto_path); if(d){ dateien.push({name:`eltern/${f.id}.jpg`,daten:d}); liste.eltern.push({id:f.id,termin_id:f.termin_id}); } }
+    for(const x of aktiv){ const b="Kind-"+(x.alias||"X");
+      if(!(consent[x.id]&&consent[x.id].video))continue;
+      if(!x.foto_path){ liste.ohne_profilfoto.push(b); continue; }
+      const d=await blob("spielerfotos",x.foto_path); if(d){ dateien.push({name:`profil/${b}.jpg`,daten:d}); liste.profil.push(b); } else liste.ohne_profilfoto.push(b); }
+    dateien.push({name:"liste.json",daten:new TextEncoder().encode(JSON.stringify(liste,null,1))});
+    const url=URL.createObjectURL(_evZip(dateien)), a=document.createElement("a");
+    a.href=url; a.download="elternvideo-fotos.zip"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),60000);
+    toast(`🎬 ${liste.eltern.length} Galerie-Fotos, ${liste.profil.length} Profilfotos geladen`);
+  }finally{ if(k){ k.disabled=false; k.textContent="🎬 Fotos fürs Elternvideo laden"; } }
 }
 async function galerieDelete(id,path,terminId){
   if(!await frageJaNein({emoji:"🖼️",titel:"Foto löschen?",
