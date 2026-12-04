@@ -2039,7 +2039,7 @@ function tdDetailOben(t,opt){
    am Turnier selbst. Jetzt auch auf jeder Karussellkarte und im Termin-Fenster – Öffnen über elternAushangOeffnen (md-kasse.js). */
 function tdAushangHtml(t){
   if(!t||!(t.turnierplan_datei||t.turnierplan_url))return "";
-  const st="display:flex;align-items:center;justify-content:center;gap:6px;flex:1;min-width:140px;min-height:46px;margin-top:8px;font-size:var(--s-text);font-weight:700";
+  const st="display:flex;align-items:center;justify-content:center;gap:6px;flex:1;min-width:140px;min-height:46px;margin-top:8px;font-size:var(--s-text)";
   return `<div class="td-aushang" style="display:flex;gap:8px;flex-wrap:wrap">
     ${t.turnierplan_datei?`<button type="button" class="btn" onclick="if(typeof elternAushangOeffnen==='function')elternAushangOeffnen('${jsq(t.turnierplan_datei)}')" style="${st}">📄 Spielplan ansehen</button>`:""}
     ${t.turnierplan_url?`<a class="btn" href="${esc(t.turnierplan_url)}" target="_blank" rel="noopener noreferrer" style="${st};text-decoration:none">🔗 Turnierplan online</a>`:""}
