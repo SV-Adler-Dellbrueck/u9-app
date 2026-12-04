@@ -49,7 +49,7 @@
    Stand holt der Abgleich die Datei gar nicht erst. */
 const { bn } = require("../bibliothek-norm.js");
 const ORDNER = "doku/auftrag-aufstellungen-3plus1-funino";
-const NEUE_ORDNUNGEN = ["3+1", "FUNiño", "3+1 gegen FUNiño", "3+1 und FUNiño", "Endzone (4 gegen 4)", "1 gegen 1", "ohne Gegner"];   // v833: „Sonder – Technik-Parcours“ trägt „ohne Gegner“   // v700: L5-7 wird im selben Abgleich angelegt · v790: L5-8 trägt „1 gegen 1“
+const NEUE_ORDNUNGEN = ["3+1", "FUNiño", "3+1 gegen FUNiño", "3+1 und FUNiño", "Endzone (4 gegen 4)", "1 gegen 1", "ohne Gegner", "2 gegen 2"];   // v1002: L6-6 trägt „2 gegen 2“   // v833: „Sonder – Technik-Parcours“ trägt „ohne Gegner“   // v700: L5-7 wird im selben Abgleich angelegt · v790: L5-8 trägt „1 gegen 1“
 const EINHEITEN = ["L4-6", "L5-4", "L6-3", "L4-7", "L5-5", "L6-4", "L5-6", "L6-5", "L4-8"];
 const STAND_UEB = "2026-09-20-3", STAND_VOR = "2026-09-18-1";
 /* v601: Die Sperrklinke misst jetzt die RICHTUNG, nicht die Gleichheit. Gemeint war
@@ -101,7 +101,7 @@ module.exports = async function (h) {
      offene Stufe ohne Zusatzregel: L6-5 Hauptteil 3 und Turnier ohne neue Regel, L5-6 Hauptteil 3 mit „keine Zusatzregel“,
      L4-8 Hauptteil 3 offen statt dritter Stationsdurchgang (dazu seine vier Skalierungszeilen). Die geänderten Blöcke
      prüft v882 a); hier wird der Rest weiter byte-genau gegen den Nachtrag gehalten. */
-  const FOLGE_V883 = { "L4-6": 4, "L5-4": 8, "L6-3": 4, "L4-7": 3, "L5-5": 7, "L6-4": 3, "L5-6": 9, "L6-5": 5, "L4-8": 5 };   // v902: L5-9 auf 6, L5-5/L5-4/L5-6 rücken auf 7/8/9
+  const FOLGE_V883 = { "L4-6": 4, "L5-4": 8, "L6-3": 5, "L4-7": 3, "L5-5": 7, "L6-4": 4, "L5-6": 9, "L6-5": 6, "L4-8": 5 };   // v1002: L6-6 auf 3, L6-4/L6-3/L6-5 rücken auf 4/5/6   // v902: L5-9 auf 6, L5-5/L5-4/L5-6 rücken auf 7/8/9
   const seitV883 = (v, ist) => {
     if (!v || !ist) return v;
     const k = String(v.name).split(" ")[0], n = JSON.parse(JSON.stringify(v));

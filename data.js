@@ -6565,6 +6565,10 @@ const UEBUNG_ART_VORSCHLAG={
   "Lehrgang – Drei Bahnen, klare Zuständigkeit":"spiel",
   /* v998 – C-Lizenz Abschlussleistung 7.1 (doku/auftrag-lehrgang-c-7-1): 3+1 gegen 3+1 im U9-Format, Spielform wie 3.1 */
   "Zwei-Seiten-Spiel 3+1 – Torwart öffnet die freie Seite":"spiel",
+  /* v1002: L6-6 Zurückholen – drei Stationen */
+  "Duelle auf vier Minitore – frontal und seitlich":"spiel",
+  "2 gegen 2 – die Verteidiger starten mit dem Pass":"spiel",
+  "1 gegen 1 – Ball erobert, über die Linie":"spiel",
   /* v833 – Technik-Parcours (Training 16.11., Auftrag doku/auftrag-uebung-technik-parcours): acht Stationen, der Ablauf
      je Station ist vorgegeben – Übungsform, wie im Paket beschlossen. */
   "Technik-Parcours – acht Stationen, freie Wahl, Laufzettel":"uebung",
@@ -6777,4 +6781,8 @@ const UEBUNG_BETREUUNG_VORSCHLAG={
   "Lehrgang – Drei Bahnen, klare Zuständigkeit":"fuehrt",
   /* v998: C-Lizenz 7.1 – der Trainer ruft „Seite!“ bei gültigem Wechsel und zählt die Shot Clock */
   "Zwei-Seiten-Spiel 3+1 – Torwart öffnet die freie Seite":"fuehrt",
+  /* v1002: L6-6 – A läuft ohne Trainer (Kinder starten und zählen selbst), B: der Trainer passt, C: Trainer am Feld */
+  "Duelle auf vier Minitore – frontal und seitlich":"allein",
+  "2 gegen 2 – die Verteidiger starten mit dem Pass":"fuehrt",
+  "1 gegen 1 – Ball erobert, über die Linie":"feld",
 };
