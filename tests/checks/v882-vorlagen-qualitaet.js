@@ -23,9 +23,14 @@ const fs = require("fs"), path = require("path");
 
 const REGEL = /zählt doppelt|zählt dreifach|zählt nur|zählt erst|Punkt nur|nur, wenn|nur mit|nur nach|Bonus|gibt einen Punkt|zwei Punkte/i;
 const AUSNAHME_OFFEN = ["L5-8", "L5-9"];   // v902: L5-9 folgt dem Aufbau von L5-8 (Auftrag 20.11.)
+/* v1002 (Charles 04.12., L6-6 aus dem DFB-Trainingsdialog 10): Die Stufen laufen über drei Stationen statt über einen Aufbau –
+   alle drei Hauptteile sind Stationsdurchgänge, der dritte heißt „… offen: … keine Zusatzregel“ (Stationen-Modell vom 13.09.,
+   gehört in Fassung 4 des Konzepts). Das Abschlussturnier behält die Wertung „Ballgewinn zählt einen Punkt“: die Trainer greifen
+   nur über die Wertung ein (DFB-Spielblock II) – bewusste, benannte Ausnahme vom Beschluss 19.11. „Abschlussturnier ohne Regel“. */
+const AUSNAHME_ROTATION = ["L6-6"];
 const LOB = [/^Lob für /, /^Loben, wenn /, /^Feiern, wenn /, /^Gemeinsam feiern, wenn /];
 const ORDNUNG_A = { "Überzahl": 1, "1 gegen 1": 2, "2 gegen 2": 2, "Dreieck (3 gegen 3)": 3, "Raute (4 gegen 4)": 4, "Endzone (4 gegen 4)": 4 };
-const ORDNUNG_B = { "1 gegen 1": 1, "FUNiño": 2, "3+1": 3 };
+const ORDNUNG_B = { "1 gegen 1": 1, "2 gegen 2": 1, "FUNiño": 2, "3+1": 3 };   // v1002: 2 gegen 2 wie 1 gegen 1 (L6-6 Duell-Stationen)
 const KOMBI = ["3+1 gegen FUNiño", "3+1 und FUNiño"];
 const GRUPPE_TEXT = { A: "Ein-Feld-Form", B: "Stationen", C: "Kombination", D: "Übungsform-Einheit", E: "Lehrgang" };
 const U32 = "Lehrgang Erwachsene (Ü32) – 4 gegen 4 + Torhüter: Umschalten nach Ballgewinn";
@@ -83,6 +88,8 @@ const HALLE = {
     ["25 x 20@3 gegen 3 auf vier Minitore mit Schusszone", "25 x 20@3 gegen 3 auf vier Minitore mit Schusszone"]),
   "L5-8": H(["20 x 24@Joker-Duell – anbieten und freilaufen", "20 x 24@Joker-Duell – anbieten und freilaufen"]),
   "L5-9": H(["20 x 24@Joker-Duell – anbieten und freilaufen", "20 x 24@Zwei-Seiten-Spiel – Platz suchen, Seite wechseln"]),
+  "L6-6": H(["12 x 12@Duelle auf vier Minitore – frontal und seitlich", "14 x 18@2 gegen 2 – die Verteidiger starten mit dem Pass", "12 x 16@1 gegen 1 – Ball erobert, über die Linie"],
+    ["20 x 16@Z", "20 x 16@Z"]),
   "Sonder": H(["40 x 25@Technik-Parcours – acht Stationen, freie Wahl, Laufzettel"])
 };
 const HALLE_MASS = [27, 45], KADER = 14;
@@ -160,6 +167,11 @@ module.exports = async function (h) {
   mitSt.forEach(v => {
     const k = kurz(v), hp = haupt(v), letzt = hp[hp.length - 1], ab = v.bloecke.find(b => b.typ === "abschluss");
     if (ab && REGEL.test(ab.label)) aFehler.push(`${k} Abschlussturnier mit Regel: „${ab.label}“`);
+    if (AUSNAHME_ROTATION.includes(k)) {
+      if (!hp.every(b => b.stationen) || !/ offen: /.test(letzt.label) || !/keine Zusatzregel/.test(letzt.label) || REGEL.test(letzt.label))
+        aFehler.push(`${k}: Stufen über Stationen, aber der letzte Durchgang ist nicht „offen … keine Zusatzregel“: „${letzt.label}“`);
+      return;
+    }
     if (AUSNAHME_OFFEN.includes(k)) {
       const st = (letzt.stationen || []).map(x => x.uebung_name);
       const ohne = st.filter(n => !/STUFE 3 – OFFEN[^\n]*Keine Zusatzregel/.test(String((ex(n) || {}).ablauf || "")));

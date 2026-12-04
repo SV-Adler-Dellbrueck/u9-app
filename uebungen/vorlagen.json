@@ -1,6 +1,6 @@
 {
   "schema": "adler-vorlagen/1",
-  "stand": "2026-11-20-2",
+  "stand": "2026-12-04-1",
   "vorlagen": [
     {
       "name": "L1-1 Ball behalten – Duell um zwei Tore",
@@ -1348,7 +1348,7 @@
       "name": "L6-3 3+1 – Igel: die Flitzer schließen die Lücke",
       "leitfrage": "Wie hole ich mir den Ball zurück?",
       "ziel_kinder": "Heute rücken die Flitzer eng vors Tor, wenn der Gegner den Ball hat.",
-      "folge_nr": 4,
+      "folge_nr": 5,
       "tags": [
         "halle"
       ],
@@ -1555,7 +1555,7 @@
       "name": "L6-4 FUNiño – einer drängt, zwei schützen",
       "leitfrage": "Wie hole ich mir den Ball zurück?",
       "ziel_kinder": "Heute drängt einer den Gegner ab, und zwei schützen die Tore.",
-      "folge_nr": 3,
+      "folge_nr": 4,
       "tags": [
         "halle"
       ],
@@ -1693,7 +1693,7 @@
       "name": "L6-5 3+1 gegen FUNiño – zwei Arten, den Ball zurückzuholen",
       "leitfrage": "Wie hole ich mir den Ball zurück?",
       "ziel_kinder": "Heute lernst du zwei Arten, dir den Ball zurückzuholen.",
-      "folge_nr": 5,
+      "folge_nr": 6,
       "tags": [
         "halle"
       ],
@@ -2472,6 +2472,91 @@
         }
       ],
       "ordnung": "ohne Gegner"
+    },
+    {
+      "name": "L6-6 Zurückholen – schnell hin, langsam davor",
+      "leitfrage": "Wie hole ich mir den Ball zurück?",
+      "ziel_kinder": "Heute holst du dir den Ball zurück: schnell hin, langsam davor, dann zugreifen.",
+      "folge_nr": 3,
+      "tags": [
+        "halle"
+      ],
+      "dauer_min": 75,
+      "netto_spielform_min": 38,
+      "skalierung": {
+        "8": "Zwei Stationen statt drei: Station C im Plan weglassen. Zwei Gruppen zu 4; Hauptteil 3 wiederholt Station A mit der schwereren Variante. Abschlussturnier: ein Feld 20 × 16 m, 3 gegen 3 mit zwei Wechslern.",
+        "10": "Drei Gruppen zu 4, 3 und 3. Die Dreiergruppen spielen an Station A ein Duell mit Wechsler, an Station B zwei gegen einen (Unterzahl verteidigt den Raum), an Station C mit einem Wartenden. Abschlussturnier: zwei Felder 20 × 16 m, 3 gegen 3 und 2 gegen 2.",
+        "12": "Drei Gruppen zu 4, alle Stationen wie beschrieben. Abschlussturnier: zwei Felder 20 × 16 m, vier Teams zu 3, Gewinner rückt ein Feld auf.",
+        "14": "Drei Gruppen zu 5, 5 und 4; an den Fünfergruppen rückt nach jeder Aktion ein Kind ein. Abschlussturnier: zwei Felder 20 × 16 m, 3 gegen 3 mit je einem Wechsler."
+      },
+      "beobachtung": "Wer ist wie ein Jäger schnell hingelaufen und hat vor dem Gegner abgebremst – und wer hat wie ein Aufpasser das Tor geschützt, statt mit zum Ball zu laufen?",
+      "ordnung": "2 gegen 2",
+      "bloecke": [
+        {
+          "typ": "warmup",
+          "label": "Straßenfußball-Fenster",
+          "dauer": 10
+        },
+        {
+          "typ": "warmup",
+          "label": "Warm up Adler, kurz",
+          "dauer": 8,
+          "uebung_name": "Warm up Adler"
+        },
+        {
+          "typ": "spielform",
+          "label": "Hauptteil 1 – drei Stationen: A Duelle auf vier Minitore (Runde A seitlich) | B 2 gegen 2, Verteidiger starten mit dem Pass | C 1 gegen 1 mit Dribbellinie (Runde A seitlich)",
+          "dauer": 11,
+          "stationen": [
+            {
+              "uebung_name": "Duelle auf vier Minitore – frontal und seitlich"
+            },
+            {
+              "uebung_name": "2 gegen 2 – die Verteidiger starten mit dem Pass"
+            },
+            {
+              "uebung_name": "1 gegen 1 – Ball erobert, über die Linie"
+            }
+          ]
+        },
+        {
+          "typ": "spielform",
+          "label": "Hauptteil 2 – Gruppen rücken eine Station weiter, enger: A frontal, B größerer Startabstand, C von hinten",
+          "dauer": 11,
+          "stationen": [
+            {
+              "uebung_name": "Duelle auf vier Minitore – frontal und seitlich"
+            },
+            {
+              "uebung_name": "2 gegen 2 – die Verteidiger starten mit dem Pass"
+            },
+            {
+              "uebung_name": "1 gegen 1 – Ball erobert, über die Linie"
+            }
+          ]
+        },
+        {
+          "typ": "spielform",
+          "label": "Hauptteil 3 – Gruppen rücken noch einmal weiter, offen: Startseite frei wählen, keine Zusatzregel",
+          "dauer": 12,
+          "stationen": [
+            {
+              "uebung_name": "Duelle auf vier Minitore – frontal und seitlich"
+            },
+            {
+              "uebung_name": "2 gegen 2 – die Verteidiger starten mit dem Pass"
+            },
+            {
+              "uebung_name": "1 gegen 1 – Ball erobert, über die Linie"
+            }
+          ]
+        },
+        {
+          "typ": "abschluss",
+          "label": "Abschlussturnier 3 gegen 3 auf vier Minitore – Ballgewinn zählt einen Punkt, Trainer schauen nur zu",
+          "dauer": 18
+        }
+      ]
     }
   ]
 }

@@ -1,6 +1,6 @@
 {
   "schema": "adler-uebungen/1",
-  "stand": "2026-12-03-1",
+  "stand": "2026-12-04-1",
   "uebungen": [
     {
       "name": "Warm up Adler",
@@ -10629,6 +10629,428 @@
               ]
             ]
           }
+        ]
+      }
+    },
+    {
+      "name": "Duelle auf vier Minitore – frontal und seitlich",
+      "kat": "pressing",
+      "kurz": "Zwei 1-gegen-1 zugleich, Verteidiger starten seitlich oder frontal.",
+      "spieler": "4 je Station (zwei Paare), bei 5 rückt eines nach jeder Aktion ein, bei 3 ein Duell",
+      "feld": "12 × 12 m, je zwei Minitore in den Ecken der linken und rechten Seite, Starthütchen in der Mitte jeder Seite, Balldepot daneben",
+      "dauer": "11",
+      "ablauf": "AUFBAU: Feld 12 × 12 m, links und rechts je zwei Minitore in den Ecken, in der Mitte jeder Seite ein Starthütchen, Balldepot neben dem Feld.\nABLAUF: Zwei Duelle laufen gleichzeitig. Angreifer 1 startet links mit Ball und greift die rechten Tore an, Angreifer 2 startet rechts und greift die linken an. Runde A (seitlich): Die Verteidiger starten oben und unten. Runde B (frontal): Die Verteidiger starten vor den Toren, die sie schützen. Eine Aktion endet mit Tor, Ball im Aus oder nach 10 Sekunden; dann tauschen Angreifer und Verteidiger die Aufgabe.\nWERTUNG: Tor = 1 Punkt für den Angreifer. Ball erobert und über die Startseite des Angreifers gedribbelt = 1 Punkt für den Verteidiger.\nTypische Fehlerbilder: Der Verteidiger läuft mit vollem Tempo in den Angreifer und wird ausgespielt. Er bleibt stehen und wartet. Nach dem Ballgewinn bleibt er stehen, statt loszudribbeln.",
+      "ablauf_lang": "ZIEL\nVerbesserung von Anlaufen und Zweikampf im 1 gegen 1 aus unterschiedlichen Startpositionen (frontal und seitlich).\n\nKURZBESCHREIBUNG\nZwei 1-gegen-1-Duelle laufen gleichzeitig in zwei Spielrichtungen auf vier Minitore. Die Startposition der Verteidiger bestimmt, ob frontal oder seitlich verteidigt wird. Angepasst aus dem DFB-Trainingsdialog 10 (Aktivierung, 1-gegen-1-Duelle).\n\nAUFBAU\nFeld 12 × 12 m. Links und rechts je zwei Minitore in den Ecken. In der Mitte jeder Seite ein Starthütchen. Balldepot neben dem Feld, damit nach jeder Aktion sofort ein neuer Ball da ist.\n\nABLAUF\nAngreifer 1 startet links mit Ball und greift die beiden rechten Tore an. Angreifer 2 startet rechts und greift die beiden linken an. Runde A (seitlich): Verteidiger 1 startet unten und schützt die rechten Tore, Verteidiger 2 startet oben und schützt die linken. Runde B (frontal): Die Verteidiger starten an der Seite der Tore, die sie schützen. Gestartet wird, sobald beide Angreifer losdribbeln. Eine Aktion endet mit Tor, Ball im Aus oder nach 10 Sekunden. Danach tauschen in jedem Paar Angreifer und Verteidiger die Aufgabe.\n\nREGELN\nTor = 1 Punkt für den Angreifer. Erobert der Verteidiger den Ball und dribbelt über die Startseite des Angreifers, bekommt er 1 Punkt. Nach 10 Sekunden ist Schluss, auch ohne Tor.\n\nCOACHING-ASPEKTE\nSchnell hin – langsam davor: Wann bremst du ab? Woher bist du gekommen – und wohin musste er dann dribbeln? Loben, wenn ein Kind sofort losläuft.\n\nESKALATIONSSTUFEN\nFrei: Runde A seitlich, nur loben. Eng: Runde B frontal, Coaching als Frage. Offen: Die Verteidiger wählen ihre Startseite selbst.\n\nZUSATZREGELN\nBei 5 Kindern wartet eines am Balldepot und löst nach jeder Aktion den Verteidiger ab. Bei 3 Kindern läuft nur ein Duell, das dritte Kind rückt nach jeder Aktion ein.\n\nVORTEILE\nViele Wiederholungen in kurzer Zeit, jedes Kind verteidigt und greift an. Zwei Duelle zugleich zwingen zum Hinschauen.\n\nNACHTEILE\nDie gekreuzten Laufwege werden eng; bei unsicheren Kindern erst mit einem Duell beginnen.\n\nTYPISCHE FEHLERBILDER\nDer Verteidiger läuft mit vollem Tempo in den Angreifer und wird ausgespielt. Er bleibt stehen und wartet. Nach dem Ballgewinn bleibt er stehen, statt loszudribbeln.\n\nWORAUF ACHTEN\nAbstand zwischen den beiden Duellen; die Kinder sollen auf das andere Paar achten. Nicht jeder verlorene Zweikampf ist ein Fehler – wer mutig angelaufen ist, wird gelobt.",
+      "varianten": "Leichter (Spielfeld): Feld 14 × 14 m, der Verteidiger hat mehr Weg. Schwerer (Regeln): Der Angreifer muss nach 6 statt 10 Sekunden abgeschlossen haben.",
+      "coaching": "Schnell hin – langsam davor: Wann bremst du ab?\nWoher bist du gekommen – und wohin musste er dann dribbeln?\nLoben: Gut, du bist sofort losgelaufen.",
+      "spass": 4,
+      "diff": 2,
+      "skizze": {
+        "z": [
+          [
+            80,
+            22,
+            120,
+            126
+          ]
+        ],
+        "tor": [
+          [
+            73,
+            27,
+            "v",
+            20
+          ],
+          [
+            73,
+            123,
+            "v",
+            20
+          ],
+          [
+            200,
+            27,
+            "v",
+            20
+          ],
+          [
+            200,
+            123,
+            "v",
+            20
+          ]
+        ],
+        "h": [
+          [
+            64,
+            85,
+            "y"
+          ],
+          [
+            216,
+            85,
+            "y"
+          ],
+          [
+            140,
+            11,
+            "y"
+          ],
+          [
+            140,
+            158,
+            "y"
+          ]
+        ],
+        "s": [
+          [
+            94,
+            85,
+            "g",
+            "A1"
+          ],
+          [
+            186,
+            85,
+            "g",
+            "A2"
+          ],
+          [
+            140,
+            138,
+            "r",
+            "V1"
+          ],
+          [
+            140,
+            32,
+            "r",
+            "V2"
+          ]
+        ],
+        "b": [
+          [
+            102,
+            92
+          ],
+          [
+            178,
+            92
+          ]
+        ],
+        "p": [
+          [
+            114,
+            87,
+            176,
+            53,
+            "d"
+          ],
+          [
+            166,
+            83,
+            104,
+            119,
+            "d"
+          ],
+          [
+            142,
+            118,
+            162,
+            100,
+            "l"
+          ],
+          [
+            138,
+            52,
+            120,
+            70,
+            "l"
+          ]
+        ],
+        "tx": [
+          [
+            140,
+            176,
+            "Runde A: Verteidiger kommen von der Seite"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "2 gegen 2 – die Verteidiger starten mit dem Pass",
+      "kat": "pressing",
+      "kurz": "2 gegen 2 auf Minitore, Verteidiger laufen erst mit dem Pass von außen an.",
+      "spieler": "4 je Station (2 gegen 2), bei 5 wechselt eines nach jeder Aktion ein, bei 3 spielen zwei gegen einen",
+      "feld": "14 × 18 m, je Grundlinie zwei Minitore, zwei Starthütchen für die Verteidiger außerhalb des Feldes, Balldepot beim Trainer",
+      "dauer": "11",
+      "ablauf": "AUFBAU: Feld 14 × 18 m, je Grundlinie zwei Minitore. Die Verteidiger warten außerhalb, einer an der Seitenlinie, einer neben ihren Toren.\nABLAUF: Der Trainer passt auf einen Angreifer, im selben Moment laufen beide Verteidiger ins Feld. 2 gegen 2: Die Angreifer greifen die rechten Tore an, nach einem Ballgewinn kontern die Verteidiger auf die linken. Nach dem ersten Tor oder Abschluss läuft das Spiel noch 20 Sekunden frei weiter. Dann tauschen die Paare die Aufgabe.\nWERTUNG: Tor = 1 Punkt. Ballgewinn = 1 Punkt für das verteidigende Paar.\nTypische Fehlerbilder: Beide Verteidiger laufen zum Ball, keiner schützt das Tor. Sie warten außen, bis der Ball schon angenommen ist. Nach dem Ballgewinn wird zurückgespielt statt gekontert.",
+      "ablauf_lang": "ZIEL\nVerbesserung von Anlaufen und Aufgabenteilung zu zweit: einer geht drauf, einer schützt das Tor.\n\nKURZBESCHREIBUNG\n2 gegen 2 auf vier Minitore. Die Angreifer stehen schon im Feld, die Verteidiger starten erst mit dem Pass des Trainers von außen. Angepasst aus dem DFB-Trainingsdialog 10 (Spielblock I, Minitore).\n\nAUFBAU\nFeld 14 × 18 m, je Grundlinie zwei Minitore. Zwei Starthütchen für die Verteidiger außerhalb des Feldes: eines an der Seitenlinie, eines hinter der eigenen Grundlinie. Der Trainer steht mit dem Balldepot an der Seite der Angreifer.\n\nABLAUF\nZwei Angreifer stehen in ihrer Hälfte. Der Trainer passt auf einen von ihnen. Mit dem Pass laufen beide Verteidiger von ihren Hütchen ins Feld. Die Angreifer greifen die zwei rechten Tore an. Erobern die Verteidiger den Ball, kontern sie auf die zwei linken Tore. Nach dem ersten Tor oder Abschluss läuft das Spiel noch 20 Sekunden frei weiter, wer den Ball hat, greift an. Danach tauschen die Paare die Aufgabe.\n\nREGELN\nTor = 1 Punkt. Ballgewinn = 1 Punkt für das verteidigende Paar, auch ohne Kontertor. Kein Abseits.\n\nCOACHING-ASPEKTE\nWer geht drauf, wer schützt das Tor? Schnell hin – langsam davor. Ball erobert – wohin jetzt?\n\nESKALATIONSSTUFEN\nFrei: Verteidiger starten nah am Feld, nur loben. Eng: Startabstand größer oder diagonal, Coaching als Frage. Offen: Die Verteidiger stehen schon im Feld, keine Zusatzregel.\n\nZUSATZREGELN\nBei 5 Kindern wechselt das fünfte nach jeder Aktion beim verteidigenden Paar ein. Bei 3 Kindern spielen zwei Angreifer gegen einen Verteidiger; er muss nur den Weg zum Tor zustellen (Unterzahl verteidigt den Raum).\n\nVORTEILE\nEchte Spielsituation mit Anlaufen, Zustellen und Kontern; der Startabstand steuert die Schwierigkeit ohne Erklärung.\n\nNACHTEILE\nDer Trainer muss passen und ist an die Station gebunden.\n\nTYPISCHE FEHLERBILDER\nBeide Verteidiger laufen zum Ball, keiner schützt das Tor. Sie warten außen, bis der Ball schon angenommen ist. Nach dem Ballgewinn wird zurückgespielt statt gekontert.\n\nWORAUF ACHTEN\nDie Verteidiger dürfen erst mit dem Pass loslaufen. Die Aufgabenteilung nicht vorgeben, sondern erfragen.",
+      "varianten": "Leichter (Regeln): Die Angreifer dürfen nur einmal passen. Schwerer (Spieler): Ein Verteidiger startet 2 Sekunden später.",
+      "coaching": "Wer geht drauf, wer schützt das Tor?\nSchnell hin – langsam davor.\nBall erobert – wohin jetzt?",
+      "spass": 4,
+      "diff": 2,
+      "skizze": {
+        "z": [
+          [
+            40,
+            25,
+            200,
+            130
+          ]
+        ],
+        "li": [
+          [
+            140,
+            25,
+            140,
+            155,
+            "m"
+          ]
+        ],
+        "tor": [
+          [
+            33,
+            40,
+            "v",
+            20
+          ],
+          [
+            33,
+            120,
+            "v",
+            20
+          ],
+          [
+            240,
+            40,
+            "v",
+            20
+          ],
+          [
+            240,
+            120,
+            "v",
+            20
+          ]
+        ],
+        "h": [
+          [
+            172,
+            14,
+            "y"
+          ],
+          [
+            256,
+            70,
+            "y"
+          ]
+        ],
+        "ger": [
+          [
+            30,
+            166,
+            "trainer",
+            "w"
+          ]
+        ],
+        "s": [
+          [
+            104,
+            70,
+            "g",
+            "A"
+          ],
+          [
+            96,
+            124,
+            "g",
+            "B"
+          ],
+          [
+            194,
+            14,
+            "r",
+            "V"
+          ],
+          [
+            256,
+            94,
+            "r",
+            "W"
+          ]
+        ],
+        "b": [
+          [
+            110,
+            78
+          ]
+        ],
+        "p": [
+          [
+            46,
+            147,
+            98,
+            82,
+            "p",
+            1
+          ],
+          [
+            178,
+            40,
+            150,
+            64,
+            "l",
+            2
+          ],
+          [
+            232,
+            106,
+            180,
+            114,
+            "l",
+            2
+          ]
+        ],
+        "tx": [
+          [
+            140,
+            176,
+            "Mit dem Pass laufen die Verteidiger an"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "1 gegen 1 – Ball erobert, über die Linie",
+      "kat": "pressing",
+      "kurz": "1 gegen 1 auf zwei Minitore, der Verteidiger punktet über die Dribbellinie.",
+      "spieler": "4 je Station (zwei Paare im Wechsel), bei 5 rückt eines ein, bei 3 wartet eines",
+      "feld": "12 × 16 m, zwei Minitore an einer Grundlinie, an der anderen eine Dribbellinie aus vier Markierungstellern, Balldepot daneben",
+      "dauer": "11",
+      "ablauf": "AUFBAU: Feld 12 × 16 m, an einer Grundlinie zwei Minitore, an der anderen eine Tellerlinie als Dribbellinie.\nABLAUF: Der Angreifer startet hinter der Tellerlinie mit Ball und greift die zwei Minitore an. Runde A: Der Verteidiger startet seitlich am Hütchen. Runde B: Der Verteidiger startet zwei Meter hinter dem Angreifer und läuft mit dessen erstem Kontakt los. Das wartende Paar steht an den Seitenlinien und kommt nach jeder Aktion rein.\nWERTUNG: Tor = 1 Punkt für den Angreifer. Ball erobert und über die Tellerlinie gedribbelt = 1 Punkt für den Verteidiger. Dribbelt der Angreifer seitlich ins Aus, bekommt der Verteidiger den Punkt.\nTypische Fehlerbilder: Der Verteidiger läuft frontal drauf und lässt beide Seiten offen. Er grätscht, statt auf den Moment zu warten. Von hinten läuft er nur hinterher, statt sich zwischen Ball und Tor zu schieben.",
+      "ablauf_lang": "ZIEL\nVerbesserung von Lenken und Zweikampf im 1 gegen 1, auch wenn der Verteidiger von der Seite oder von hinten kommt.\n\nKURZBESCHREIBUNG\nEin klares 1 gegen 1 auf zwei Minitore. Der Verteidiger punktet, wenn er den Ball erobert und über die Dribbellinie bringt oder den Angreifer ins Seitenaus lenkt. Angepasst aus dem DFB-Trainingsdialog 10 (Zwischenblock, 1-gegen-1-Duelle mit Dribbellinie).\n\nAUFBAU\nFeld 12 × 16 m. An einer Grundlinie zwei Minitore, an der anderen eine Dribbellinie aus vier Markierungstellern. Ein Starthütchen an einer Seitenlinie für Runde A. Balldepot neben der Dribbellinie.\n\nABLAUF\nDer Angreifer startet hinter der Dribbellinie mit Ball und greift die zwei Minitore an. Runde A: Der Verteidiger startet seitlich am Hütchen. Runde B: Der Verteidiger startet zwei Meter hinter dem Angreifer und läuft mit dessen erstem Kontakt los. Nach jeder Aktion kommt das wartende Paar von der Seitenlinie herein, nach zwei Aktionen tauschen die Paare die Aufgabe.\n\nREGELN\nTor = 1 Punkt für den Angreifer. Erobert der Verteidiger den Ball und dribbelt über die Dribbellinie, bekommt er 1 Punkt. Dribbelt der Angreifer seitlich ins Aus, bekommt der Verteidiger den Punkt.\n\nCOACHING-ASPEKTE\nIch bestimme, wo du hindribbelst: Auf welche Seite schickst du ihn? Schnelle Beine, stabiler Körper, kühler Kopf: Wann greifst du an? Er musste langsamer werden? Dann hast du schon gut verteidigt.\n\nESKALATIONSSTUFEN\nFrei: Runde A seitlich, nur loben. Eng: Runde B von hinten, Coaching als Frage. Offen: Der Verteidiger darf nach dem Ballgewinn auch direkt auf ein zweites Ziel dribbeln, keine Zusatzregel.\n\nZUSATZREGELN\nBei 5 Kindern rückt das fünfte nach jeder Aktion ein. Bei 3 Kindern wartet eines und wird nach jeder Aktion Angreifer.\n\nVORTEILE\nKlare Situation, die der Trainer gut beobachten kann. Der Verteidiger hat ein eigenes Ziel und einen eigenen Punkt.\n\nNACHTEILE\nNur ein Duell gleichzeitig; Wartezeit kurz halten, Aktionen schnell nacheinander starten.\n\nTYPISCHE FEHLERBILDER\nDer Verteidiger läuft frontal drauf und lässt beide Seiten offen. Er grätscht, statt auf den Moment zu warten. Von hinten läuft er nur hinterher, statt sich zwischen Ball und Tor zu schieben.\n\nWORAUF ACHTEN\nDas Seitenaus als Punkt für den Verteidiger ist der Hebel fürs Lenken; nicht erklären, sondern nach den ersten Durchgängen fragen, wie die Punkte entstanden sind.",
+      "varianten": "Leichter (Spielfeld): Feld nur 10 m breit, der Angreifer hat weniger Platz. Schwerer (Regeln): Der Verteidiger muss nach dem Ballgewinn innerhalb von 5 Sekunden über die Linie.",
+      "coaching": "Ich bestimme, wo du hindribbelst: Auf welche Seite schickst du ihn?\nWann greifst du an?\nEr musste langsamer werden? Dann hast du schon gut verteidigt.",
+      "spass": 4,
+      "diff": 2,
+      "skizze": {
+        "z": [
+          [
+            60,
+            25,
+            160,
+            130
+          ]
+        ],
+        "tor": [
+          [
+            220,
+            35,
+            "v",
+            20
+          ],
+          [
+            220,
+            125,
+            "v",
+            20
+          ]
+        ],
+        "ger": [
+          [
+            72,
+            40,
+            "teller",
+            "y"
+          ],
+          [
+            72,
+            70,
+            "teller",
+            "y"
+          ],
+          [
+            72,
+            110,
+            "teller",
+            "y"
+          ],
+          [
+            72,
+            140,
+            "teller",
+            "y"
+          ]
+        ],
+        "h": [
+          [
+            122,
+            14,
+            "y"
+          ]
+        ],
+        "s": [
+          [
+            46,
+            90,
+            "g",
+            "A"
+          ],
+          [
+            140,
+            16,
+            "r",
+            "V"
+          ],
+          [
+            30,
+            140,
+            "g",
+            "A2"
+          ],
+          [
+            206,
+            12,
+            "r",
+            "V2"
+          ]
+        ],
+        "b": [
+          [
+            54,
+            97
+          ]
+        ],
+        "p": [
+          [
+            66,
+            92,
+            150,
+            80,
+            "d"
+          ],
+          [
+            146,
+            34,
+            160,
+            64,
+            "l"
+          ],
+          [
+            150,
+            110,
+            84,
+            124,
+            "d"
+          ]
+        ],
+        "tx": [
+          [
+            140,
+            176,
+            "Ball erobert? Über die Tellerlinie!"
+          ]
         ]
       }
     }
