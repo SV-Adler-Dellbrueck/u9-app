@@ -107,15 +107,19 @@ Deno.serve(async (req) => {
     };
 
     let sent = 0, skipped = 0, helferSent = 0, teeSent = 0;
-    if (termine && termine.length) {
+    /* v1003 (Charles 06.12.): Erinnerungen nur an aktive Termine – ein abgesagter Termin (platz_status „abgesagt“) bekommt weder
+       „Morgen: … bitte zu- oder absagen“ noch „Morgen bist du dran“ (Helfer) noch die 48-Stunden-Erinnerungen (Teil 3). */
+    const aktiv = (x: any) => x && x.platz_status !== "abgesagt";
+    const termineAktiv = (termine || []).filter(aktiv);
+    if (termineAktiv.length) {
       // ── Teil 1: RSVP-Erinnerung fuer den ersten Termin morgen (+ Wetter-Warnung, L4) ──
       /* v845 (Charles 17.11.2026): Ein Training gilt als zugesagt – also keine Bitte um Rückmeldung.
          Erinnert wird an den ersten Termin morgen, der eine Antwort braucht (Spiel, Turnier). Ist
          morgen nur Training, gibt es einen Push ausschließlich bei einer Wetter-Warnung – als
          Hinweis an alle Familien, deren Kind nicht abgesagt hat, ohne Bitte um Rückmeldung. */
       const meta: Record<string, string> = { training: "🏃 Training", spiel: "⚽ Spiel", turnier: "🏆 Turnier" };
-      const t0: any = (termine as any[]).find((x: any) => x.typ !== "training") || null;
-      const tTraining: any = (termine as any[]).find((x: any) => x.typ === "training") || null;
+      const t0: any = (termineAktiv as any[]).find((x: any) => x.typ !== "training") || null;
+      const tTraining: any = (termineAktiv as any[]).find((x: any) => x.typ === "training") || null;
       const wetter = await wetterWarnung(morgen);
       if (t0) {
         const label = meta[t0.typ] || "Termin";
@@ -137,12 +141,12 @@ Deno.serve(async (req) => {
       }
 
       // ── Teil 2 (K3): Helfer-Vorabend-Push ──
-      const tids = termine.map((x: any) => x.id);
+      const tids = termineAktiv.map((x: any) => x.id);
       const { data: helfer } = await admin.from("event_helfer").select("user_id,aufgabe,termin_id").in("termin_id", tids);
       if (helfer && helfer.length) {
         const byUser: Record<string, any[]> = {};
         for (const h of helfer) { if (h.user_id) (byUser[h.user_id] = byUser[h.user_id] || []).push(h); }
-        const terminById: Record<number, any> = {}; for (const x of termine) terminById[(x as any).id] = x;
+        const terminById: Record<number, any> = {}; for (const x of termineAktiv) terminById[(x as any).id] = x;
         for (const s of subs || []) {
           const rows = byUser[(s as any).user_id];
           if (!rows || !rows.length) continue;
@@ -194,18 +198,18 @@ Deno.serve(async (req) => {
     const in2 = new Date(); in2.setDate(in2.getDate() + 2);
     const uebermorgen = in2.toISOString().slice(0, 10);
     const cut48 = new Date(Date.now() - 48 * 3600 * 1000).toISOString();
-    const { data: kandV } = await admin.from("termine").select("id,typ,titel,gegner,uhrzeit,datum").in("typ", ["spiel", "turnier"]).eq("datum", uebermorgen);   // v845: ohne Training – es gilt als zugesagt
+    const { data: kandV } = await admin.from("termine").select("id,typ,titel,gegner,uhrzeit,datum,platz_status").in("typ", ["spiel", "turnier"]).eq("datum", uebermorgen);   // v845: ohne Training – es gilt als zugesagt
     /* v926 (Charles 21.11.): „Bitte rückmelden“ nur für Termine der nächsten 14 Tage – wie „Rückmeldung fehlt“ in der App.
        Vorher ohne Grenze: die am 21.11. angelegte Rückrunde (ab 27.02.) hätte zwei Tage später Erinnerungen ausgelöst. */
     const in14 = new Date(); in14.setDate(in14.getDate() + 14);
     const bis14 = in14.toISOString().slice(0, 10);
-    const { data: kandN } = await admin.from("termine").select("id,typ,titel,gegner,uhrzeit,datum,created_at").in("typ", ["spiel", "turnier"]).gt("datum", heute).lte("datum", bis14).lte("created_at", cut48).order("datum").limit(10);
+    const { data: kandN } = await admin.from("termine").select("id,typ,titel,gegner,uhrzeit,datum,created_at,platz_status").in("typ", ["spiel", "turnier"]).gt("datum", heute).lte("datum", bis14).lte("created_at", cut48).order("datum").limit(10);
     const { data: logRows } = await admin.from("rsvp_reminder_log").select("termin_id,art");
     const logged = new Set((logRows || []).map((r: any) => r.termin_id + "|" + r.art));
     const metaT: Record<string, string> = { training: "🏃 Training", spiel: "⚽ Spiel", turnier: "🏆 Turnier" };
     const arbeit: Array<{ t: any; art: string; titel: string }> = [];
-    for (const x of kandV || []) if (!logged.has((x as any).id + "|vor48")) arbeit.push({ t: x, art: "vor48", titel: "⏳ Übermorgen: " });
-    for (const x of kandN || []) if (!logged.has((x as any).id + "|nach48")) arbeit.push({ t: x, art: "nach48", titel: "📬 Bitte rückmelden: " });
+    for (const x of kandV || []) if (aktiv(x) && !logged.has((x as any).id + "|vor48")) arbeit.push({ t: x, art: "vor48", titel: "⏳ Übermorgen: " });
+    for (const x of kandN || []) if (aktiv(x) && !logged.has((x as any).id + "|nach48")) arbeit.push({ t: x, art: "nach48", titel: "📬 Bitte rückmelden: " });
     for (const a of arbeit.slice(0, 4)) { // Deckel pro Lauf gegen Push-Fluten
       const tx: any = a.t;
       const lbl = metaT[tx.typ] || "Termin";
