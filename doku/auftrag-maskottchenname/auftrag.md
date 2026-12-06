@@ -24,7 +24,7 @@ Der Comic-Adler bekommt an der Weihnachtsfeier am 07.12.2026 seinen Namen (Absti
 - Sticker „Horst der Adler · Unser Maskottchen“ (`md-kabine.js:292`, Liste in `views.js:5675`),
 - Geburtstagspost „… – dein Horst 🦅“ (`md-kabine.js:147`, `HORST_TEXTE` in `md-kabine.js:1547`, Absender „Horst dem Adler 🦅“ in `md-kabine.js:1599`),
 - interner Post-Typ `typ='horst'` (`supabase/migrations/20260920_kinder_app_kind_konto.sql:135-137`).
-Frage an Charles: Ersetzt der neue Name „Horst“ in Sticker und Post, oder bleibt „Horst“ eine eigene Figur? Der interne Schlüssel (`sp_horst`, `typ='horst'`) bleibt in jedem Fall, er ist nirgends sichtbar.
+**Beschlossen (Charles, 06.12.2026):** „Horst“ wird nach der Weihnachtsfeier durch den neuen Namen ersetzt — in Sticker und Geburtstagspost kommt der Name aus dem Feld. Der interne Schlüssel (`sp_horst`, `typ='horst'`) bleibt, er ist nirgends sichtbar.
 
 ## Wo der Name erscheinen soll (Fundstellen)
 | Stelle | Datei | Heute |
@@ -50,7 +50,7 @@ Die Aufnahmen unter `audio/schule/` (182 Dateien) und `audio/quiz/` (120) sind n
 3. Ein Lader in Welle 1, z. B. `maskottchenName()` in `core.js`, holt die Spalte einmal je Sitzung und liefert sonst „der Adler“ (Rückfall offline und ohne Eintrag). Welle-2-Code ruft ihn mit `typeof … === "function"`-Prüfung.
 4. Bildschirmtexte und Gerätestimme setzen den Namen ein („Hallo! Ich bin {Name}. Willkommen in der Adler-Akademie …“, Formulierung mit Charles abstimmen); Aufnahmen bleiben neutral.
 5. aria-labels: „Dein Lehrer {Name}“ bzw. „{Name} sprechen hören“, sonst wie heute.
-6. „Horst“: nach Entscheidung Charles entweder durch den Namen ersetzt (Sticker-Text und Post-Text aus dem Lader) oder unverändert.
+6. „Horst“ wird ersetzt (Beschluss 06.12.): Sticker-Text („{Name} der Adler · Unser Maskottchen“), `HORST_TEXTE` und der Absender der Geburtstagspost („{Name} dem Adler 🦅“) kommen aus dem Lader. Ohne Eintrag: „der Adler“ statt „Horst“. Danach steht „Horst“ in keiner Oberfläche mehr.
 
 ## Pflichten aus CLAUDE.md
 - Migration `supabase/migrations/YYYYMMDD_vNNNN_maskottchen_name.sql` mit Kopfkommentar (Auftrag und Freigabe), vorher Sicherung, Probelauf, Ja von Charles.
@@ -62,7 +62,7 @@ Die Aufnahmen unter `audio/schule/` (182 Dateien) und `audio/quiz/` (120) sind n
 
 ## Abnahmekriterien
 1. Der Name steht genau an einer Stelle (`team_config.maskottchen_name`) und wird nur im Trainerbereich gesetzt.
-2. Adler-Schule, Akademie, Moin-Sprechblase und (nach Entscheidung) Kabinen-Sticker und Post zeigen den Namen; ohne Eintrag „der Adler“ wie heute.
+2. Adler-Schule, Akademie, Moin-Sprechblase, Kabinen-Sticker und Geburtstagspost zeigen den Namen; ohne Eintrag „der Adler“. „Horst“ steht in keiner Oberfläche mehr (interne Schlüssel ausgenommen).
 3. Keine Aufnahme ändert sich; alle 302 Dateien unter `audio/` werden weiter gefunden (kein Rückfall auf die Gerätestimme bei gesetztem Namen).
 4. Kein „Bruce“ in einer Oberfläche (heute nur in Doku und Prüffällen, `doku/auftrag-weihnachtsvideo/auftrag.md:32`, `tests/checks/v939…`, `v999…`, `v1002…`).
 5. RLS: Lesen alle gültigen Sitzungen, Schreiben nur Trainer; im SQL-Rechtetest belegt.
@@ -77,6 +77,7 @@ Die Aufnahmen unter `audio/schule/` (182 Dateien) und `audio/quiz/` (120) sind n
 5. Name mit 21 Zeichen oder Ziffern → von der Datenbank abgewiesen, der Editor meldet es verständlich.
 6. Offline-Start: Rückfall „der Adler“, keine Fehlermeldung.
 7. Suche nach „Bruce“ in allen ausgelieferten Dateien: kein Treffer.
+8. Kabine mit gesetztem Namen: Sticker und Geburtstagspost zeigen ihn; Suche nach „Horst“ in sichtbaren Texten: kein Treffer.
 
 ## Nicht tun
 - Keine Neuaufnahme, keine Änderung an `audio/` oder `doku/vertonung-lennart/sprechtexte.md`.
