@@ -1266,6 +1266,7 @@ async function elternDashLoad(){
       ${trainerJa.length?`<div style="font-size:var(--s-klein);color:#64748b;margin-top:4px">👤 Trainer dabei: ${trainerJa.map(esc).join(", ")}</div>`:""}
       ${(kids.length>=2&&!faelltAus)?`<button onclick="elternRsvpAllYes(${termin.id})" class="btn" style="width:100%;justify-content:center;margin-top:10px">👍 Alle ${kids.length} Kinder zusagen</button>`:""}
       ${faelltAus?"":rsvpRows}
+      ${elternKalenderKnopf(termin)}<!-- v1006 -->
       <!-- PO: „Beim Training ist der Satz mit der endgültigen Aufstellung egal. nur bei spiel
            jemand turnier" – beim Training wird niemand aufgestellt, da wäre der Zusatz nur
            eine Einschränkung ohne Anlass. Der erste Satz gilt überall. -->
@@ -2047,6 +2048,7 @@ function tdDetailOben(t,opt){
     <div id="td-anhang"></div>
     ${imK?"":tdAushangHtml(t)}
     <div id="td-spielplan"></div>
+    ${imK?"":elternKalenderKnopf(t)}<!-- v1006 -->
 `;
 }
 /* v1000 · Charles 04.12.: „Ich habe den Anhang mit dem Spielplan hochgeladen. Den sehe ich in der Eltern-App aber nirgendwo.“ Der Spielplan
@@ -3054,7 +3056,7 @@ async function elternTermineOpen(){
   c.style.cssText="background:var(--surface);color:var(--text);max-width:440px;width:100%;margin:auto;border-radius:16px;padding:16px;box-shadow:0 12px 40px rgba(0,0,0,.4)";
   c.innerHTML=`${mdlHead("et-modal","📅","Alle Termine","Ganze Saison · zu- und absagen · Kalender-Abo","#1e3a8a")}
     <div id="et-liste" style="max-height:60vh;overflow-y:auto">${elternTermineListeHtml(ELTERN_TERMINE||[])}</div>
-    <button id="et-ics" class="btn" onclick="elternTermineIcs()" style="width:100%;justify-content:center;margin-top:12px">📥 Alle in meinen Kalender (einmalig)</button>
+
     <a href="${SEASON_ICS_WEBCAL}" style="display:block;text-align:center;width:100%;margin-top:8px;padding:11px;border:1.5px solid #16a34a;border-radius:10px;background:#f0fdf4;color:#15803d;font-family:inherit;font-size:var(--s-text);font-weight:700;text-decoration:none;box-sizing:border-box">🔔 Termine abonnieren (aktualisiert sich automatisch)</a>
     <button class="btn" onclick="saisonAboCopy()" style="width:100%;justify-content:center;margin-top:6px">🔗 Abo-Link kopieren (für Google/Apple Kalender)</button>
     <button class="btn" onclick="document.getElementById('et-modal').remove()" style="width:100%;justify-content:center;margin-top:8px">Schließen</button>`;
@@ -3119,28 +3121,50 @@ async function elternTerminRsvp(terminId,spielerId,status){
   else await elternRsvp(terminId,spielerId,status);
   await elternTermineNachladen();
 }
-function elternTermineIcs(){
+/* v1006 (Charles 06.12.): „bei jeder einzelnen Terminkachel einen Button ‚in meinen Kalender eintragen‘ – für alle Termine gibt es
+   das Abo unter ‚Alle Termine‘“. Der Einmal-Export aller Termine ist entfallen: einmal übernommene Termine blieben bei Änderungen falsch
+   im Handy stehen, das Abo zieht sie nach. elternIcsText baut die Datei (eine Quelle für einen und viele Termine). */
+function elternIcsText(rows){
   /* v707: icsLocalStart/icsLocalPlus/icsEscape stammen aus md-spielbericht.js (Welle 2) */
-  if(typeof icsLocalStart!=="function"||typeof icsEscape!=="function"){toast("Der Kalender lädt noch – bitte gleich noch einmal tippen");return;}
-  const rows=ELTERN_TERMINE||[];
-  if(!rows.length){toast("Keine Termine","err");return;}
   const dtStamp=new Date().toISOString().replace(/[-:]/g,"").replace(/\.\d{3}/,"");
   const lines=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//SV Adler Dellbrück//U9//DE","CALSCALE:GREGORIAN","METHOD:PUBLISH","X-WR-CALNAME:Adler U9 Termine"];
-  rows.forEach(t=>{
+  (rows||[]).forEach(t=>{
     const tm=(typeof TM_META!=="undefined"&&TM_META[t.typ])||{label:t.typ};
     const time=(t.uhrzeit?String(t.uhrzeit).slice(0,5):"")||"17:00";
+    const treff=t.treffzeit?String(t.treffzeit).slice(0,5):"";
     lines.push("BEGIN:VEVENT","UID:adler-"+t.id+"-"+t.datum+"@adler-u9","DTSTAMP:"+dtStamp,
-      "DTSTART:"+icsLocalStart(t.datum,time),"DTEND:"+(t.uhrzeit&&t.uhrzeit_ende&&String(t.uhrzeit_ende)>String(t.uhrzeit)?icsLocalStart(t.datum,String(t.uhrzeit_ende).slice(0,5)):icsLocalPlus(t.datum,time,90)), // v729: echte Endzeit
+      "DTSTART:"+icsLocalStart(t.datum,time),"DTEND:"+(t.uhrzeit&&t.uhrzeit_ende&&String(t.uhrzeit_ende)>String(t.uhrzeit)?icsLocalStart(t.datum,String(t.uhrzeit_ende).slice(0,5)):icsLocalPlus(t.datum,time,90)), // v729: echtes Ende
       "SUMMARY:"+icsEscape((_elAbgesagt(t)?"Fällt aus: ":"")+(tm.label||"Termin")+": "+(t.titel||t.gegner||tm.label||"")));
     if(_elAbgesagt(t))lines.push("STATUS:CANCELLED");   // v741: abgesagt bleibt im Kalender sichtbar, aber als abgesagt
     if(t.ort)lines.push("LOCATION:"+icsEscape(t.ort));
+    if(treff)lines.push("DESCRIPTION:"+icsEscape("Treffen "+treff+" Uhr"));
+    /* Erinnerung: 30 Minuten vor dem Treffen, ohne Treffzeit eine Stunde vor Beginn */
+    const vor=treff&&treff<time?((+time.slice(0,2)*60+ +time.slice(3,5))-(+treff.slice(0,2)*60+ +treff.slice(3,5))+30):60;
+    if(!_elAbgesagt(t))lines.push("BEGIN:VALARM","ACTION:DISPLAY","DESCRIPTION:"+icsEscape(tm.label||"Termin"),"TRIGGER:-PT"+vor+"M","END:VALARM");
     lines.push("END:VEVENT");
   });
   lines.push("END:VCALENDAR");
-  const blob=new Blob([lines.join("\r\n")],{type:"text/calendar"});
-  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="adler-u9-termine.ics";
-  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
-  toast("Kalenderdatei erstellt ✓");
+  return lines.join("\r\n");
+}
+function elternIstApple(){ const u=navigator.userAgent||""; return /iPhone|iPad|iPod/.test(u)||(/Macintosh/.test(u)&&(navigator.maxTouchPoints||0)>1); }
+async function elternTerminInKalender(id){
+  if(typeof icsLocalStart!=="function"||typeof icsEscape!=="function"){toast("Der Kalender lädt noch – bitte gleich noch einmal tippen");return;}
+  const t=(ELTERN_TERMINE||[]).find(x=>Number(x.id)===Number(id)); if(!t){toast("Termin nicht gefunden","err");return;}
+  const text=elternIcsText([t]), name="adler-termin-"+String(t.datum)+".ics";
+  const tipp="Tipp: Unter „Alle Termine“ gibt es das Abo – das aktualisiert sich bei Änderungen von selbst.";
+  /* Android: Teilen-Menü zeigt alle Kalender-Apps zur Auswahl. iPhone: Datei öffnen → Apples Kalender mit Wahl des Kontos. */
+  try{
+    const file=new File([text],name,{type:"text/calendar"});
+    if(!elternIstApple()&&navigator.canShare&&navigator.canShare({files:[file]})){ await navigator.share({files:[file],title:"Termin in den Kalender"}); toast(tipp); return; }
+  }catch(e){ if(e&&e.name==="AbortError")return; }
+  const blob=new Blob([text],{type:"text/calendar"});
+  const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+  toast("📅 Kalendertermin erstellt – "+tipp);
+}
+function elternKalenderKnopf(t){
+  if(!t||_elAbgesagt(t)||(typeof terminVorbei==="function"&&terminVorbei(t)))return "";
+  return `<button type="button" class="btn el-kal-knopf" onclick="elternTerminInKalender(${Number(t.id)})" style="width:100%;justify-content:center;margin-top:10px">📅 In meinen Kalender</button>`;
 }
 // Eltern-Betreuung beim Training: wer bleibt vor Ort. Alle Eltern sehen die Liste (betreuung_board).
 async function elternBetreuungLoad(terminId,kids){
@@ -3628,6 +3652,7 @@ function elternTerminKarteKlein(t,kids,rsvpAll){
       ${ab?"":tdAushangHtml(t)}
       ${ab?"":(typeof mfZeileHtml==="function"?mfZeileHtml(t):"")}<!-- v1001: Mitfahrt; v1005: nicht bei Ausfall -->
       ${rsvpRows}
+      ${elternKalenderKnopf(t)}<!-- v1006 -->
       ${hilfe.length?`<div class="tk-hilfe" style="margin-top:10px;font-size:var(--s-text);color:#92400e;background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:8px 10px">🙌 Hilfe gesucht: ${hilfe.map(esc).join(" · ")}</div>`:""}
 ${ab?"":`      <button type="button" class="btn tk-details-knopf" aria-expanded="false" aria-controls="tk-details-${Number(t.id)}" onclick="tkDetailsUmschalten(${Number(t.id)})" style="width:100%;justify-content:center;margin-top:10px">Alle Details ▾</button>
       <div class="tk-details" id="tk-details-${Number(t.id)}" hidden></div>`}
