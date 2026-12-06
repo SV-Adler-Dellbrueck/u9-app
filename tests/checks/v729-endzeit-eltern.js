@@ -32,11 +32,13 @@ module.exports = async function (h) {
       elternTermineOpen(); await w(200);
       const m = document.getElementById("et-modal"); out.liste = m ? m.textContent.replace(/\s+/g, " ") : null; if (m) m.remove();
       for (let i = 0; i < 40 && typeof icsLocalStart !== "function"; i++) await w(100);
-      const B = window.Blob; let ics = null;
-      window.Blob = function (teile, o) { ics = teile.join(""); return new B(teile, o); };
-      const klick = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () {};
-      try { elternTermineIcs(); } finally { window.Blob = B; HTMLAnchorElement.prototype.click = klick; }
-      out.ics = ics;
+      /* v1006: der Einmal-Export aller Termine ist entfallen; dieselbe Datei baut elternIcsText (auch für den Knopf je Termin) */
+      out.ics = typeof elternIcsText === "function" ? elternIcsText(ELTERN_TERMINE) : (() => {
+        const B = window.Blob; let ics = null;
+        window.Blob = function (teile, o) { ics = teile.join(""); return new B(teile, o); };
+        const klick = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () {};
+        try { elternTermineIcs(); } finally { window.Blob = B; HTMLAnchorElement.prototype.click = klick; }
+        return ics; })();
       return out;
     }, mitListe);
     const f = s.fehler(); await s.schliessen();
