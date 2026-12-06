@@ -1,11 +1,11 @@
 /* v808 · Kindernamen in Schreibvarianten (Charles 08.11.2026). Nur erfundene Namen.
    a) Kölner Phonetik: Müller-Lüdenscheidt 65752682, Wikipedia 3412, Breschnew 17863
-   b) tbPseudonym (Kopieren, Teilen, Monatsexport): gepflegte Variante nur in ihrer Schreibweise („Mika“ → Kind B, „mika“ bleibt),
-      Gastkind ohne Buchstaben → „ein Kind“, streng ähnlich („Mikaila“, Abstand 1) → Kind B, locker ähnlich („Mykaila“, Abstand 2) bleibt,
+   b) tbPseudonym (Kopieren, Teilen, Monatsexport): gepflegte Variante nur in ihrer Schreibweise („Rika“ → Kind B, „rika“ bleibt),
+      Gastkind ohne Buchstaben → „ein Kind“, streng ähnlich („Rikaila“, Abstand 1) → Kind B, locker ähnlich („Rykaila“, Abstand 2) bleibt,
       erlaubtes Wort („Team“) bleibt
    c) KI-Maske (nbMaske): dieselben Wörter bekommen den Platzhalter des Kindes, kein Name geht hinaus
-   d) Prüfkarte: „Ist das ein Name?“ für „Mykaila“ – „Ja, Mikaela“ ruft namen_schreibweise_setzen mit Buchstabe B; danach keine Frage mehr
-   e) Kinderprofil: Karte „Andere Schreibweisen“ zeigt „Mika“, „Erfassen“ legt eine neue Schreibweise für B an
+   d) Prüfkarte: „Ist das ein Name?“ für „Rykaila“ – „Ja, Rikaela“ ruft namen_schreibweise_setzen mit Buchstabe B; danach keine Frage mehr
+   e) Kinderprofil: Karte „Andere Schreibweisen“ zeigt „Rika“, „Erfassen“ legt eine neue Schreibweise für B an
    f) Migration: streng (Abstand ≤ 1), Varianten ohne „i“-Schalter, Alltagswörter erlaubt, Rechte; Export-Skript meldet namen_auto */
 "use strict";
 const fs = require("fs"), path = require("path"), { pathToFileURL } = require("url");
@@ -13,14 +13,14 @@ module.exports = async function (h) {
   const probleme = [], zeilen = [];
   const kader = [
     { id: 1, name: "Testa", nr: 1, aktiv: true, sort_order: 1, alias: "A" },
-    { id: 2, name: "Mikaela", nr: 2, aktiv: true, sort_order: 2, alias: "B" },
+    { id: 2, name: "Rikaela", nr: 2, aktiv: true, sort_order: 2, alias: "B" },
     { id: 3, name: "Bero", nr: 3, aktiv: true, sort_order: 3, alias: "C" }];
-  const liste = [{ art: "name", wort: "Mika", alias: "B" }, { art: "name", wort: "Gastino", alias: null }, { art: "wort", wort: "Team", alias: null }];
+  const liste = [{ art: "name", wort: "Rika", alias: "B" }, { art: "name", wort: "Gastino", alias: null }, { art: "wort", wort: "Team", alias: null }];
   const gesetzt = [];
-  const text = "Mika lacht, mika nicht. Mikaila kam. Gastino half. Mykaila auch. Das Team jubelte.";
+  const text = "Rika lacht, rika nicht. Rikaila kam. Gastino half. Rykaila auch. Das Team jubelte.";
   const s = await h.starten({ hoehe: 1600, supabase: h.supabaseAttrappe({
     kader, termine: [], profiles: [{ name: "Charles", rolle: "trainer" }],
-    tagebuch_eintrag: [{ id: 50, autor: "Charles", datum: h.tagePlus(-1), quelle: "einheit", anlass: "einheit", status: "keim", ki_vorschlag: true, ausloeser: "Training", beobachtung: "Mykaila spielte im Team.", aha: "", konsequenz: "", rueckfragen: [] }],
+    tagebuch_eintrag: [{ id: 50, autor: "Charles", datum: h.tagePlus(-1), quelle: "einheit", anlass: "einheit", status: "keim", ki_vorschlag: true, ausloeser: "Training", beobachtung: "Rykaila spielte im Team.", aha: "", konsequenz: "", rueckfragen: [] }],
     tagebuch_punkt: [],
     rpc: {
       namen_schreibweisen: () => liste.concat(gesetzt.filter(g => g.p_art !== "loeschen").map(g => ({ art: g.p_art, wort: g.p_wort, alias: g.p_alias }))),
@@ -55,7 +55,7 @@ module.exports = async function (h) {
       const sec = [...document.querySelectorAll("#kp-modal .kp-karte")].find(x => /Andere Schreibweisen/.test(x.textContent));
       out.e = { da: !!sec, chips: sec ? sec.querySelector(".kp-schreib").textContent.replace(/\s+/g, " ") : "" };
       const inp = document.getElementById("kp-schreib-neu");
-      if (inp) { inp.value = "Mikka"; await kinderProfilSchreibNeu(); }
+      if (inp) { inp.value = "Rikka"; await kinderProfilSchreibNeu(); }
       const sec3 = [...document.querySelectorAll("#kp-modal .kp-karte")].find(x => /Andere Schreibweisen/.test(x.textContent));
       out.e.nachher = sec3 ? sec3.querySelector(".kp-schreib").textContent.replace(/\s+/g, " ") : "";
       await kinderProfilZu(); await w(100);
@@ -70,14 +70,14 @@ module.exports = async function (h) {
   if (r.fehlt) probleme.push("Hilfsfunktionen fehlen");
   else {
     if (r.a.join() !== "65752682,3412,17863") probleme.push("a) Kölner Phonetik: " + r.a.join());
-    const soll = "Kind B lacht, mika nicht. Kind B kam. ein Kind half. Mykaila auch. Das Team jubelte.";
+    const soll = "Kind B lacht, rika nicht. Kind B kam. ein Kind half. Rykaila auch. Das Team jubelte.";
     if (r.b !== soll) probleme.push("b) tbPseudonym: " + r.b);
-    if (!r.c || /Mika |Mikaila|Gastino|Mikaela/.test(r.c) || !/mika nicht/.test(r.c) || !/ein Kind half/.test(r.c) || !/Mykaila/.test(r.c) || (r.c.match(/Kind \d+/g) || []).filter((x, i, a) => a.indexOf(x) === i).length !== 1) probleme.push("c) KI-Maske: " + r.c);
-    if (!r.d || r.d.fragen.length !== 1 || !/„Mykaila“ – ist das Mikaela\?/.test(r.d.fragen[0]) || r.d.knopfHoehe < 44 || r.d.danach !== 0) probleme.push("d) Prüfkarte: " + JSON.stringify(r.d));
-    const g = gesetzt.find(x => x.p_wort === "Mykaila");
+    if (!r.c || /Rika |Rikaila|Gastino|Rikaela/.test(r.c) || !/rika nicht/.test(r.c) || !/ein Kind half/.test(r.c) || !/Rykaila/.test(r.c) || (r.c.match(/Kind \d+/g) || []).filter((x, i, a) => a.indexOf(x) === i).length !== 1) probleme.push("c) KI-Maske: " + r.c);
+    if (!r.d || r.d.fragen.length !== 1 || !/„Rykaila“ – ist das Rikaela\?/.test(r.d.fragen[0]) || r.d.knopfHoehe < 44 || r.d.danach !== 0) probleme.push("d) Prüfkarte: " + JSON.stringify(r.d));
+    const g = gesetzt.find(x => x.p_wort === "Rykaila");
     if (!g || g.p_art !== "name" || g.p_alias !== "B") probleme.push("d) RPC: " + JSON.stringify(gesetzt));
-    const g2 = gesetzt.find(x => x.p_wort === "Mikka");
-    if (!r.e || !r.e.da || !/„Mika“/.test(r.e.chips) || /Gastino/.test(r.e.chips) || !g2 || g2.p_alias !== "B" || !/„Mikka“/.test(r.e.nachher) || /„Mika“/.test(r.e.andereKinder)) probleme.push("e) Kinderprofil: " + JSON.stringify(r.e) + " " + JSON.stringify(g2));
+    const g2 = gesetzt.find(x => x.p_wort === "Rikka");
+    if (!r.e || !r.e.da || !/„Rika“/.test(r.e.chips) || /Gastino/.test(r.e.chips) || !g2 || g2.p_alias !== "B" || !/„Rikka“/.test(r.e.nachher) || /„Rika“/.test(r.e.andereKinder)) probleme.push("e) Kinderprofil: " + JSON.stringify(r.e) + " " + JSON.stringify(g2));
   }
   zeilen.push("Phonetik stimmt; Teilen und KI-Maske: Variante nur in ihrer Schreibweise, Gastkind → „ein Kind“, streng ähnlich ersetzt, locker ähnlich bleibt, „Team“ bleibt");
   zeilen.push("Prüfkarte fragt „Ist das ein Name?“ und schreibt mit einem Tipp; Kinderprofil zeigt und erfasst Schreibweisen je Kind");

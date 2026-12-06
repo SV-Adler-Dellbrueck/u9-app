@@ -1,5 +1,5 @@
 -- v734 (PO 04.10., Bildschirmfoto Team-Galerie): „Bei fast keinem ist die Anzahl der Trainings aufgeführt, bis auf
--- Mika. Die Anzahl der Spiele ist gar nicht aufgeführt.“ Kachel: „Alle Karten mit Zahlen“ – hebt die Regel aus v636
+-- Kind B. Die Anzahl der Spiele ist gar nicht aufgeführt.“ Kachel: „Alle Karten mit Zahlen“ – hebt die Regel aus v636
 -- auf, nach der Trainingszahlen nur auf der eigenen Karte standen.
 -- Dazu zählen Trainings und Spiele jetzt einheitlich für die laufende Saison (ab 1. Juli): Trainings nur an echten
 -- Trainingsterminen (nicht abgesagt, bis heute) mit „da“ in der Anwesenheitsliste, Spiele aus der Nominierung
