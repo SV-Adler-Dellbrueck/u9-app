@@ -191,8 +191,10 @@ Deno.serve(async (req) => {
       if (!prof || prof.role !== "trainer") return json({ error: "nur Trainer duerfen erinnern" }, 403);
       const tid = Number(body.termin_id);
       if (!Number.isFinite(tid) || tid <= 0) return json({ error: "Termin fehlt" }, 400);
-      const { data: t } = await admin.from("termine").select("id,typ,titel,gegner,datum,uhrzeit").eq("id", tid).maybeSingle();
+      const { data: t } = await admin.from("termine").select("id,typ,titel,gegner,datum,uhrzeit,platz_status").eq("id", tid).maybeSingle();
       if (!t) return json({ error: "Termin nicht gefunden" }, 404);
+      /* v1003 (Charles 06.12.): an einen abgesagten Termin wird nicht erinnert. */
+      if ((t as any).platz_status === "abgesagt") return json({ error: "Der Termin fällt aus – eine Erinnerung braucht es nicht." }, 409);
       const { data: kinder } = await admin.from("kader").select("id").or("aktiv.is.null,aktiv.eq.true");
       const { data: rm } = await admin.from("rueckmeldungen").select("spieler_id").eq("termin_id", tid);
       const geantwortet = new Set((rm || []).map((x: any) => x.spieler_id));
