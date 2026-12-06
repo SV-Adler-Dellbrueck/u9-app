@@ -1239,9 +1239,17 @@ async function elternDashLoad(){
     const _zu=kids.filter(k=>rsvp[k.spieler_id]&&rsvp[k.spieler_id].status==="zugesagt").length, _st1=kids.length===1&&rsvp[kids[0].spieler_id]?rsvp[kids[0].spieler_id].status:null;
     const _zeichen=faelltAus?null:kids.length===1?(_st1?{symbol:EP_RSVP[_st1].emo,text:"Rückmeldung: "+EP_RSVP[_st1].lbl}:giltZu?{symbol:"✓",text:"Gilt als zugesagt"}:{symbol:"❗",text:"Rückmeldung fehlt"})
       :kids.length?(offen.length?{symbol:"❗",text:`Rückmeldung fehlt für ${offen.length} von ${kids.length} Kindern`}:{symbol:_zu===kids.length?"👍":"✓",text:`${_zu} von ${kids.length} Kindern zugesagt`}):null;
-    const _band=terminKarteBand({typ:termin.typ,datum:termin.datum,zeit:termin.uhrzeit?String(termin.uhrzeit).slice(0,5):"",etikett:"Nächster Termin",wetterId:"wetter-eltern",abgesagt:faelltAus,zeichen:_zeichen,
+    const _band=terminKarteBand({typ:termin.typ,datum:termin.datum,zeit:termin.uhrzeit?String(termin.uhrzeit).slice(0,5):"",etikett:"Nächster Termin",wetterId:faelltAus?null:"wetter-eltern",abgesagt:faelltAus,zeichen:_zeichen,
       titelHtml:`${m.icon} ${esc(termin.titel||termin.gegner||m.label)}${heimLabel(termin)?` <span style="font-size:var(--s-klein);font-weight:800;padding:2px 7px;border-radius:10px;background:${termin.heim?"#dcfce7":"#fef3c7"};color:${termin.heim?"#15803d":"#b45309"};white-space:nowrap">${heimLabel(termin)}</span>`:""}`});
-    terminHtml=`<div id="termin-card" style="background:#fff;border-radius:18px;padding:10px 10px 18px;margin-bottom:12px;${rand}">
+    /* v1005 (Charles 06.12., Bildschirmfoto): „Bei ausgefallenen Terminen brauchen wir die ganzen Termindetails nicht mehr
+       anzeigen.“ Es bleiben Kopf, der Ausfall-Hinweis und – falls gesetzt – der Ersatztermin. */
+    if(faelltAus)terminHtml=`<div id="termin-card" class="termin-faellt-aus" style="background:#fff;border-radius:18px;padding:10px 10px 18px;margin-bottom:12px;${rand}">
+      ${_band}
+      <div style="padding:10px 8px 0">
+      ${(typeof elternPlatzHinweisHtml==="function")?elternPlatzHinweisHtml(termin):""}
+      ${elternErsatzHtml(termin)}
+      </div></div>`;
+    else terminHtml=`<div id="termin-card" style="background:#fff;border-radius:18px;padding:10px 10px 18px;margin-bottom:12px;${rand}">
       ${_band}
       <div style="padding:10px 8px 0">
       <div style="display:flex;align-items:center;gap:8px">
@@ -1434,12 +1442,12 @@ async function elternDashLoad(){
   elternThemeInit();          // Observer für Modals/Slots (einmalig)
   elternThemeSweep(body);     // Dashboard bei Dark-Theme einfärben
   if(termin&&termin.eltern_turnier&&document.getElementById("mitspieler-card"))mitspielerLoad(termin.id,"mitspieler-card");   // v825
-  if(termin&&termin.datum)wetterInto("wetter-eltern",termin.datum,termin.ort,termin.uhrzeit,{spruch:true}); // Wetter am Termin-Ort + Uhrzeit
+  if(termin&&!_elAbgesagt(termin)&&termin.datum)wetterInto("wetter-eltern",termin.datum,termin.ort,termin.uhrzeit,{spruch:true}); // Wetter am Termin-Ort + Uhrzeit
   if(termin&&termin.typ==="training")elternBetreuungLoad(termin.id,kids); // wer bleibt vor Ort
-  if(termin)elternHelferKachelLoad(termin);                               // Helfer-Aufgaben kompakt
+  if(termin&&!_elAbgesagt(termin))elternHelferKachelLoad(termin);                               // Helfer-Aufgaben kompakt
   if(termin&&document.getElementById("ht-spielplan-karte"))tdSpielplanLoad(termin,"ht-spielplan-karte");   // v920
-  if(termin&&termin.typ==="turnier")elternTurnierplanLoad(termin);        // Begegnungen, Turnierbaum, Aushang
-  if(termin&&(termin.typ==="spiel"||termin.typ==="turnier"))elternPauseLoad(termin,kids);
+  if(termin&&!_elAbgesagt(termin)&&termin.typ==="turnier")elternTurnierplanLoad(termin);        // Begegnungen, Turnierbaum, Aushang
+  if(termin&&!_elAbgesagt(termin)&&(termin.typ==="spiel"||termin.typ==="turnier"))elternPauseLoad(termin,kids);
   if(!window._eTourChecked){window._eTourChecked=true;setTimeout(elternTourMaybe,700);} // Eltern-Tour einmalig
   kabineCodeHash().catch(()=>{});   // Hash vorladen, damit die Kabine auch offline wieder aufgeht
   adlerkasseLinkGet().then(l=>{const el=document.getElementById("ak-slot");if(!el)return;el.innerHTML=adlerkasseCardHtml(l)+(l?akShareBtnHtml():"");if(l)window._akLink=l;}).catch(()=>{});
@@ -1469,7 +1477,7 @@ async function elternDashLoad(){
   elternBuedchenLoad();                        // v646: Grillhütte – eigener Dienst und offene zum Übernehmen
   elternGespraechStatus();                     // laufende Elterngespräch-Anfrage anzeigen
   elternPollLoad();                            // Terminvorschläge des Trainers (Elterngespräch-Doodle)
-  if(termin)elternTickerLoad(termin);          // Liveticker: Team des Kindes automatisch erkennen
+  if(termin&&!_elAbgesagt(termin))elternTickerLoad(termin);          // Liveticker: Team des Kindes automatisch erkennen
   elternPushHinweis();                          // v694: Hinweis oben, solange keine Benachrichtigungen an sind
   elternMatchGrussLoad(kids);                   // A1/A2: Nach-dem-Spiel-Gruß pro Kind
   elternKannJetztLoad(kids);                    // Paket 1: „Das kann dein Kind jetzt"
@@ -1626,7 +1634,7 @@ function elternOffeneRsvpHtml(rows,kids,rsvpAll,ausserId){
   const bis=new Date(Date.now()+14*864e5).toISOString().slice(0,10);
   rsvpAll=rsvpAll||{};
   const offen=(rows||[])
-    .filter(t=>t.datum>=heute&&t.datum<=bis&&Number(t.id)!==Number(ausserId)&&!_elAbgesagt(t)&&!elternGiltZugesagt(t)&&t.typ!=="turnier")   // v1004: Turniere stehen in „🏆 Turniere“
+    .filter(t=>t.datum>=heute&&t.datum<=bis&&Number(t.id)!==Number(ausserId)&&!_elAbgesagt(t)&&!elternGiltZugesagt(t)&&!(t.typ==="turnier"&&!elternIstFestival(t)))   // v1004: Turniere stehen in „🏆 Turniere“; v1005: Kinderfestivals bleiben hier (14 Tage)
     .map(t=>({t,kinder:(kids||[]).filter(k=>!((rsvpAll[t.id]||{})[k.spieler_id]))}))
     .filter(x=>x.kinder.length);
   if(!offen.length)return "";
@@ -3614,15 +3622,15 @@ function elternTerminKarteKlein(t,kids,rsvpAll){
   return `<div class="tk-karte-klein" data-termin="${Number(t.id)}" style="background:#fff;border-radius:18px;padding:10px 10px 14px;border:1px solid #cbd5e1;box-shadow:0 1px 3px rgba(0,0,0,.07)">
     ${band}
     <div style="padding:10px 8px 0">
-      <div style="font-size:var(--s-text);color:#475569;line-height:1.4">${zeit||""}${t.ort?(zeit?" · ":"")+mapsAnchor(t.ort):""}</div>
+      ${ab?((typeof elternPlatzHinweisHtml==="function")?elternPlatzHinweisHtml(t):""):`<div style="font-size:var(--s-text);color:#475569;line-height:1.4">${zeit||""}${t.ort?(zeit?" · ":"")+mapsAnchor(t.ort):""}</div>`}
       ${elternErsatzHtml(t)}<!-- v1004 -->
-      ${(typeof elternAnfahrtHtml==="function")?elternAnfahrtHtml(t):""}
+      ${ab?"":((typeof elternAnfahrtHtml==="function")?elternAnfahrtHtml(t):"")}
       ${ab?"":tdAushangHtml(t)}
-      ${typeof mfZeileHtml==="function"?mfZeileHtml(t):""}<!-- v1001: Mitfahrt -->
+      ${ab?"":(typeof mfZeileHtml==="function"?mfZeileHtml(t):"")}<!-- v1001: Mitfahrt; v1005: nicht bei Ausfall -->
       ${rsvpRows}
       ${hilfe.length?`<div class="tk-hilfe" style="margin-top:10px;font-size:var(--s-text);color:#92400e;background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:8px 10px">🙌 Hilfe gesucht: ${hilfe.map(esc).join(" · ")}</div>`:""}
-      <button type="button" class="btn tk-details-knopf" aria-expanded="false" aria-controls="tk-details-${Number(t.id)}" onclick="tkDetailsUmschalten(${Number(t.id)})" style="width:100%;justify-content:center;margin-top:10px">Alle Details ▾</button>
-      <div class="tk-details" id="tk-details-${Number(t.id)}" hidden></div>
+${ab?"":`      <button type="button" class="btn tk-details-knopf" aria-expanded="false" aria-controls="tk-details-${Number(t.id)}" onclick="tkDetailsUmschalten(${Number(t.id)})" style="width:100%;justify-content:center;margin-top:10px">Alle Details ▾</button>
+      <div class="tk-details" id="tk-details-${Number(t.id)}" hidden></div>`}
     </div></div>`;
 }
 /* v950: weitere Termine im Karussell direkt in der Karte aufklappen – mit denselben Bausteinen wie das Termin-Fenster. */
@@ -3930,6 +3938,9 @@ async function elternVitrine(slotId){
    „Alle bereits angelegten Turniere mit Zu-/Absage ganz oben.“ Jedes künftige Turnier, für das ein eigenes Kind noch
    keine Rückmeldung hat, steht als Zeile mit Zusage/Absage je Kind – unabhängig von 14 Tagen oder dem Karussell.
    Abgesagte Turniere fehlen. Antwortet die Familie, verschwindet die Zeile beim Neuaufbau (elternRsvp lädt neu). */
+/* v1005 (Charles 06.12., Bildschirmfoto): „Die neue Kachel soll nur für Turniere der ganzen Saison sein und nicht für
+   Kinderfestivals – da nur die nächsten 14 Tage.“ Festivals sind ebenfalls typ „turnier“; erkannt am Titel. */
+function elternIstFestival(t){ return /festival/i.test(String((t&&t.titel)||"")); }
 async function elternTurniereObenLoad(kids){
   const slot=document.getElementById("turniere-slot"); if(!slot)return;
   kids=kids||window._elternKids||[];
@@ -3937,7 +3948,7 @@ async function elternTurniereObenLoad(kids){
   let turniere=[], antworten=[];
   try{
     const r=await fetch(`${SB_URL}/rest/v1/termine?typ=eq.turnier&datum=gte.${isoLokal()}&select=*&order=datum.asc,uhrzeit.asc.nullslast&limit=30`,{headers:sbAuthHeaders()});
-    if(r.ok)turniere=(await r.json()).filter(t=>t&&t.typ==="turnier"&&!_elAbgesagt(t)&&!(typeof terminVorbei==="function"&&terminVorbei(t)));
+    if(r.ok)turniere=(await r.json()).filter(t=>t&&t.typ==="turnier"&&!elternIstFestival(t)&&!_elAbgesagt(t)&&!(typeof terminVorbei==="function"&&terminVorbei(t)));
     if(turniere.length){
       const r2=await fetch(`${SB_URL}/rest/v1/rueckmeldungen?termin_id=in.(${turniere.map(t=>Number(t.id)).join(",")})&spieler_id=in.(${kids.map(k=>Number(k.spieler_id)).join(",")})&select=termin_id,spieler_id,status`,{headers:sbAuthHeaders()});
       if(r2.ok)antworten=await r2.json();

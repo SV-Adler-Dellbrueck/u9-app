@@ -312,10 +312,11 @@ async function _albumPool(){
     }
     const tag=d=>String(d||"").slice(8,10)+"."+String(d||"").slice(5,7)+".";
     window._albSonder.rows.slice().sort((a,b)=>String(a.datum).localeCompare(String(b.datum))||String(a.art).localeCompare(String(b.art))).forEach(c=>{
-      const key=c.art==="moment"?"sk_mo_"+c.id:c.art==="kapitaen"?`sk_ka_${c.spieler_id}_${c.datum}_${c.team||1}`:`sk_st_${c.spieler_id}_${c.datum}`;
+      /* v1005: „Weihnachtsfeier 2026“ – Geschenk-Sticker für alle (kommt vom Server erst ab dem 07.12.) */
+      const key=c.art==="moment"?"sk_mo_"+c.id:c.art==="kapitaen"?`sk_ka_${c.spieler_id}_${c.datum}_${c.team||1}`:c.art==="weihnachtsfeier"?`sk_wf_${c.spieler_id}_${c.datum}`:`sk_st_${c.spieler_id}_${c.datum}`;
       pool.push({key,label:c.name,kidName:c.name,rar:"sonder",sk:c,
-        sub:c.art==="moment"?String(c.titel||"Moment").slice(0,24):(c.art==="kapitaen"?"Kapitän ":"Spieltag ")+tag(c.datum),
-        emo:c.art==="moment"?"🎉":c.art==="kapitaen"?"©️":"⚽",alPath:c.foto_path||null});
+        sub:c.art==="moment"?String(c.titel||"Moment").slice(0,24):c.art==="weihnachtsfeier"?"Weihnachtsfeier 2026":(c.art==="kapitaen"?"Kapitän ":"Spieltag ")+tag(c.datum),
+        emo:c.art==="moment"?"🎉":c.art==="weihnachtsfeier"?"🎄":c.art==="kapitaen"?"©️":"⚽",alPath:c.foto_path||null});
     });
   }catch(e){}
   // Vom Trainer hinterlegte Karten-Fotos (album_fotos, Adler-Welt) anheften – 5-Min-Cache
@@ -359,11 +360,13 @@ function _albumStickerHtml(g,n,tap){
      unterscheidet sich nicht richtig.“): Foto und Schrift wachsen mit der Stickerbreite (Container-Einheiten
      cqw, nie kleiner als bisher); Sonder-Sticker tragen je Art einen eigenen Rahmen – Spieltag als Rasen mit
      Mittellinie und Datumsband, Kapitän mit „C“-Binde, Moment mit Sternenkranz. */
-  const sk=g.rar==="sonder"?(String(g.key).startsWith("sk_st")?"st":String(g.key).startsWith("sk_ka")?"ka":"mo"):null;
+  const sk=g.rar==="sonder"?(String(g.key).startsWith("sk_st")?"st":String(g.key).startsWith("sk_ka")?"ka":String(g.key).startsWith("sk_wf")?"wf":"mo"):null;
   const SK_RAHMEN={
     st:{bg:"repeating-linear-gradient(0deg,#15803d 0 9%,#16a34a 9% 18%)", lbl:"⚽ SPIELTAG", deko:'<div style="position:absolute;left:0;right:0;top:50%;height:2px;background:rgba(255,255,255,.55)"></div><div style="position:absolute;left:50%;top:50%;width:46cqw;height:46cqw;transform:translate(-50%,-50%);border:2px solid rgba(255,255,255,.55);border-radius:50%"></div>', rund:"18%"},
     ka:{bg:"linear-gradient(160deg,#0b2f4d,#1e3a8a 55%,#b45309)", lbl:"🎗️ KAPITÄN", deko:'<div style="position:absolute;bottom:30%;right:8%;width:22cqw;height:22cqw;min-width:20px;min-height:20px;border-radius:50%;background:#facc15;color:#0b2f4d;font-weight:900;font-size:max(13px,13cqw);display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,.4);z-index:2">C</div>', rund:"50%"},
-    mo:{bg:"radial-gradient(circle at 50% 42%,#fde68a 0 18%,#a855f7 46%,#4c1d95 100%)", lbl:"⭐ MOMENT", deko:'<div style="position:absolute;inset:0;pointer-events:none;font-size:max(10px,9cqw);line-height:1"><span style="position:absolute;top:18%;left:8%">✨</span><span style="position:absolute;top:30%;right:8%">⭐</span><span style="position:absolute;bottom:30%;left:10%">⭐</span><span style="position:absolute;bottom:34%;right:12%">✨</span></div>', rund:"50%"}
+    mo:{bg:"radial-gradient(circle at 50% 42%,#fde68a 0 18%,#a855f7 46%,#4c1d95 100%)", lbl:"⭐ MOMENT", deko:'<div style="position:absolute;inset:0;pointer-events:none;font-size:max(10px,9cqw);line-height:1"><span style="position:absolute;top:18%;left:8%">✨</span><span style="position:absolute;top:30%;right:8%">⭐</span><span style="position:absolute;bottom:30%;left:10%">⭐</span><span style="position:absolute;bottom:34%;right:12%">✨</span></div>', rund:"50%"},
+    /* v1005 Weihnachtsfeier 2026: Tannengrün mit goldener Linie, wenige ruhige Schneeflocken in den Ecken */
+    wf:{bg:"linear-gradient(160deg,#0b3d22,#166534 55%,#0b3d22)", lbl:"🎄 WEIHNACHTSFEIER", deko:'<div style="position:absolute;inset:4px;border:2px solid #e8c25a;border-radius:11px;pointer-events:none"></div><div style="position:absolute;inset:0;pointer-events:none;font-size:max(10px,8cqw);line-height:1;color:#fff;opacity:.85"><span style="position:absolute;top:8%;left:7%">❄</span><span style="position:absolute;top:8%;right:7%">❄</span><span style="position:absolute;bottom:22%;left:7%">❄</span></div>', rund:"18%"}
   }[sk]||null;
   /* v758 (PO 05.10.: „Das Bild ist klein in der Mitte … kreativ werden, vor allem die seltenen und epischen Karten“):
      Das Bild füllt jetzt die ganze Kartenfläche (Foto als Vollbild, Emoji groß vor Strahlen), darüber Nummer und Zähler,
@@ -502,6 +505,12 @@ async function kabineAlbumFor(sid,name){
     meineMd.forEach(g=>col[g.key]=1); row.sticker=col; await _albumSave(row);
     toast(meineMd.length>1?`🔥 ${meineMd.length} Karten von DIR – geschenkt ins Album!`:"🔥 Eine Karte von DIR – geschenkt ins Album!");
   }
+  /* v1005 (Charles 06.12. „freigeben“): Die Weihnachtsfeier-Karten aller Kinder liegen als Geschenk im Album – ab dem 07.12. */
+  const wf=pool.filter(g=>String(g.key).startsWith("sk_wf_")&&!(col[g.key]||0));
+  if(wf.length){
+    wf.forEach(g=>col[g.key]=1); row.sticker=col; await _albumSave(row);
+    toast(`🎄 Weihnachtsgeschenk: ${wf.length} Karten vom Team in deinem Album!`);
+  }
   const got=pool.filter(g=>col[g.key]).length;
   const voll=pool.length>0&&got===pool.length;
   const t=row.tueten||0;
@@ -519,7 +528,8 @@ async function kabineAlbumFor(sid,name){
   const cards=albSec("⚽ Unsere Adler")+albTeil(g=>g.rar==="kind")
     +albSec("🧢 Trainer, Verein & Legenden")+albTeil(g=>g.rar==="selten"||g.rar==="episch"||g.rar==="legendaer")
     +(pool.some(g=>g.rar==="matchday")?albSec("🔥 Spieltags-Karten – nach jedem Spiel eine neue")+albTeil(g=>g.rar==="matchday"):"")
-    +(pool.some(g=>g.rar==="sonder")?albSec("🃏 Sonderkarten – Spieltag, Kapitän, Moment")+albTeil(g=>g.rar==="sonder"):"");
+    +(pool.some(g=>String(g.key).startsWith("sk_wf_"))?albSec("🎄 Weihnachtsfeier 2026 – ein Geschenk vom Team")+albTeil(g=>String(g.key).startsWith("sk_wf_")):"")
+    +(pool.some(g=>g.rar==="sonder"&&!String(g.key).startsWith("sk_wf_"))?albSec("🃏 Sonderkarten – Spieltag, Kapitän, Moment")+albTeil(g=>g.rar==="sonder"&&!String(g.key).startsWith("sk_wf_")):"");
   b.innerHTML=`<div id="kab-album-view" style="flex:1;overflow-y:auto;display:flex;flex-direction:column;position:relative">
     <div style="display:flex;align-items:center;gap:10px;padding:14px 16px">
       <button onclick="kabineHome()" style="background:rgba(255,255,255,.15);border:none;color:#fff;width:44px;height:44px;border-radius:50%;font-size:20px;cursor:pointer">←</button>
@@ -2807,7 +2817,8 @@ async function kinderAppTrennen(uid){
 const SK_ART={
   spieltag:{a:"#1e3a8a",b:"#0ea5e9",tag:"SPIELTAG"},
   kapitaen:{a:"#78350f",b:"#f59e0b",tag:"KAPITÄN"},
-  moment:{a:"#065f46",b:"#10b981",tag:"MOMENT"}
+  moment:{a:"#065f46",b:"#10b981",tag:"MOMENT"},
+  weihnachtsfeier:{a:"#0b3d22",b:"#166534",tag:"WEIHNACHTSFEIER 2026"}   // v1005
 };
 const SK_KAPITAEN_TEXT="Kapitäne begrüßen den Gegner, sagen „Gut gespielt“ und trösten, wenn’s nicht klappt.";
 const SK_MOMENTE=["Erster Spieltag im Adler-Trikot","Zurück nach Verletzung","Erstes Mal im Tor","Großer Teamgeist","Mutig ausprobiert"];
@@ -2820,6 +2831,7 @@ function skTexte(c){
     box:c.satz?"„"+c.satz+"“ – Trainer":"", chips:[formen].filter(Boolean), stempel:"DABEI"};
   if(c.art==="kapitaen")return {tag:"KAPITÄN", zeile:"🦅 Kapitän von Adler "+(c.team||1)+" · "+skDatum(c.datum,true), box:SK_KAPITAEN_TEXT,
     chips:[(c.mal||1)+". Mal Kapitän"], binde:true};
+  if(c.art==="weihnachtsfeier")return {tag:"WEIHNACHTSFEIER 2026", zeile:"🎄 Ein Geschenk vom Adler-Team", box:"", chips:[], weihnacht:true};
   return {tag:"MOMENT", zeile:"🎉 "+(c.titel||""), box:c.satz||"", chips:[skDatum(c.datum,true)]};
 }
 function _skRR(ctx,x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
@@ -2857,6 +2869,10 @@ function sonderkarteDraw(ctx,W,H,c,img){
   // Chips unten
   let cx=P; ctx.font=`800 ${11*f}px system-ui,sans-serif`;
   (t.chips||[]).forEach(ch=>{ const cw=ctx.measureText(ch).width+16*f; _skRR(ctx,cx,H-36*f,cw,22*f,11*f); ctx.fillStyle="rgba(255,255,255,.22)"; ctx.fill(); ctx.fillStyle="#fff"; ctx.fillText(ch,cx+8*f,H-25*f); cx+=cw+6*f; });
+  if(t.weihnacht){   // v1005: goldene Linie und drei ruhige Schneeflocken
+    _skRR(ctx,5*f,5*f,W-10*f,H-10*f,14*f); ctx.lineWidth=2.5*f; ctx.strokeStyle="#e8c25a"; ctx.stroke();
+    ctx.fillStyle="rgba(255,255,255,.85)"; ctx.font=`${14*f}px system-ui,sans-serif`; ctx.textAlign="center";
+    [[P+4*f,H-48*f],[W-P-4*f,H-48*f],[W/2,H-22*f]].forEach(([x,y])=>ctx.fillText("❄",x,y)); ctx.textAlign="left"; }
   ctx.restore();
 }
 async function sonderkartenLaden(sid){
@@ -2867,7 +2883,7 @@ function _skCanvas(c,breite){
   const cv=document.createElement("canvas"); cv.width=520; cv.height=800; const ctx=cv.getContext("2d");
   sonderkarteDraw(ctx,520,800,c,null);
   cv.style.cssText=`width:${breite}px;height:${Math.round(breite*800/520)}px;border-radius:${Math.round(breite/14)}px;display:block`;
-  cv.setAttribute("role","img"); cv.setAttribute("aria-label",(SK_ART[c.art]?{spieltag:"Spieltagskarte",kapitaen:"Kapitänskarte",moment:"Momentkarte"}[c.art]:"Sonderkarte")+" vom "+skDatum(c.datum,false));
+  cv.setAttribute("role","img"); cv.setAttribute("aria-label",(SK_ART[c.art]?{spieltag:"Spieltagskarte",kapitaen:"Kapitänskarte",moment:"Momentkarte",weihnachtsfeier:"Weihnachtskarte"}[c.art]:"Sonderkarte")+" vom "+skDatum(c.datum,false));
   if(c.foto_path&&typeof fotoLoadImage==="function")fotoLoadImage(c.foto_path).then(img=>{ if(img){ c._img=img; sonderkarteDraw(ctx,520,800,c,img); } }).catch(()=>{});
   return cv;
 }
