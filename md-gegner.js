@@ -1210,6 +1210,14 @@ function tmEditWechsler(btn){
   document.querySelectorAll("#te-wechsler .te-we-k").forEach(b=>{ const an=b===btn; b.classList.toggle("active",an); b.setAttribute("aria-pressed",String(an)); });
   tmKaderHinweisNeu();
 }
+/* v1004 · Charles 06.12. (hier statt in core.js: die schlanke Turnierseite lädt core.js und hat ein Größenbudget): Kadergröße eines Turniers = größte Spielform (Feldspieler + Torwart) + Wechsler. Ohne Wechsler-Zahl
+   (leer = „Alle“) fahren alle Zugesagten mit – dann gibt es keine Kadergröße (null). FUNiño: drei Feldspieler, kein Torwart. */
+const SF_KOEPFE={funino:3,"3+1":4,"4+1":5,"5+1":6};
+function kaderGroesse(spielform,wechsler){
+  if(wechsler==null||wechsler==="")return null;
+  const max=sfListe(spielform).reduce((a,x)=>Math.max(a,SF_KOEPFE[String(x).toLowerCase()]||0),0);
+  return max?max+Number(wechsler):null;
+}
 function tmKaderHinweis(spielform,wechsler){
   if(wechsler==null||wechsler==="")return "Alle Zugesagten fahren mit – keine Einteilung, zählt nicht für die Verteilung.";
   const n=typeof kaderGroesse==="function"?kaderGroesse(spielform,wechsler):null;

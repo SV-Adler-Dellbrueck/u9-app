@@ -32,7 +32,7 @@ module.exports = async function (h) {
   const r = await s.page.evaluate(async () => {
     const tag42 = d => { const x = new Date(Date.now() + d * 864e5); return x.getFullYear() + "-" + String(x.getMonth() + 1).padStart(2, "0") + "-" + String(x.getDate()).padStart(2, "0"); };
     const w = ms => new Promise(x => setTimeout(x, ms)), txt = e => e ? e.textContent.replace(/\s+/g, " ").trim() : "";
-    for (let i = 0; i < 60 && typeof elternOffeneRsvpHtml !== "function"; i++) await w(100);
+    for (let i = 0; i < 80 && (typeof elternOffeneRsvpHtml !== "function" || typeof kaderGroesse !== "function"); i++) await w(100);
     if (typeof elternTurniereObenLoad !== "function") return { alt: true };
     document.querySelectorAll("[role=dialog]").forEach(d => d.remove());
     const o = {};
