@@ -1792,7 +1792,7 @@ details.htp-info .inhalt{padding:0 16px 16px;white-space:pre-wrap;line-height:1.
 .fe-kopf{display:flex;justify-content:space-between;align-items:center;margin:0 2px 6px}
 .fe-titel{font-size:var(--s-karte);font-weight:800;color:var(--text)}
 .fe-zahl{font-size:var(--s-klein);font-weight:700;color:var(--text2)}
-.fe-bahn{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch;align-items:stretch;padding:2px 0}
+.fe-bahn{display:flex;gap:10px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch;align-items:flex-start;padding:2px 0}
 .fe-bahn::-webkit-scrollbar{display:none}
 .fe-bahn>div{display:contents}
 .fe-bahn>div>*{flex:0 0 86%;scroll-snap-align:start;margin:0!important;box-sizing:border-box;position:relative;min-height:180px}
@@ -1805,7 +1805,7 @@ details.htp-info .inhalt{padding:0 16px 16px;white-space:pre-wrap;line-height:1.
 
 /* v926 · Eltern-Startseite: Termin-Karussell, Kacheln zu zweit, Chats-Knopf, erledigte Helferthemen als eine Zeile */
 .tk-sek{margin:0 0 12px}
-.tk-bahn{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch;align-items:flex-start;padding:2px 0}
+.tk-bahn{display:flex;gap:10px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch;align-items:flex-start;padding:2px 0}
 .tk-bahn::-webkit-scrollbar{display:none}
 .tk-bahn>*{flex:0 0 88%;scroll-snap-align:start;margin:0!important;box-sizing:border-box;min-width:0}
 .tk-sek.tk-einzeln .tk-bahn>*{flex-basis:100%}

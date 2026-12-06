@@ -3584,6 +3584,23 @@ async function elternPushHinweis(){
 function elternPushHinweisAn(){ if(typeof pushKarteAn==="function")return pushKarteAn("push-hinweis-slot","parent"); }
 /* ═══ v924 · „Für euch“ – Karussell oben auf der Eltern-Startseite ═══ */
 function fuerEuchKarten(){ const b=document.getElementById("fe-bahn"); if(!b)return []; return [...b.children].flatMap(sl=>[...sl.children]).filter(k=>k.nodeType===1&&!k.hidden&&k.style.display!=="none"&&k.innerHTML.trim()!==""); }
+/* v1008 (Charles 06.12., Bildschirmfoto): „Hier ist jetzt leerer Raum zwischen den Kacheln oben und unten.“ Ein Karussell war
+   immer so hoch wie seine höchste Karte – unter einer kurzen Karte blieb eine große Lücke. Jetzt folgt die Höhe der sichtbaren
+   Karte (die anderen liegen außerhalb des Bildes und dürfen höher sein). Ändert sich eine Karte (aufklappen, nachladen),
+   zieht ein ResizeObserver nach. */
+function elternBahnHoehe(b,karte){
+  if(!b)return;
+  if(!karte){ b.style.height=""; return; }
+  const cs=getComputedStyle(b), pad=parseFloat(cs.paddingTop||0)+parseFloat(cs.paddingBottom||0);
+  const h=karte.offsetHeight+(cs.boxSizing==="border-box"?pad:0);
+  if(h>0)b.style.height=Math.ceil(h)+"px";
+}
+function elternBahnBeobachten(b,sync){
+  if(!b||b._hoeheBeob||typeof ResizeObserver!=="function")return;
+  b._hoeheBeob=new ResizeObserver(()=>{ clearTimeout(b._hoeheT); b._hoeheT=setTimeout(sync,40); });
+  const an=()=>{ [...b.querySelectorAll(".fe-karte,.tk-karte-klein,#termin-card")].forEach(k=>{ if(!k._hoeheBeob){ k._hoeheBeob=1; b._hoeheBeob.observe(k); } }); };
+  an(); try{ new MutationObserver(an).observe(b,{childList:true,subtree:true}); }catch(e){}
+}
 function fuerEuchSync(){
   const sek=document.getElementById("fuer-euch"), b=document.getElementById("fe-bahn"); if(!sek||!b)return;
   const karten=fuerEuchKarten(), n=karten.length;
@@ -3597,12 +3614,14 @@ function fuerEuchSync(){
   let akt=0; if(n>1){ const w=b.clientWidth||1; akt=Math.min(n-1,Math.round(b.scrollLeft/(karten[0].offsetWidth+10||w))); }
   if(zahl)zahl.textContent=n>1?`${akt+1} von ${n}`:"";
   if(punkte)punkte.innerHTML=n>1?karten.map((_,i)=>`<i class="${i===akt?"an":""}"></i>`).join(""):"";
+  elternBahnHoehe(b,karten[akt]);   // v1008
 }
 function fuerEuchStart(){
   const b=document.getElementById("fe-bahn"); if(!b||b._feBeob)return;
   b._feBeob=true;
   try{ new MutationObserver(()=>fuerEuchSync()).observe(b,{childList:true,subtree:true,attributes:true,attributeFilter:["style","hidden"]}); }catch(e){}
   b.addEventListener("scroll",()=>{ clearTimeout(b._feT); b._feT=setTimeout(fuerEuchSync,80); },{passive:true});
+  elternBahnBeobachten(b,fuerEuchSync);   // v1008
   fuerEuchSync();
 }
 
@@ -3701,11 +3720,13 @@ function elternTkSync(){
   const z=document.getElementById("tk-zahl"), pk=document.getElementById("tk-punkte");
   if(z)z.textContent=n>1?`${akt+1} von ${n}`:"";
   if(pk)pk.innerHTML=n>1?karten.map((_,i)=>`<i class="${i===akt?"an":""}"></i>`).join(""):"";
+  elternBahnHoehe(b,karten[akt]);   // v1008
 }
 function elternTkStart(){
   const b=document.getElementById("tk-bahn"); if(!b||b._tkBeob)return;
   b._tkBeob=true;
   b.addEventListener("scroll",()=>{ clearTimeout(b._tkT); b._tkT=setTimeout(elternTkSync,80); },{passive:true});
+  elternBahnBeobachten(b,elternTkSync);   // v1008
   elternTkSync();
 }
 
