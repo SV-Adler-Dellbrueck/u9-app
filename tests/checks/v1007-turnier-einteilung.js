@@ -6,9 +6,9 @@
       ein gesendetes Turnier bleibt, wie es ist
    b) Fenster: nur kommende Turniere mit Wechslern (kein Festival, nicht „Alle“); Kinder mit Einsätzen aus vergangenen Turnieren pausieren zuerst;
       Zellen ≥ 44 px; Umschalten zählt mit („7 von 6“)
-   c) Speichern schreibt „<datum>__nom“ mit dabei/nicht je zugesagtem Kind und den Kindern in _ovr
+   c) Speichern schreibt „<datum>__nom“: dabei/nicht je zugesagtem Kind, „nicht“ ohne Zusage, alle aktiven Kinder in _ovr
    d) Senden: Rückfrage, termine.nominierung_gesendet_at, push-send art „nominierung“; danach „📣 gesendet“ und keine Zelle mehr schaltbar
-   e) Orga-Kachel „Turnier-Einteilung“, Termin-Menü „Nominierung“, Auto-Abgleich macht aus einer Zusage kein „dabei“ mehr,
+   e) Orga-Kachel „Turnier-Einteilung“, Termin-Menü „Nominierung“, alle Kinder in _ovr (kein Auto-„dabei“ nach einer späteren Zusage),
       Migration sperrt die Eltern-Sicht bis zum Senden, push-send kennt „nominierung“ ohne Namen */
 "use strict";
 const fs = require("fs"), path = require("path");
@@ -80,8 +80,9 @@ module.exports = async function (h) {
   const nom = gesendet.find(g => /nominierungen/.test(g.pfad) && g.body && g.body.datum === T1.datum + "__nom");
   const d = nom && nom.body.data, ovr = d && Array.isArray(d._ovr) ? d._ovr : [];
   const werte = d ? [1, 2, 3, 4, 5, 6, 7, 8].map(id => d[String(id)]) : [];
-  if (!nom || ovr.length !== 8 || werte.filter(x => x === "dabei").length !== 6 || werte.filter(x => x === "nicht").length !== 2) probleme.push("c) " + JSON.stringify(nom && nom.body));
-  else zeilen.push("c) gespeichert: „__nom“ mit 6 × dabei, 2 × nicht, alle 8 in _ovr");
+  const ohneZusage = d ? [9, 10, 11].map(id => d[String(id)]) : [];
+  if (!nom || ovr.length < 11 || werte.filter(x => x === "dabei").length !== 6 || werte.filter(x => x === "nicht").length !== 2 || ohneZusage.some(x => x !== "nicht")) probleme.push("c) " + JSON.stringify(nom && nom.body));
+  else zeilen.push(`c) gespeichert: „__nom“ mit 6 × dabei, 2 × nicht, Kinder ohne Zusage „nicht“, alle ${ovr.length} aktiven Kinder in _ovr`);
   const patch = gesendet.find(g => /\/termine$/.test(g.pfad) && g.methode === "PATCH" && /id=eq\.901/.test(decodeURIComponent(g.suche)) && g.body && g.body.nominierung_gesendet_at);
   const push = gesendet.find(g => /push-send/.test(g.pfad) && g.body && g.body.art === "nominierung" && g.body.termin_id === 901);
   if (!patch || !push || !/gesendet/.test(r.gesendet || "") || r.schaltbar !== 0) probleme.push("d) " + JSON.stringify({ patch: !!patch, push: !!push, g: r.gesendet, s: r.schaltbar }));
@@ -90,7 +91,7 @@ module.exports = async function (h) {
     tp = fs.readFileSync(path.join(h.REPO, "md-turnierplan.js"), "utf8"), mig = fs.readFileSync(path.join(h.REPO, "supabase/migrations/20261206_v1007_turnier_einteilung.sql"), "utf8"),
     ps = fs.readFileSync(path.join(h.REPO, "supabase/functions/push-send/index.ts"), "utf8");
   const e = { kachel: /label:"Turnier-Einteilung",fn:"turnierEinteilungOpen"/.test(views), menue: /l:"Nominierung"/.test(geg) && /turnierEinteilungOpen\(\$\{Number\(t\.id\)\}\)/.test(geg),
-    auto: /soll==="dabei"&&t\.typ==="turnier"&&t\.wechsler!=null/.test(tp) && /wechsler"/.test(views.match(/const felder="[^"]*"/)[0] + '"'),
+    auto: /TE\.kinder\.forEach\(k=>\{ delete alt\[k\.name\]; alt\[String\(k\.id\)\]=zu\.has\(k\.id\)&&w\[k\.id\]\?"dabei":"nicht"; ovr\.add\(k\.id\); \}\)/.test(geg),
     mig: /nominierung_gesendet_at timestamptz/.test(mig) && /nominierung_gesendet_at is null/.test(mig) && /v_eingeteilt := false/.test(mig),
     push: /body\.art === "nominierung"/.test(ps) && !/k\.name\s*\+|\$\{k\.name\}/.test(ps.split('body.art === "nominierung"')[1].split("body.art ===")[0]) };
   if (Object.values(e).some(x => !x)) probleme.push("e) " + JSON.stringify(e));

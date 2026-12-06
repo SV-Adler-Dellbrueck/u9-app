@@ -5910,7 +5910,7 @@ async function homeWocheLoad(ziel){
     </div>${inner}${unten||""}</div>`;
   let termine=[], kachelTermine=[], alleAb=[];
   try{
-    const felder="id,datum,uhrzeit,uhrzeit_ende,typ,titel,gegner,ort,platz,spielform,trainer_status,platz_status,platz_status_note,wechsler";   // v1007: wechsler für den Auto-Abgleich
+    const felder="id,datum,uhrzeit,uhrzeit_ende,typ,titel,gegner,ort,platz,spielform,trainer_status,platz_status,platz_status_note";
     /* v937 (Charles 21.11.): oben die nächsten fünf Termine als Kacheln zum Wischen, darunter die Liste der Woche.
        Ein Abruf ab heute; die Woche wird daraus geschnitten. */
     const r=await fetch(`${SB_URL}/rest/v1/termine?select=${felder},heim&datum=gte.${heute}&order=datum.asc,uhrzeit.asc.nullslast&limit=200`,{headers:sbAuthHeaders()});

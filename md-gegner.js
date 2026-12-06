@@ -1423,7 +1423,8 @@ function rmdWann(iso){
      in diesem Vorschlag schon verplanten; ein Torwart (tw) mit den wenigsten Einsätzen bekommt seinen Platz, weitere Torhüter stehen
      bei Gleichstand hinter den Feldspielern. Gleichstand sonst: feste
      Reihenfolge je Turnier, damit nicht immer dieselben vorne stehen.
-   - Speichern schreibt die Nominierung „<datum>__nom“ (dabei/nicht, die Kinder stehen in _ovr – nomAutoAbgleich lässt sie dann in Ruhe).
+   - Speichern schreibt die Nominierung „<datum>__nom“ (dabei/nicht für alle aktiven Kinder, alle in _ovr – der automatische Abgleich
+     lässt das Turnier dann in Ruhe; eine spätere Zusage führt nicht von selbst in den Kader).
    - „📣 Senden“ setzt termine.nominierung_gesendet_at und schickt den Familien je Kind „dabei“ oder „diesmal Pause“
      (push-send, art „nominierung“). Erst danach zeigt kind_nominierungsstatus den Eltern das Ergebnis. */
 function teIstFestival(t){ return /festival/i.test(String((t&&t.titel)||"")); }
@@ -1541,7 +1542,11 @@ async function teSpeichernEins(t){
   const alt=(hole[0]&&hole[0].data&&typeof hole[0].data==="object")?{...hole[0].data}:{};
   const ovr=new Set((Array.isArray(alt._ovr)?alt._ovr:[]).map(x=>/^\d+$/.test(String(x))?Number(x):(kidId(x)??x)));
   const w=TE.wahl[t.id]||{};
-  (TE.zusagen[t.id]||[]).forEach(id=>{ const k=TE.kinder.find(x=>x.id===id); delete alt[k.name]; alt[String(id)]=w[id]?"dabei":"nicht"; ovr.add(id); });
+  /* Alle aktiven Kinder kommen in _ovr: Wer zugesagt hat, steht so in der Einteilung; wer (noch) nicht zugesagt hat, ist „nicht“.
+     So macht der automatische Abgleich (nomAutoAbgleich, nomLoad) aus einer späteren Zusage kein „dabei“ – beim begrenzten
+     Kader entscheidet nur die Einteilung. */
+  const zu=new Set(TE.zusagen[t.id]||[]);
+  TE.kinder.forEach(k=>{ delete alt[k.name]; alt[String(k.id)]=zu.has(k.id)&&w[k.id]?"dabei":"nicht"; ovr.add(k.id); });
   alt._ovr=[...ovr];
   const r=await fetch(`${SB_URL}/rest/v1/nominierungen?on_conflict=datum`,{method:"POST",headers:{...sbAuthHeaders(),'Content-Type':'application/json','Prefer':'resolution=merge-duplicates'},
     body:JSON.stringify({datum:t.datum+"__nom",data:alt})});
