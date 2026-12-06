@@ -25,7 +25,7 @@ module.exports = async function (h) {
   const okA = /const WOERTER = \[85, 105\], KARTE_SEK = \[25, 50\]/.test(render) && !/Kind A: Text hat/.test(alle) && /Kind C: Text hat 70 Wörter \(vorgesehen 85–105\)/.test(alle);
   if (!okA) probleme.push("a) " + alle.split("\n").filter(z => /Text hat/.test(z)).join(" | "));
   else zeilen.push("a) Schwellen 85–105 Wörter und 25–50 s; 95 Wörter still, 70 Wörter gemeldet");
-  if (!/alle als Weihnachtskarte – 3 von 3/.test(alle) || !/alle ohne Foto \(Adler-Pose, Rolle, Buchstabe\)/.test(eine)) probleme.push("b) " + [alle, eine].map(o => (o.match(/Kinderkarten: [^\n]*/) || [""])[0]).join(" | "));
+  if (!/alle als Weihnachtskarte – 3 von 3/.test(alle) || !/alle ohne Foto \(Adler-Pose, Buchstabe\)/.test(eine)) probleme.push("b) " + [alle, eine].map(o => (o.match(/Kinderkarten: [^\n]*/) || [""])[0]).join(" | "));
   else zeilen.push("b) alle Karten da → „alle als Weihnachtskarte“, eine fehlt → „alle ohne Foto“");
   const teil2 = (alle.match(/Teil 2: ([^\n]+)/) || [])[1] || "";
   if (!/ausblick, namen$/.test(teil2.trim()) || /\bdank\b/.test(teil2) || /audio_dank/.test(alle) || !/namen\.mp3/.test(alle)) probleme.push("c) " + teil2);
@@ -36,7 +36,7 @@ module.exports = async function (h) {
     await p.goto("file://" + path.join(dir, "vorlage.html")); await p.evaluate(() => einrichten()); await p.evaluate(() => zeigeZeit(6));
     const o = await p.evaluate(() => { const f = document.getElementById("foto"), cs = getComputedStyle(f);
       return { sonder: f.classList.contains("sonder"), rand: cs.borderTopWidth, karten: document.querySelectorAll("#collage .kachel.karte").length,
-        titel: document.getElementById("titel").textContent, adler: document.getElementById("adler").getAttribute("src"), qr: !!document.querySelector("canvas,svg.qr,[class*=qr]"),
+        titel: document.getElementById("titel").textContent, adler: document.getElementById("adler-img").getAttribute("src"), qr: !!document.querySelector("canvas,svg.qr,[class*=qr]"),
         fotos: document.querySelectorAll("#fotoband img, #foto-img[src]:not([src=''])").length, flocken: document.querySelectorAll(".flocke").length,
         wappen: document.getElementById("wappen").getAttribute("src"), wappenStil: document.getElementById("wappen").getAttribute("style") }; });
     await p.close(); return o; };
