@@ -58,6 +58,14 @@
   .kachel.pose img{ position:absolute; left:6%; bottom:2%; width:88%; height:74%; object-fit:contain; object-position:50% 100%; }
   .kachel .bst{ left:10px; top:10px; width:76px; height:76px; font-size:54px; line-height:76px; }
   body.uebergang #rahmen{ top:150px; }
+  /* Modus „sonderkarte“ (06.12.2026): die Weihnachtskarte (1080 × 1512, Karte 920 × 1288 mittig auf dunklem Grund) bildet die
+     Kinderkarte. Der Ausschnitt zeigt nur die Karte selbst – ohne Goldrahmen von außen, sie hat ihren eigenen. */
+  body.sonder #karte{ left:240px; top:150px; height:800px; gap:70px; }
+  #foto.sonder{ width:571px; height:800px; border:0; border-radius:30px; background:transparent; box-shadow:0 30px 80px #000a; }
+  #foto.sonder img{ position:absolute; width:671px; height:939px; left:-50px; top:-70px; object-fit:fill; }
+  .kachel.karte{ width:171px; border:0; border-radius:9px; background:transparent; }
+  .kachel.karte img{ position:absolute; width:201px; height:281px; left:-15px; top:-21px; object-fit:fill; }
+  body.namen #titel{ max-width:1100px; }
   .aus{ display:none !important; }
 </style>
 </head>
@@ -114,7 +122,8 @@ function einrichten(){
     if(!s.rolle)document.getElementById("z-rolle").classList.add("aus");
     if(!s.formation)document.getElementById("z-form").classList.add("aus");
     const f=document.getElementById("foto"), img=document.getElementById("foto-img");
-    if(s.foto){ img.src=s.foto; }
+    if(s.sonderkarte){ document.body.classList.add("sonder"); f.classList.add("sonder"); img.src=s.sonderkarte; }
+    else if(s.foto){ img.src=s.foto; }
     else if(s.pose){ f.classList.add("adler","mitbst"); img.src=s.pose; const b=document.createElement("div"); b.className="bst"; b.textContent=s.buchstabe||""; f.appendChild(b); }
     else { f.classList.add("adler"); img.src=s.ersatz; }
     Object.assign(adler.style,{width:"440px",height:"440px",right:"40px",bottom:"20px"});
@@ -138,15 +147,17 @@ function einrichten(){
       const st=document.getElementById("stand"); st.classList.remove("aus"); st.textContent=s.stand||"";
       Object.assign(adler.style,{width:"330px",height:"330px",right:"60px",bottom:"20px"});
     }
+    if(s.art==="namen"){ document.body.classList.add("namen"); Object.assign(adler.style,{width:"700px",height:"700px",right:"80px",bottom:"60px"}); }
     if(s.art==="uebergang"){
       document.body.classList.add("uebergang");
       const c=document.getElementById("collage"); c.classList.remove("aus");
       const n=(s.kacheln||[]).length, spalten=Math.max(1,n<=7?n:Math.ceil(n/2));
-      c.style.padding=`0 ${Math.max(60,(1920-spalten*190-(spalten-1)*24)/2)}px`;
+      const kw=(s.kacheln||[]).some(k=>k.karte)?171:190;   // Weihnachtskarten sind schmaler (Hochformat der Karte)
+      c.style.padding=`0 ${Math.max(60,(1920-spalten*kw-(spalten-1)*24)/2)}px`;
       for(const k of s.kacheln||[]){
-        const d=document.createElement("div"); d.className="kachel"+(k.foto?"":" pose");
-        const i=document.createElement("img"); i.alt=""; i.src=k.foto||k.pose; d.appendChild(i);
-        if(!k.foto){ const b=document.createElement("div"); b.className="bst"; b.textContent=k.buchstabe||""; d.appendChild(b); }
+        const d=document.createElement("div"); d.className="kachel"+(k.karte?" karte":k.foto?"":" pose");
+        const i=document.createElement("img"); i.alt=""; i.src=k.karte||k.foto||k.pose; d.appendChild(i);
+        if(!k.foto&&!k.karte){ const b=document.createElement("div"); b.className="bst"; b.textContent=k.buchstabe||""; d.appendChild(b); }
         c.appendChild(d);
       }
       Object.assign(adler.style,{width:"360px",height:"360px",right:"90px",top:"70px",bottom:"auto"});
