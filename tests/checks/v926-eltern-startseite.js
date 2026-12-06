@@ -32,7 +32,8 @@ module.exports = async function (h) {
     const out = {};
     const chats = document.getElementById("rufe-kopf");
     out.chats = txt(chats); out.chatsHoch = chats ? Math.round(chats.getBoundingClientRect().height) : 0;
-    out.feOffen = !!document.querySelector("#fe-bahn #eltern-offen-slot .el-offen-card, #fe-bahn #eltern-offen-card, #fe-bahn #eltern-offen-slot > *");
+    /* v1004: ein offenes Turnier steht seitdem in „🏆 Turniere“ (ganz vorn), nicht mehr in „Rückmeldung fehlt“ – beides ist „Für euch“ */
+    out.feOffen = !!document.querySelector("#fe-bahn #eltern-offen-slot .el-offen-card, #fe-bahn #eltern-offen-card, #fe-bahn #eltern-offen-slot > *, #fe-bahn #turniere-oben");
     out.nochOffen = [...document.querySelectorAll(".el-zone")].some(z => /Noch offen/.test(z.textContent));
     const karten = [...document.querySelectorAll("#tk-bahn > *")];
     out.tkAnzahl = karten.length; out.tkErste = karten[0] ? karten[0].id : "";

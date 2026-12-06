@@ -3937,7 +3937,7 @@ async function elternTurniereObenLoad(kids){
   let turniere=[], antworten=[];
   try{
     const r=await fetch(`${SB_URL}/rest/v1/termine?typ=eq.turnier&datum=gte.${isoLokal()}&select=*&order=datum.asc,uhrzeit.asc.nullslast&limit=30`,{headers:sbAuthHeaders()});
-    if(r.ok)turniere=(await r.json()).filter(t=>!_elAbgesagt(t)&&!(typeof terminVorbei==="function"&&terminVorbei(t)));
+    if(r.ok)turniere=(await r.json()).filter(t=>t&&t.typ==="turnier"&&!_elAbgesagt(t)&&!(typeof terminVorbei==="function"&&terminVorbei(t)));
     if(turniere.length){
       const r2=await fetch(`${SB_URL}/rest/v1/rueckmeldungen?termin_id=in.(${turniere.map(t=>Number(t.id)).join(",")})&spieler_id=in.(${kids.map(k=>Number(k.spieler_id)).join(",")})&select=termin_id,spieler_id,status`,{headers:sbAuthHeaders()});
       if(r2.ok)antworten=await r2.json();
@@ -3952,14 +3952,17 @@ function elternTurniereObenHtml(turniere,kids,antworten){
   const hat={}; (antworten||[]).forEach(a=>{ hat[a.termin_id+"_"+a.spieler_id]=a.status; });
   const offen=(turniere||[]).map(t=>({t,kinder:(kids||[]).filter(k=>!hat[t.id+"_"+k.spieler_id])})).filter(x=>x.kinder.length);
   if(!offen.length)return "";
-  const zeilen=offen.map(({t,kinder})=>{
+  /* Es können ein Dutzend Turniere offen sein – die nächsten zwei stehen offen, der Rest hinter „Alle … anzeigen“,
+     sonst wird die Karte (und mit ihr das ganze Karussell „Für euch“) über zwei Bildschirme hoch. */
+  const SICHTBAR=2;
+  const zeilen=offen.map(({t,kinder},i)=>{
     const d=new Date(t.datum+"T00:00:00"), wtag=["So","Mo","Di","Mi","Do","Fr","Sa"][d.getDay()];
     const zeit=t.uhrzeit?String(t.uhrzeit).slice(0,5)+" Uhr":"";
     const jeKind=kinder.map(k=>{ const kd=k.kader||{};
       const knopf=x=>elternAntwortKnopf({s:x,on:false,act:`elternRsvp(${Number(t.id)},${Number(k.spieler_id)},'${x}')`,name:kd.name,vorab:true});
       return `<div style="margin-top:8px">${kids.length>1?`<div style="font-weight:700;font-size:var(--s-text);margin-bottom:4px">${esc(kd.name||"Kind")}</div>`:""}
         <div style="display:flex;gap:6px">${knopf("zugesagt")}${knopf("abgesagt")}</div></div>`; }).join("");
-    return `<div class="tu-oben-zeile" data-termin="${Number(t.id)}" style="border-top:1px solid var(--rand,#e2e8f0);margin-top:10px;padding-top:10px">
+    return `<div class="tu-oben-zeile" data-termin="${Number(t.id)}"${i>=SICHTBAR?" hidden":""} style="border-top:1px solid var(--rand,#e2e8f0);margin-top:10px;padding-top:10px">
       <div style="font-size:var(--s-text);font-weight:800">🏆 ${esc(t.titel||t.gegner||"Turnier")}</div>
       <div style="font-size:var(--s-klein);color:#475569">${wtag} ${d.toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit",year:"numeric"})}${zeit?" · "+zeit:""}${t.ort?" · "+esc(t.ort):""}</div>
       ${jeKind}
@@ -3971,7 +3974,15 @@ function elternTurniereObenHtml(turniere,kids,antworten){
       <div style="margin-left:auto;font-size:var(--s-klein);color:#475569">${offen.length} offen</div>
     </div>
     <div style="font-size:var(--s-klein);color:#475569;margin-top:4px">Wer mitfährt, legen die Trainer fest – ihr bekommt dann Bescheid.</div>
-    ${zeilen}</div>`;
+    ${zeilen}
+    ${offen.length>SICHTBAR?`<button type="button" class="btn tu-oben-alle" aria-expanded="false" onclick="elternTurniereAlle(this)" style="width:100%;justify-content:center;margin-top:10px">Alle ${offen.length} Turniere anzeigen ▾</button>`:""}</div>`;
+}
+function elternTurniereAlle(knopf){
+  const karte=knopf&&knopf.closest("#turniere-oben"); if(!karte)return;
+  const auf=knopf.getAttribute("aria-expanded")!=="true";
+  [...karte.querySelectorAll(".tu-oben-zeile")].forEach((z,i)=>{ if(i>=2)z.hidden=!auf; });
+  knopf.setAttribute("aria-expanded",String(auf));
+  knopf.textContent=auf?"Weniger anzeigen ▴":`Alle ${karte.querySelectorAll(".tu-oben-zeile").length} Turniere anzeigen ▾`;
 }
 
 /* ═══ v1004 · Ersatztermin (Charles 06.12.2026) ═══

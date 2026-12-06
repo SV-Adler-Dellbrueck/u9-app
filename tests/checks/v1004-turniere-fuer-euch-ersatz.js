@@ -52,6 +52,12 @@ module.exports = async function (h) {
     const ab = knoepfe.find(b => /Absage/.test(b.getAttribute("aria-label"))); ab && ab.click();
     o.rsvp = auf.slice();
     o.imCache = ELTERN_TERMINE.some(t => t.id === 301);
+    // a2) viele Turniere: zwei offen, der Rest hinter „Alle … anzeigen“
+    const viele = Array.from({ length: 5 }, (_, i) => ({ id: 500 + i, typ: "turnier", titel: "Turnier " + i, datum: tag42(10 + i) }));
+    const g = document.createElement("div"); g.innerHTML = elternTurniereObenHtml(viele, kids, []); document.body.appendChild(g);
+    const sicht = () => [...g.querySelectorAll(".tu-oben-zeile")].filter(z => !z.hidden).length;
+    o.zu = sicht(); const alle = g.querySelector(".tu-oben-alle"); o.alleText = alle ? alle.textContent : "";
+    alle && alle.click(); o.auf = sicht(); g.remove();
     // b)
     const rows = [{ id: 401, typ: "turnier", titel: "T", datum: tag42(3) }, { id: 402, typ: "spiel", gegner: "Gegner X", datum: tag42(4) }];
     const f = document.createElement("div"); f.innerHTML = elternOffeneRsvpHtml(rows, kids, {}, null);
@@ -77,6 +83,8 @@ module.exports = async function (h) {
   if (!r.karte || r.zeilen.join() !== "301" || kn.length !== 2 || kn.some(x => Number(x.split("@")[1]) < 44) || r.rsvp.join() !== "301/1/abgesagt" || !r.imCache || !r.slotVorn)
     probleme.push("a) " + JSON.stringify({ karte: r.karte, zeilen: r.zeilen, kn, rsvp: r.rsvp, cache: r.imCache, vorn: r.slotVorn }));
   else zeilen.push(`a) „🏆 Turniere“ ganz vorn: nur das offene Turnier (beantwortetes und abgesagtes fehlen), ${kn.join(", ")}, Absage → elternRsvp(301/1/abgesagt)`);
+  if (r.zu !== 2 || r.auf !== 5 || !/Alle 5 Turniere/.test(r.alleText)) probleme.push("a2) " + JSON.stringify({ zu: r.zu, auf: r.auf, t: r.alleText }));
+  else zeilen.push(`a2) 5 offene Turniere: 2 sichtbar, „${r.alleText}“ zeigt alle 5`);
   if (r.offen.turnier || !r.offen.spiel) probleme.push("b) " + JSON.stringify(r.offen));
   else zeilen.push("b) „Rückmeldung fehlt“ ohne Turnier, Spiel bleibt");
   if (!r.ohneAbsage || !/Ersatztermin/.test(r.ersatzText) || !/Ersatzturnier/.test(r.ersatzText) || !/11:00/.test(r.ersatzText) || r.ersatzKnopf < 44 || r.sprung.join() !== "355" || !r.ersatzCache)
