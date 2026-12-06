@@ -39,3 +39,6 @@ node_modules
 
 # Weihnachtsvideo (tools/weihnachtsvideo): Fotos, Ton, kinder.json und fertige Videos der Kinder – nie ins öffentliche Repo
 /weihnachtsvideo/
+
+# Weihnachtsfeier-Sonderkarten (tools/weihnachtskarten.mjs) – tragen Vornamen und Fotos, nie ins Repo
+export-weihnachtskarten/
