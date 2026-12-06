@@ -1344,7 +1344,7 @@ async function elternDashLoad(){
   html+=sec("👥 Fürs Team");
   html+='<div class="el-gitter">';
   html+=catBtn('kontakt','🗣️','Trainerteam','Frage oder Elterngespräch','');
-  html+=`<button type="button" id="alle-termine-kachel" onclick="elternTermineOpen()" class="btn btn-zeile"><span aria-hidden="true" style="flex:none;width:40px;height:40px;border-radius:50%;background:#dbeafe;display:flex;align-items:center;justify-content:center;font-size:var(--s-teil);line-height:1;color:#1e40af">${epIcon("📅")}</span><span style="flex:1;min-width:0"><span style="display:block;font-size:var(--s-karte);font-weight:800">Alle Termine</span><span style="display:block;font-size:var(--s-klein);color:#475569;margin-top:1px">Ganze Saison, im eigenen Kalender abonnieren</span></span><span aria-hidden="true" style="font-size:var(--s-teil);opacity:.85">›</span></button>`;
+  html+=`<button type="button" id="alle-termine-kachel" onclick="elternTermineOpen()" class="btn btn-zeile"><span aria-hidden="true" style="flex:none;width:40px;height:40px;border-radius:50%;background:#dbeafe;display:flex;align-items:center;justify-content:center;font-size:var(--s-teil);line-height:1;color:#1e40af">${epIcon("📅")}</span><span style="flex:1;min-width:0"><span style="display:block;font-size:var(--s-karte);font-weight:800">Alle Termine</span><span style="display:block;font-size:var(--s-klein);color:#475569;margin-top:1px">Monatskalender der Saison, im eigenen Kalender abonnieren</span></span><span aria-hidden="true" style="font-size:var(--s-teil);opacity:.85">›</span></button>`;
   /* v934 (Charles 21.11., Bild freigegeben): Grillhütte & Helfen – wer ist wann dran, wer hat wie oft geholfen. */
   html+=`<button type="button" id="helfen-kachel" onclick="if(typeof elternHelfenOpen==='function')elternHelfenOpen()" class="btn btn-zeile el-breit"><span aria-hidden="true" style="flex:none;width:40px;height:40px;border-radius:50%;background:var(--amber-bg);display:flex;align-items:center;justify-content:center;font-size:var(--s-teil);line-height:1">🔥</span><span style="flex:1;min-width:0"><span style="display:block;font-size:var(--s-karte);font-weight:800">Grillhütte &amp; Helfen</span><span style="display:block;font-size:var(--s-klein);color:#475569;margin-top:1px">Wer ist wann dran · wer hat wie oft geholfen</span></span><span style="font-size:var(--s-teil);color:#64748b">›</span></button>`;
   html+=catBtn('mehr','📰','Mehr vom Team','Nest, Galerie, Kasse, Börse, Fundbüro','');
@@ -3054,7 +3054,8 @@ async function elternTermineOpen(){
   modal.onclick=e=>{if(e.target===modal)modal.remove();};
   const c=document.createElement("div");
   c.style.cssText="background:var(--surface);color:var(--text);max-width:440px;width:100%;margin:auto;border-radius:16px;padding:16px;box-shadow:0 12px 40px rgba(0,0,0,.4)";
-  c.innerHTML=`${mdlHead("et-modal","📅","Alle Termine","Ganze Saison · zu- und absagen · Kalender-Abo","#1e3a8a")}
+  c.innerHTML=`${mdlHead("et-modal","📅","Alle Termine","Ganze Saison · Monatskalender · zu- und absagen · Kalender-Abo","#1e3a8a")}
+    <div id="et-monat">${elternMonatHtml(ELTERN_TERMINE||[])}</div>
     <div id="et-liste" style="max-height:60vh;overflow-y:auto">${elternTermineListeHtml(ELTERN_TERMINE||[])}</div>
 
     <a href="${SEASON_ICS_WEBCAL}" style="display:block;text-align:center;width:100%;margin-top:8px;padding:11px;border:1.5px solid #16a34a;border-radius:10px;background:#f0fdf4;color:#15803d;font-family:inherit;font-size:var(--s-text);font-weight:700;text-decoration:none;box-sizing:border-box">🔔 Termine abonnieren (aktualisiert sich automatisch)</a>
@@ -3081,6 +3082,62 @@ async function elternTermineNachladen(){
       if(r.ok)(await r.json()).forEach(x=>{ (_etRsvp[x.termin_id]=_etRsvp[x.termin_id]||{})[x.spieler_id]=x.status; }); }catch(e){}
   }
   const box=document.getElementById("et-liste"); if(box)box.innerHTML=elternTermineListeHtml(liste);
+  const mb=document.getElementById("et-monat"); if(mb)mb.innerHTML=elternMonatHtml(liste);
+}
+/* v1009 (Charles 06.12., Bild freigegeben „Wie im Bild“): „Monatsansicht wie ein Kalender … in grün, orange oder rot meine zu- oder
+   abgesagten Termine … mit einem Klick auf den Tag in die Terminkachel, um dort zu- oder abzusagen und Details zu sehen.“
+   Sitzt in „Alle Termine“ über der Liste. Je Termin ein Schild mit Zeichen (Farbe nie allein): ✓ Zusage (grün), ✓ gestrichelt
+   „gilt als zugesagt“ (Training ohne Antwort), ? unsicher (orange), × Absage oder krank (rot), ! Antwort fehlt (weiß, orange Rand),
+   – fällt aus (grau, durchgestrichen). Mehrere Kinder: ein Streifen je Kind. Ein Tipp auf den Tag springt zur Terminkarte darunter. */
+let _etMonat=null;
+const ET_MON_ST={ja:["✓","#047857","#fff","#047857","solid"],gilt:["✓","#ecfdf5","#047857","#047857","dashed"],vl:["?","#b45309","#fff","#b45309","solid"],
+  nein:["×","#b91c1c","#fff","#b91c1c","solid"],offen:["!","#fff","#c2410c","#c2410c","solid"],aus:["–","#e2e8f0","#475569","#94a3b8","solid"]};
+function elternMonatStufe(t,st){ if(_elAbgesagt(t))return "aus"; if(st==="zugesagt")return "ja"; if(st==="unsicher")return "vl";
+  if(st==="abgesagt"||st==="krank")return "nein"; return elternGiltZugesagt(t)?"gilt":"offen"; }
+function elternMonatSchild(t){
+  const kids=window._elternKids||[], rr=_etRsvp[t.id]||{}, kurz=t.typ==="training"?"Tr":((typeof TM_META!=="undefined"&&TM_META[t.typ])||{icon:"📅"}).icon;
+  const stufen=_elAbgesagt(t)||!kids.length?[elternMonatStufe(t,null)]:kids.map(k=>elternMonatStufe(t,rr[k.spieler_id]||null));
+  const teil=stufen.map((x,i)=>{ const [z,bg,fg,rand,art]=ET_MON_ST[x];
+    return `<span class="et-mon-st" data-stufe="${x}" style="flex:1;display:flex;align-items:center;justify-content:center;gap:1px;background:${bg};color:${fg};border:1.5px ${art} ${rand};${stufen.length>1?(i?"border-left:0;":"")+(i<stufen.length-1?"border-right-width:0;":""):""}min-height:20px;font-size:11px;font-weight:800;${x==="aus"?"text-decoration:line-through;":""}">${x==="aus"?"":z}${stufen.length>1&&i<stufen.length-1?"":kurz}</span>`; }).join("");
+  return `<span class="et-mon-termin" style="display:flex;border-radius:6px;overflow:hidden;margin-top:2px">${teil}</span>`;
+}
+function elternMonatHtml(rows){
+  rows=(rows||[]).filter(t=>t&&t.datum&&t.typ!=="trainermeeting");
+  const heute=isoLokal(), erst=heute.slice(0,7), letzt=rows.reduce((m,t)=>t.datum.slice(0,7)>m?t.datum.slice(0,7):m,erst);
+  if(!_etMonat||_etMonat<erst)_etMonat=erst; if(_etMonat>letzt)_etMonat=letzt;
+  const [j,m]=_etMonat.split("-").map(Number), tage=new Date(j,m,0).getDate(), vor=(new Date(j,m-1,1).getDay()+6)%7;
+  const proTag={}; rows.forEach(t=>{ if(t.datum.slice(0,7)===_etMonat)(proTag[t.datum]=proTag[t.datum]||[]).push(t); });
+  const offen=rows.filter(t=>t.datum>=heute&&elternMonatSchild(t).includes('data-stufe="offen"')).length;
+  const nav=(d,dis,lbl,zeichen)=>`<button type="button" class="btn-kopf" ${dis?"disabled":""} aria-label="${lbl}" onclick="elternMonatBlaettern(${d})" style="width:44px;height:44px;border-radius:50%;border:1.5px solid var(--rand-bedien,#94a3b8);background:var(--surface);color:var(--text);font-size:20px;font-family:inherit;cursor:pointer;${dis?"opacity:.45;":""}">${zeichen}</button>`;
+  let zellen="";
+  for(let i=0;i<vor;i++)zellen+="<span></span>";
+  for(let d=1;d<=tage;d++){
+    const iso=_etMonat+"-"+String(d).padStart(2,"0"), ts=proTag[iso]||[], ist=iso===heute;
+    const rahmen=`border:1.5px solid ${ist?"#1e3a8a":"var(--rand-bedien,#cbd5e1)"};border-radius:8px;min-height:48px;padding:3px 2px;display:flex;flex-direction:column;align-items:stretch;background:var(--surface);color:var(--text);font-family:inherit`;
+    const zahl=`<span style="font-size:13px;font-weight:${ist?900:700};text-align:center">${d}</span>`;
+    zellen+=ts.length?`<button type="button" class="et-mon-tag" data-datum="${iso}" onclick="elternMonatTag('${iso}')" aria-label="${new Date(iso+"T12:00:00").toLocaleDateString("de-DE",{weekday:"long",day:"numeric",month:"long"})}: ${ts.map(t=>esc(t.titel||t.gegner||t.typ)).join(", ")}" style="${rahmen};cursor:pointer;min-width:0">${zahl}${ts.map(elternMonatSchild).join("")}</button>`
+      :`<span class="et-mon-tag" style="${rahmen};opacity:.75">${zahl}</span>`;
+  }
+  const leg=(x,t)=>{ const [z,bg,fg,rand,art]=ET_MON_ST[x]; return `<span style="display:inline-flex;align-items:center;gap:4px;margin:2px 8px 2px 0"><span style="display:inline-flex;justify-content:center;min-width:22px;border-radius:5px;background:${bg};color:${fg};border:1.5px ${art} ${rand};font-size:11px;font-weight:800">${z}</span>${t}</span>`; };
+  return `<div class="et-kalender" style="margin:4px 0 12px">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px">${nav(-1,_etMonat<=erst,"Vorheriger Monat","‹")}
+      <h3 style="margin:0;font-size:var(--s-karte);font-weight:800">${new Date(j,m-1,1).toLocaleDateString("de-DE",{month:"long",year:"numeric"})}</h3>${nav(1,_etMonat>=letzt,"Nächster Monat","›")}</div>
+    ${offen?`<div class="et-mon-offen" style="font-size:var(--s-klein);font-weight:700;color:#c2410c;margin-bottom:6px">❗ ${offen} ${offen===1?"Rückmeldung":"Rückmeldungen"} offen</div>`:""}
+    <div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;font-size:var(--s-klein);font-weight:700;color:var(--text3);text-align:center;margin-bottom:3px" aria-hidden="true"><span>Mo</span><span>Di</span><span>Mi</span><span>Do</span><span>Fr</span><span>Sa</span><span>So</span></div>
+    <div class="et-mon-raster" style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px">${zellen}</div>
+    <div style="font-size:var(--s-klein);color:var(--text2,#475569);margin-top:8px;line-height:1.5">${leg("ja","Zusage")}${leg("gilt",EL_GILT_TEXT)}${leg("vl","unsicher")}${leg("nein","Absage/krank")}${leg("offen","Antwort fehlt")}${leg("aus","fällt aus")}</div>
+  </div>`;
+}
+function elternMonatBlaettern(d){
+  const [j,m]=(_etMonat||isoLokal().slice(0,7)).split("-").map(Number), x=new Date(j,m-1+d,1);
+  _etMonat=x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0");
+  const mb=document.getElementById("et-monat"); if(mb)mb.innerHTML=elternMonatHtml(ELTERN_TERMINE||[]);
+}
+function elternMonatTag(iso){
+  const z=document.querySelector(`#et-liste .et-termin[data-datum="${iso}"]`); if(!z)return;
+  z.scrollIntoView({block:"start",behavior:"smooth"});
+  z.style.outline="3px solid #1e3a8a"; z.style.outlineOffset="2px"; setTimeout(()=>{ z.style.outline=""; },2500);
+  const b=z.querySelector("button"); if(b)b.focus({preventScroll:true});
 }
 function elternTermineListeHtml(rows){
   const kids=window._elternKids||[];
@@ -3107,7 +3164,7 @@ function elternTerminZeile(t,i,kids){ {
       const stTxt=st&&EP_RSVP[st]?`${EP_RSVP[st].emo} ${EP_RSVP[st].lbl}`:elternGiltZugesagt(t)?"✓ "+EL_GILT_TEXT:"❗ offen";
       return `<div style="margin-top:6px"><div style="font-size:var(--s-klein);font-weight:700;color:#475569;margin-bottom:3px">${kids.length>1?esc(kd.name||"Kind")+" · ":""}${stTxt}</div><div style="display:flex;gap:5px">${btns}</div></div>`;
     }).join("");
-    return `<div class="et-termin" data-id="${Number(t.id)}" style="padding:9px 6px;border-bottom:1px solid #f1f5f9${i===0?";background:#eff6ff;border-radius:8px":""}">
+    return `<div class="et-termin" data-id="${Number(t.id)}" data-datum="${esc(t.datum)}" style="padding:9px 6px;border-bottom:1px solid #f1f5f9${i===0?";background:#eff6ff;border-radius:8px":""}">
       <button type="button" onclick="document.getElementById('et-modal')?.remove();terminDetailOpen(${Number(t.id)})" class="btn btn-zeile">
         <span style="font-size:var(--s-teil);width:28px;text-align:center" aria-hidden="true">${tm.icon}</span>
         <span style="flex:1;min-width:0"><span style="display:block;font-weight:700;font-size:var(--s-text);${aus?"color:#64748b;":""}">${esc(t.titel||t.gegner||tm.label)}${i===0?' <span style="font-size:var(--s-klein);color:#2563eb;font-weight:800">· NÄCHSTER</span>':""}</span>
@@ -3291,7 +3348,7 @@ const ELTERN_TOUR=[
   {emo:"🦅", t:"Willkommen bei den Adlern", vor:_elZu,
    d:"Hier läuft alles rund um dein Kind bei der U9 zusammen. Sechs kurze Schritte zeigen dir, wo was ist – du startest sie jederzeit über ⋯ und ❓ oben neu."},
   {emo:"👍", t:"Die nächsten Termine", sel:["#termin-card"], vor:_elZu,
-   d:"Ganz oben steht der nächste Termin. Training gilt als zugesagt – sag nur ab, wenn dein Kind nicht kommt. Bei Spielen und Festivals tippst du auf Zu- oder Absage. Nochmal auf die gewählte Antwort tippen nimmt sie zurück. Ein Tipp auf den Termin zeigt Adresse, Route, „Was muss mit?“ und „Wer hilft mit?“."},
+   d:"Ganz oben steht der nächste Termin. Training gilt als zugesagt – sag nur ab, wenn dein Kind nicht kommt. Bei Spielen und Festivals tippst du auf Zu- oder Absage. Nochmal auf die gewählte Antwort tippen nimmt sie zurück. Ein Tipp auf den Termin zeigt Adresse, Route, „Was muss mit?“ und „Wer hilft mit?“. Unter „Alle Termine“ steht die ganze Saison als Monatskalender: jede Antwort mit Farbe und Zeichen, ein Tipp auf den Tag führt zum Termin."},
   {emo:"📌", t:"Für euch", sel:["#fuer-euch"],
    d:"Ganz oben steht alles, was gerade zu tun ist: eine fehlende Rückmeldung, die Mitbringliste, der Steckbrief, Aufgaben für euch. Zur Seite wischen zeigt die nächste Karte; ✕ blendet aus, was erledigt ist."},
   {emo:"🎮", t:"Für die Kinder", sel:['button[onclick="elternKabineStart()"]'],
