@@ -1,8 +1,8 @@
-/* v776 · PO 03.11.: Markus (Trainer und Vater) schrieb einen Wunsch seines Sohnes versehentlich in den privaten Raum der Familie von Jonas.
-   „Rückfrage für Trainer bauen – aber Familie von Jonas muss es heißen.“
-   a) Trainer im Familienraum: Senden fragt vorher „Nachricht an die Familie von Jonas?“; Abbrechen sendet nichts, Senden sendet genau einmal
-   b) Der Kopf des Raums sagt „Privat mit der Familie von Jonas“
-   c) Familie mit zwei Kindern: „Familie von Jonas & Kolja“
+/* v776 · PO 03.11.: ein Trainer (selbst Vater) schrieb einen Wunsch seines Sohnes versehentlich in den privaten Raum der Familie von Kind J.
+   „Rückfrage für Trainer bauen – aber Familie von Kind J muss es heißen.“
+   a) Trainer im Familienraum: Senden fragt vorher „Nachricht an die Familie von Kind J?“; Abbrechen sendet nichts, Senden sendet genau einmal
+   b) Der Kopf des Raums sagt „Privat mit der Familie von Kind J“
+   c) Familie mit zwei Kindern: „Familie von Kind J & Kind C“
    d) Offener Raum (Trainer) und Eltern im eigenen Raum: keine Rückfrage, der Ruf geht sofort raus */
 "use strict";
 module.exports = async function (h) {
@@ -24,7 +24,7 @@ module.exports = async function (h) {
     const modal = () => document.getElementById("frage-modal");
     const text = () => modal() ? modal().textContent.replace(/\s+/g, " ").trim() : null;
     const setze = (trainer, raum, fam) => {
-      _rf = { raeume: [{ id: 11, familie_kind: 3 }, { id: 5, familie_kind: null }], raum, liste: [], dateien: [], antwort: null, mod: trainer, trainer, fam: fam || { 3: "Jonas" }, uid: "x" };
+      _rf = { raeume: [{ id: 11, familie_kind: 3 }, { id: 5, familie_kind: null }], raum, liste: [], dateien: [], antwort: null, mod: trainer, trainer, fam: fam || { 3: "Kind J" }, uid: "x" };
       feld.value = "Können wir mal wieder die Übung mit den vier Ecken machen";
     };
     // a) Trainer, Familienraum
@@ -37,7 +37,7 @@ module.exports = async function (h) {
     document.getElementById("frage-ja").click(); await w(500);
     out.a3 = { zu: !modal() };
     // c) zwei Kinder
-    setze(true, 11, { 3: "Jonas & Kolja" });
+    setze(true, 11, { 3: "Kind J & Kind C" });
     rufeSenden(); await w(300);
     out.c = text();
     document.getElementById("frage-nein").click(); await w(300);
@@ -66,15 +66,15 @@ module.exports = async function (h) {
   Object.assign(r, r2);
   const fe = s.fehler(); await s.schliessen();
   if (r.fehlt) return h.ergebnis("v776 Rufe-Rückfrage", false, ["rufeSenden oder _rfFamilienRueckfrage fehlt"]);
-  if (!/Nachricht an die Familie von Jonas\?/.test(r.a1 || "") || !/Senden/.test(r.a1) || !/Abbrechen/.test(r.a1)) probleme.push("a1) " + r.a1);
+  if (!/Nachricht an die Familie von Kind J\?/.test(r.a1 || "") || !/Senden/.test(r.a1) || !/Abbrechen/.test(r.a1)) probleme.push("a1) " + r.a1);
   if (!r.a2.zu || !r.a2.feld || nachA !== 1) probleme.push("a) nach Abbrechen / Senden: " + JSON.stringify({ a2: r.a2, a3: r.a3, posts: nachA }));
   if (!r.a3.zu) probleme.push("a3) Fenster bleibt offen");
   zeilen.push(`a) „${(r.a1 || "").slice(0, 60)}…“ · Abbrechen sendet nichts, Text bleibt · Senden genau 1×`);
-  if (!/Familie von Jonas & Kolja\?/.test(r.c || "")) probleme.push("c) " + r.c);
-  zeilen.push("c) zwei Kinder: „Familie von Jonas & Kolja“");
+  if (!/Familie von Kind J & Kind C\?/.test(r.c || "")) probleme.push("c) " + r.c);
+  zeilen.push("c) zwei Kinder: „Familie von Kind J & Kind C“");
   if (r.d1.modal || r.d2.modal || posts.length !== 3) probleme.push("d) " + JSON.stringify({ d1: r.d1, d2: r.d2, posts: posts.length }));
   zeilen.push("d) offener Raum und Eltern: keine Rückfrage, 3 Rufe insgesamt gesendet");
-  if (!/Privat mit der Familie von Jonas/.test(r.b || "")) probleme.push("b) Kopf: „" + r.b + "“");
+  if (!/Privat mit der Familie von Kind J/.test(r.b || "")) probleme.push("b) Kopf: „" + r.b + "“");
   zeilen.push(`b) Kopf: „${r.b}“`);
   if (fe.length) probleme.push("Konsole: " + fe.slice(0, 2).join(" | "));
   return h.ergebnis("v776 Adler-Rufe: Trainer werden vor dem Senden in einen Familienraum gefragt", !probleme.length, probleme.length ? probleme : zeilen);

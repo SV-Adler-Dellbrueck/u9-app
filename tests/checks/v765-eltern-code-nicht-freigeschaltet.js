@@ -1,4 +1,4 @@
-/* v765 · „Daniela, Mutter von Mika, kommt nicht mehr in die Eltern-App“: Beim Code-Anfordern stand nur
+/* v765 · „Ein Elternteil von Kind B kommt nicht mehr in die Eltern-App“: Beim Code-Anfordern stand nur
    „Code konnte nicht gesendet werden“. Ursache: Die Datenbank lehnt Adressen ab, die nicht hinterlegt sind
    („Diese E-Mail ist nicht freigeschaltet …“), und die App übersetzte diese Antwort nicht. Der frühere Vorab-Check
    per RPC is_email_whitelisted lief seit dem 27.09. ins Leere (für anonyme Aufrufe gesperrt).
