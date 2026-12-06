@@ -1,7 +1,7 @@
 # Weihnachtsvideo U9 I
 
 Rendert den Hinrunden-Rückblick für die Weihnachtsfeier (07.12.2026) aus einer HTML-Vorlage: Anflug, Elternteil (Dank,
-Zahlen, Wünsche, Übergang), eine Karte je Kind, Pause, Ausblick und Schluss „Wie soll der Adler heißen?“ (seit 06.12.2026; danach übernimmt das Portal am Beamer). Auftrag: `doku/auftrag-weihnachtsvideo/auftrag.md`, Rahmentexte: `doku/auftrag-weihnachtsvideo/rahmen.md`.
+Zahlen, Wünsche, Übergang), eine Karte je Kind (ohne Pause, seit 06.12.2026), Ausblick und Schluss „Wie soll der Adler heißen?“ (seit 06.12.2026; danach übernimmt das Portal am Beamer). Auftrag: `doku/auftrag-weihnachtsvideo/auftrag.md`, Rahmentexte: `doku/auftrag-weihnachtsvideo/rahmen.md`.
 
 **Datenschutz:** Namen, Fotos, Aufnahmen und fertige Videos liegen nur im Ordner `weihnachtsvideo/` im Wurzelverzeichnis.
 Dieser Ordner steht in der `.gitignore` und kommt nie ins öffentliche Repo. Meldungen des Skripts nennen nur Kürzel (A–O).
@@ -51,9 +51,9 @@ mit `--karten sonderkarte` bekommt jedes eine Platzhalter-Weihnachtskarte.
 - **Elternteil:** Dank und Wünsche mit den markierten Fotos (Überblendung, langsamer Zoom), Zahlen zählen hoch (Quelle und
   Zeitraum stehen klein darunter), Übergang mit Collage aller Kinder und Zoom auf die erste Kachel – dann Schnitt auf die
   erste Karte. Zusammen 2,5–3 Minuten; Abweichungen stehen im Bericht.
-- **Szenen:** Anflug (Adler „fliegt“), Elternteil, Kinderkarten Teil 1, Pause (10 s), Kinderkarten Teil 2, Ausblick (Adler „staunt“),
-  Schluss „Wie soll der Adler heißen?“ (Adler „präsentiert“, namen.mp3, kein QR-Code, kein Kinderbild – das Video endet dort). Teil 1 endet mit der Pause, Teil 2 beginnt mit der ersten Karte der zweiten Hälfte.
-- **Kinderkarte:** Weihnachtskarte (Modus „sonderkarte“) oder Foto, Name, Rolle, Formation; der Adler „präsentiert“ unten rechts und wippt mit der Lautstärke der Stimme.
+- **Szenen:** Anflug (Adler „fliegt“), Elternteil, Kinderkarten (Teil 1 und Teil 2 ohne Pause dazwischen), Ausblick (Adler „staunt“),
+  Schluss „Wie soll der Adler heißen?“ (Adler „präsentiert“, namen.mp3, kein QR-Code, kein Kinderbild – das Video endet dort). Teil 1 endet nach der Hälfte der Kinder, Teil 2 beginnt mit der ersten Karte der zweiten Hälfte.
+- **Kinderkarte:** Weihnachtskarte (Modus „sonderkarte“; liegt `karte-<kürzel>.mov` aus `tools/weihnachtskarten.mjs --alpha` im Kartenordner, bewegt sich die Karte mit Cracked Ice, Glitzer und Lichtstreif) oder Foto, dazu der Name – keine Rolle, keine Position (Charles 06.12.2026). Der Adler „präsentiert“ unten rechts und steht still; nur der Unterschnabel klappt mit der Lautstärke der Stimme.
   Ohne Foto (Modus „ohne“) zeigt jede Karte eine Adler-Pose mit großem Buchstaben – nie gemischt. Dauer = Aufnahme + 1,5 s davor und danach.
 - **Optik:** Vereinsblau wie im Adler Nest, Goldakzent `#D4A64A`, Lichterkette oben, höchstens 40 Schneeflocken.
   Schrift mindestens 44 px. Das Vereinswappen (`logo.png`) bleibt unverändert.

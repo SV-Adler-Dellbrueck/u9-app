@@ -13,7 +13,7 @@
      Die drei Stärken (Kabinen-Muster) stehen auf keiner Karte – sie waren nur bei zwei Kindern hinterlegt (Charles 06.12.).
 
    Aufruf:
-     node tools/weihnachtskarten.mjs [--fotos <ordner>] [--aus <ordner>] [--nur A,B] [--sekunden 6] [--fps 30] [--ohne-video]
+     node tools/weihnachtskarten.mjs [--fotos <ordner>] [--aus <ordner>] [--nur A,B] [--sekunden 6] [--fps 30] [--ohne-video] [--alpha]
    --fotos: Ordner mit Fotos je Buchstabe (a.jpg, b.png …), z. B. aus dem Storage geladen. Liegt außerhalb des Repos
             oder in einem ignorierten Ordner. Ohne --fotos entstehen alle Karten mit Maskottchen.
    Datenbank: Supabase-Management-API (SQL). In der Cloud-Sitzung setzt der Proxy die Anmeldung; sonst
@@ -41,13 +41,8 @@ async function sql(query) {
   return JSON.parse(out);
 }
 
-const ROLLE = { aufpasser: "🛡️ Aufpasser", jaeger: "🎯 Jäger", flitzer_links: "⚡ Flitzer links", flitzer_rechts: "⚡ Flitzer rechts",
-  flitzer: "⚡ Flitzer", torwart: "🧤 Torwart", alle: "🦅 Überall dabei", alle_ausser_tw: "🦅 Überall dabei" };
-function rolle(k) {
-  const fp = String(k.fp || "").trim().toLowerCase();
-  if (ROLLE[fp]) return ROLLE[fp];
-  return k.tw ? "🧤 Torwart" : "🦅 Adler U9";
-}
+/* Keine Position und keine Rolle auf der Karte (Charles 06.12.2026: „Wir nehmen die Positionen bzw. Rolle aus den Karten
+   und dem Video.“) – nur Name und Trikotnummer. */
 const datei = p => "data:" + ({ ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp" }[extname(p).toLowerCase()] || "application/octet-stream")
   + ";base64," + readFileSync(p).toString("base64");
 function fotoFuer(buchstabe) {
@@ -63,6 +58,9 @@ const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "
    ein fester Startwert je Buchstabe, damit jeder Lauf dieselbe Karte liefert. */
 const DAUER = Number(arg("--sekunden", 6)), FPS = Number(arg("--fps", 30));
 const MIT_VIDEO = !process.argv.includes("--ohne-video");
+/* --alpha: zusätzlich karte-<b>.mov mit durchsichtigem Hintergrund (nur Karte, Glitzer, Lichtstreif; ohne Nachthimmel und
+   Schnee), damit das Weihnachtsvideo die bewegte Karte über seinen eigenen Hintergrund legen kann. */
+const MIT_ALPHA = process.argv.includes("--alpha");
 
 function kartenHtml(k, bilder) {
   const motiv = k.foto
@@ -101,7 +99,6 @@ html,body{width:${BREITE}px;height:${HOEHE}px;overflow:hidden;background:#050b1a
 .nr{flex:0 0 auto;min-width:128px;height:128px;padding:0 14px;border-radius:64px;display:flex;align-items:center;justify-content:center;
   background:radial-gradient(circle at 35% 30%,#fff3c4,#e8c25a 45%,#a8761c);color:#0b3d22;border:4px solid #fff;
   font-family:'Barlow Condensed','Inter',sans-serif;font-weight:800;font-size:90px;line-height:1}
-.rolle{margin-top:16px;font-weight:700;font-size:68px;line-height:1.05;color:#fde68a}
 .emblem{position:absolute;right:22px;bottom:22px;width:168px;height:168px;border-radius:50%;z-index:7;overflow:hidden;
   background:radial-gradient(circle at 40% 30%,#1f7a4a,#0b3d22);border:5px solid #e8c25a;display:flex;align-items:flex-end;justify-content:center}
 .emblem img{height:156px;margin-bottom:-6px}
@@ -113,7 +110,7 @@ html,body{width:${BREITE}px;height:${HOEHE}px;overflow:hidden;background:#050b1a
   <div class="bild">${motiv}</div>
   <div class="band"><img class="wappen" src="${bilder.wappen}" alt=""><div class="bandtext">Weihnachtsfeier 2026</div></div>
   <div class="unten"><div class="namezeile"><div class="name">${esc(k.name)}</div><div class="nr">${esc(k.nr ?? "")}</div></div>
-    <div class="rolle">${esc(rolle(k))}</div></div>
+  </div>
   <div class="emblem"><img src="${bilder.emblem}" alt=""></div>
   <div class="gold"></div>
   <canvas id="glanz" width="920" height="1288"></canvas>
@@ -185,7 +182,7 @@ window.setT=setT; setT(0);
 </script></body></html>`;
 }
 
-const kinder = await sql(`select k.alias, k.name, k.nr, k.tw, f.lieblingsposition fp,
+const kinder = await sql(`select k.alias, k.name, k.nr, k.tw,
   coalesce(c.intern,false) intern, coalesce(c.video,false) video
   from public.kader k left join public.kind_fanfacts f on f.spieler_id=k.id left join public.foto_consent c on c.spieler_id=k.id
   where k.aktiv and k.alias ~ '^[A-O]$' and k.alias<>'G' order by k.alias`);
@@ -230,6 +227,19 @@ for (const k of kinder) {
     for (let i = 0; i < DAUER * FPS; i++) {
       await page.evaluate(t => window.setT(t), i / FPS);
       const png = await page.screenshot({ type: "png" });
+      if (!ff.stdin.write(png)) await new Promise(r => ff.stdin.once("drain", r));
+    }
+    ff.stdin.end(); await fertig;
+  }
+  if (MIT_ALPHA) {
+    await page.evaluate(() => { for (const id of ["buehne", "schnee"]) document.getElementById(id).style.display = "none";
+      document.documentElement.style.background = document.body.style.background = "transparent"; });
+    const ff = spawn("ffmpeg", ["-y", "-loglevel", "error", "-f", "image2pipe", "-framerate", String(FPS), "-i", "-",
+      "-c:v", "png", "-pix_fmt", "rgba", join(AUS, `karte-${b}.mov`)]);
+    const fertig = new Promise((ok, fehl) => ff.on("close", c => c === 0 ? ok() : fehl(new Error("ffmpeg " + c))));
+    for (let i = 0; i < DAUER * FPS; i++) {
+      await page.evaluate(t => window.setT(t), i / FPS);
+      const png = await page.screenshot({ type: "png", omitBackground: true });
       if (!ff.stdin.write(png)) await new Promise(r => ff.stdin.once("drain", r));
     }
     ff.stdin.end(); await fertig;

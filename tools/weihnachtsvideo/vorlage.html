@@ -33,7 +33,12 @@
   #ueber{ font:600 60px 'Barlow Condensed',sans-serif; letter-spacing:4px; text-transform:uppercase; color:var(--gold); }
   #titel{ font:800 150px/1.02 'Barlow Condensed',sans-serif; margin-top:18px; text-shadow:0 6px 24px #0007; }
   #unter{ font:600 56px/1.25 'Barlow',sans-serif; margin-top:36px; color:var(--hell); max-width:900px; }
-  #adler{ position:absolute; width:620px; height:620px; object-fit:contain; transform-origin:50% 100%; filter:drop-shadow(0 24px 40px #0007); }
+  #adler{ position:absolute; width:620px; height:620px; filter:drop-shadow(0 24px 40px #0007); }
+  /* Sprechen (Charles 06.12.2026): „Der Adler wackelt, es soll sich nur der Schnabel bewegen.“ Der Körper steht still; ein
+     ausgeschnittener Unterschnabel klappt mit der Lautstärke um sein Gelenk, dahinter wird der offene Mund dunkel. */
+  #adler-in{ position:absolute; }
+  #adler-in img{ position:absolute; inset:0; width:100%; height:100%; }
+  #adler-mund{ position:absolute; inset:0; background:#3a0a0c; }
   /* Karte ohne Foto: Adler-Pose mit großem Buchstaben */
   .bst{ position:absolute; left:26px; top:26px; width:170px; height:170px; border-radius:50%; background:var(--gold); color:var(--nacht);
         font:800 120px/170px 'Barlow Condensed',sans-serif; text-align:center; box-shadow:0 10px 30px #0006; }
@@ -60,9 +65,11 @@
   body.uebergang #rahmen{ top:150px; }
   /* Modus „sonderkarte“ (06.12.2026): die Weihnachtskarte (1080 × 1512, Karte 920 × 1288 mittig auf dunklem Grund) bildet die
      Kinderkarte. Der Ausschnitt zeigt nur die Karte selbst – ohne Goldrahmen von außen, sie hat ihren eigenen. */
-  body.sonder #karte{ left:240px; top:150px; height:800px; gap:70px; }
+  body.sonder #karte{ left:240px; top:120px; height:800px; gap:70px; }
   #foto.sonder{ width:571px; height:800px; border:0; border-radius:30px; background:transparent; box-shadow:0 30px 80px #000a; }
   #foto.sonder img{ position:absolute; width:671px; height:939px; left:-50px; top:-70px; object-fit:fill; }
+  /* Bewegte Karte: render.mjs legt den Clip per ffmpeg auf – hier bleibt der Platz frei. */
+  #foto.sonder.clip{ box-shadow:none; } #foto.sonder.clip img{ visibility:hidden; }
   .kachel.karte{ width:171px; border:0; border-radius:9px; background:transparent; }
   .kachel.karte img{ position:absolute; width:201px; height:281px; left:-15px; top:-21px; object-fit:fill; }
   body.namen #titel{ max-width:1100px; }
@@ -81,7 +88,7 @@
   <div id="fotoband" class="aus"></div>
   <div id="zahlen" class="aus"></div><div id="stand" class="aus"></div>
   <div id="collage" class="aus"></div>
-  <img id="adler" alt="">
+  <div id="adler"><div id="adler-in"><img id="adler-img" alt=""><div id="adler-mund"></div><img id="adler-kiefer" alt=""></div></div>
   <img id="wappen" src="../../logo.png" alt="">
   <div id="fuss">SV Adler Dellbrück · U9 I · Hinrunde 2026</div>
 </div>
@@ -113,7 +120,8 @@ function aufbauen(){
 function bild(pfad){ return pfad; }
 function einrichten(){
   const s=window.SZENE; aufbauen();
-  const adler=document.getElementById("adler"); adler.src=s.adler;
+  const adler=document.getElementById("adler");
+  for(const id of ["adler-img","adler-kiefer"])document.getElementById(id).src=s.adler;
   if(s.art==="kind"){
     document.getElementById("karte").classList.remove("aus");
     document.getElementById("name").textContent=s.name;
@@ -122,7 +130,7 @@ function einrichten(){
     if(!s.rolle)document.getElementById("z-rolle").classList.add("aus");
     if(!s.formation)document.getElementById("z-form").classList.add("aus");
     const f=document.getElementById("foto"), img=document.getElementById("foto-img");
-    if(s.sonderkarte){ document.body.classList.add("sonder"); f.classList.add("sonder"); img.src=s.sonderkarte; }
+    if(s.sonderkarte){ document.body.classList.add("sonder"); f.classList.add("sonder"); if(s.sonderclip)f.classList.add("clip"); img.src=s.sonderkarte; }
     else if(s.foto){ img.src=s.foto; }
     else if(s.pose){ f.classList.add("adler","mitbst"); img.src=s.pose; const b=document.createElement("div"); b.className="bst"; b.textContent=s.buchstabe||""; f.appendChild(b); }
     else { f.classList.add("adler"); img.src=s.ersatz; }
@@ -163,19 +171,39 @@ function einrichten(){
       Object.assign(adler.style,{width:"360px",height:"360px",right:"90px",top:"70px",bottom:"auto"});
     }
   }
-  return Promise.all([...document.images].map(i=>i.complete?0:new Promise(r=>{i.onload=i.onerror=r;}))).then(()=>document.fonts.ready);
+  return Promise.all([...document.images].map(i=>i.complete?0:new Promise(r=>{i.onload=i.onerror=r;}))).then(()=>{ kieferEinrichten(); return document.fonts.ready; });
 }
-/* Ein Bild zur Zeit t (Sekunden). amp[] ist die Lautstärke der Stimme je Bild (0…1), daraus wippt der Adler. */
+/* Unterschnabel je Pose: Umriss und Gelenk in Prozent des Bildes (vermessen an den _gross.png), Richtung des Aufklappens. */
+const KIEFER={
+  praesentiert:{p:"28.2% 22.5%,30% 21.7%,35% 21.2%,39% 20.3%,41% 19.4%,42.8% 19.4%,41.7% 21.9%,39.7% 24.7%,36.7% 26.9%,32.3% 28.4%,29.3% 28.8%,28.2% 27.5%,27.7% 24.7%",g:[41.5,20],r:-1},
+  winkt:{p:"46.5% 24.5%,49% 24.1%,53.7% 23.5%,58% 22.6%,61.3% 21.3%,63.7% 21.5%,62.7% 23.7%,59.7% 26.9%,55.7% 29.6%,51% 30.9%,47.7% 30.6%,46.5% 28.5%,46.2% 25.8%",g:[62,22.5],r:-1},
+  staunt:{p:"36.3% 21.8%,39.5% 21.6%,44.5% 22.3%,50.3% 22.1%,55% 21.1%,57.7% 21.1%,56.6% 23.3%,53.5% 25.7%,48.8% 27.7%,43.3% 28.9%,38.3% 28.9%,36.3% 27.5%,36% 24.3%",g:[56,22],r:-1},
+  fliegt:{p:"64.2% 40.3%,66% 40.3%,68% 42.5%,70% 44.2%,72.3% 45%,73% 45.9%,72.3% 48.1%,70.5% 49.8%,68.5% 50.1%,66.3% 48.1%,64.8% 43.6%,64.2% 41.1%",g:[65,40.5],r:1}
+};
+let kiefer=null;
+function kieferEinrichten(){
+  const box=document.getElementById("adler"), inn=document.getElementById("adler-in"), img=document.getElementById("adler-img");
+  const W=box.clientWidth, H=box.clientHeight, iw=img.naturalWidth||1, ih=img.naturalHeight||1, f=Math.min(W/iw,H/ih);
+  Object.assign(inn.style,{width:(iw*f)+"px",height:(ih*f)+"px",left:((W-iw*f)/2)+"px",top:(H-ih*f)+"px"});
+  const pose=Object.keys(KIEFER).find(k=>String(window.SZENE.adler||"").includes("adler_"+k+"_"));
+  const m=document.getElementById("adler-mund"), k=document.getElementById("adler-kiefer");
+  if(!pose){ m.style.display=k.style.display="none"; return; }
+  kiefer=KIEFER[pose];
+  m.style.clipPath=k.style.clipPath=`polygon(${kiefer.p})`;
+  k.style.transformOrigin=`${kiefer.g[0]}% ${kiefer.g[1]}%`;
+}
+/* Ein Bild zur Zeit t (Sekunden). amp[] ist die Lautstärke der Stimme je Bild (0…1), danach klappt der Schnabel. */
 function zeigeZeit(t){
   const s=window.SZENE, fps=s.fps||25;
   for(const f of flocken){ const y=(f.y+f.v*t)%1100-10, x=f.x+Math.sin(f.p+t*.6)*f.w; f.el.style.transform=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; }
   for(const l of lichter){ const h=.55+.45*Math.sin(l.p+t*l.f*2); l.el.style.opacity=(.55+.45*h).toFixed(2); l.el.style.boxShadow=`0 0 ${(10+22*h).toFixed(0)}px ${(3+8*h).toFixed(0)}px rgba(212,166,74,${(.35+.4*h).toFixed(2)})`; }
   const a=(s.amp||[])[Math.min((s.amp||[]).length-1,Math.max(0,Math.round(t*fps)))]||0;
   const adler=document.getElementById("adler");
-  let dx=0, dy=-a*26, rot=Math.sin(t*5.2)*a*4;
-  if(s.art==="intro"||s.art==="uebergang"){ const k=Math.min(1,t/2.2), e=1-Math.pow(1-k,3); dx=(1-e)*-1500; dy+=(1-e)*-260+Math.sin(t*2.2)*10*e; }
-  else dy+=Math.sin(t*1.6)*4;   // auch ohne Stimme lebt er ein wenig
-  adler.style.transform=`translate(${dx.toFixed(1)}px,${dy.toFixed(1)}px) rotate(${rot.toFixed(2)}deg)`;
+  let dx=0, dy=0;
+  if(s.art==="intro"||s.art==="uebergang"){ const k=Math.min(1,t/2.2), e=1-Math.pow(1-k,3); dx=(1-e)*-1500; dy=(1-e)*-260; }   // nur der Anflug bewegt ihn
+  adler.style.transform=`translate(${dx.toFixed(1)}px,${dy.toFixed(1)}px)`;
+  if(kiefer){ const w=Math.min(1,a*1.15)*13*kiefer.r; document.getElementById("adler-kiefer").style.transform=`rotate(${w.toFixed(2)}deg)`;
+    document.getElementById("adler-mund").style.opacity=a>0.04?"1":"0"; }
   const ein=Math.min(1,t/0.6);   // Text und Karte blenden in den ersten 0,6 s ein
   for(const id of ["karte","rahmen"]){ const el=document.getElementById(id); el.style.opacity=ein.toFixed(2); el.style.transform=`translateY(${((1-ein)*30).toFixed(1)}px)`; }
   const dauer=s.sek||10;

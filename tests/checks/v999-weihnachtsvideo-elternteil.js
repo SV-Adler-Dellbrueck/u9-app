@@ -37,7 +37,7 @@ module.exports = async function (h) {
   if (!sqlOk || hart || !/nicht mit Charles abgeglichen/.test(out) || !/Szene „Zahlen“ wird nicht gerendert/.test(render))
     probleme.push("a) " + JSON.stringify({ sqlOk, hart, abgleich: /nicht mit Charles abgeglichen/.test(out) }));
   else zeilen.push("a) Zahlen aus der Datenbank (stattgefunden = nicht abgesagt), ohne Abgleich keine Zahlenszene");
-  if (!/Elternszenen: 2 freigegebene/.test(out) || !/2 Foto\(s\) im Ordner stehen nicht in liste\.json/.test(out) || !/alle ohne Foto \(Adler-Pose, Rolle, Buchstabe\) – 2 von 3/.test(out))
+  if (!/Elternszenen: 2 freigegebene/.test(out) || !/2 Foto\(s\) im Ordner stehen nicht in liste\.json/.test(out) || !/alle ohne Foto \(Adler-Pose, Buchstabe\) – 2 von 3/.test(out))
     probleme.push("b) " + out.split("\n").filter(z => /Foto|Karten|Eltern/.test(z)).join(" | ").slice(0, 400));
   else zeilen.push("b) nur Fotos aus liste.json (2 von 3), Kind ohne Freigabe → alle Karten ohne Foto");
   const folge = (out.match(/Teil 1: ([^·\n]+)/) || [])[1] || "";
