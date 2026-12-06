@@ -79,7 +79,7 @@ html,body{width:${BREITE}px;height:${HOEHE}px;overflow:hidden;background:#050b1a
 #schnee{z-index:20;pointer-events:none}
 #halter{position:absolute;left:50%;top:50%;width:920px;height:1288px;margin:-644px 0 0 -460px;perspective:2200px;z-index:10}
 #karte{position:absolute;inset:0;border-radius:48px;overflow:hidden;transform-style:preserve-3d;
-  box-shadow:0 40px 90px rgba(0,0,0,.6),0 0 0 2px rgba(255,230,150,.5)}
+  box-shadow:0 40px 90px rgba(0,0,0,.45),0 0 0 2px rgba(255,230,150,.6),inset 0 0 60px rgba(200,240,255,.18);backdrop-filter:blur(1.5px)}
 #eis{position:absolute;inset:0;width:920px;height:1288px}
 .gold{position:absolute;inset:18px;border:5px solid #e8c25a;border-radius:32px;z-index:6;box-shadow:inset 0 0 0 2px rgba(255,240,190,.55),0 0 18px rgba(255,215,120,.45)}
 .bild{position:absolute;left:60px;right:60px;top:190px;height:690px;border-radius:20px;overflow:hidden;background:#0b3d22;z-index:2;
@@ -88,13 +88,13 @@ html,body{width:${BREITE}px;height:${HOEHE}px;overflow:hidden;background:#050b1a
 .winter{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 35%,#e0f2fe 0%,#bae6fd 40%,#7dd3fc 75%,#38bdf8 100%)}
 .maskottchen{position:absolute;left:50%;top:26px;height:670px;transform:translateX(-50%)}
 .band{position:absolute;left:60px;right:60px;top:56px;height:112px;display:flex;align-items:center;gap:18px;padding:0 24px;z-index:4;
-  background:linear-gradient(90deg,rgba(4,40,22,.78),rgba(10,61,34,.62) 50%,rgba(4,40,22,.78));border-radius:20px;border:4px solid #e8c25a;backdrop-filter:blur(2px)}
+  background:linear-gradient(90deg,rgba(4,40,22,.66),rgba(10,61,34,.5) 50%,rgba(4,40,22,.66));border-radius:20px;border:4px solid #e8c25a;backdrop-filter:blur(2px)}
 .wappen{width:86px;height:86px;object-fit:contain}
 .bandtext{flex:1;text-align:center;font-family:'Barlow Condensed','Inter',sans-serif;font-weight:800;font-size:72px;line-height:1;white-space:nowrap;
   background:linear-gradient(180deg,#fff7d1 0%,#f5d77a 45%,#c9972b 100%);-webkit-background-clip:text;background-clip:text;color:transparent;
   filter:drop-shadow(0 3px 0 rgba(0,0,0,.45))}
 .unten{position:absolute;left:60px;right:60px;top:902px;bottom:60px;padding:18px 200px 18px 34px;display:flex;flex-direction:column;justify-content:center;z-index:4;
-  background:linear-gradient(180deg,rgba(4,40,22,.70),rgba(6,48,27,.82));border-radius:20px;border:4px solid #e8c25a}
+  background:linear-gradient(180deg,rgba(4,40,22,.62),rgba(6,48,27,.74));border-radius:20px;border:4px solid #e8c25a;backdrop-filter:blur(3px)}
 .namezeile{display:flex;align-items:center;gap:20px}
 .name{flex:1;font-family:'Barlow Condensed','Inter',sans-serif;font-weight:800;font-size:132px;line-height:.95;color:#fff;white-space:nowrap;overflow:hidden;
   text-shadow:0 4px 0 rgba(0,0,0,.4),0 0 24px rgba(180,230,255,.35)}
@@ -107,7 +107,7 @@ html,body{width:${BREITE}px;height:${HOEHE}px;overflow:hidden;background:#050b1a
 .emblem img{height:156px;margin-bottom:-6px}
 #glanz{position:absolute;inset:0;width:920px;height:1288px;z-index:8;pointer-events:none;mix-blend-mode:screen}
 </style></head><body>
-<div id="buehne"><canvas id="bokeh" width="${BREITE}" height="${HOEHE}"></canvas></div>
+<div id="buehne"><canvas id="bokeh" width="${BREITE}" height="${HOEHE}"></canvas><canvas id="schneehinten" width="${BREITE}" height="${HOEHE}" style="position:absolute;inset:0"></canvas></div>
 <div id="halter"><div id="karte">
   <canvas id="eis" width="920" height="1288"></canvas>
   <div class="bild">${motiv}</div>
@@ -135,7 +135,8 @@ let scherben=[]; teilen([[0,0],[920,0],[920,1288],[0,1288]],8,scherben); scherbe
 scherben.forEach(p=>{ p.ph=zuf()*TAU; p.ton=zuf(); p.cx=p.reduce((a,q)=>a+q[0],0)/p.length; p.cy=p.reduce((a,q)=>a+q[1],0)/p.length; });
 const funken=Array.from({length:110},()=>({x:zuf()*920,y:zuf()*1288,ph:zuf()*TAU,f:1+Math.floor(zuf()*3),g:4+zuf()*10}));
 const flocken=Array.from({length:220},()=>({x:zuf()*${BREITE},y:zuf()*${HOEHE},r:2.5+zuf()*zuf()*11,v:1+Math.floor(zuf()*2),ph:zuf()*TAU,amp:6+zuf()*22}));
-const lichter=Array.from({length:26},()=>({x:zuf()*${BREITE},y:zuf()*${HOEHE},r:30+zuf()*90,ph:zuf()*TAU,h:[45,200,140,0][Math.floor(zuf()*4)]}));
+const flockenHinten=Array.from({length:160},()=>({x:zuf()*${BREITE},y:zuf()*${HOEHE},r:1.5+zuf()*4,v:1,ph:zuf()*TAU,amp:4+zuf()*12}));
+const lichter=Array.from({length:34},()=>({x:zuf()*${BREITE},y:zuf()*${HOEHE},r:30+zuf()*90,ph:zuf()*TAU,h:[45,200,140,0][Math.floor(zuf()*4)]}));
 function stern(c,x,y,g,o){ c.save(); c.globalAlpha=o; c.translate(x,y); const gr=c.createRadialGradient(0,0,0,0,0,g*1.6);
   gr.addColorStop(0,"rgba(255,255,255,1)"); gr.addColorStop(.25,"rgba(255,240,200,.8)"); gr.addColorStop(1,"rgba(255,220,150,0)");
   c.fillStyle=gr; c.beginPath(); c.arc(0,0,g*1.6,0,TAU); c.fill();
@@ -148,17 +149,19 @@ function setT(t){
   document.getElementById("karte").style.transform="rotateY("+ry.toFixed(3)+"deg) rotateX("+rx.toFixed(3)+"deg) rotateZ("+rz.toFixed(3)+"deg)";
   // Hintergrund-Lichter
   const b=document.getElementById("bokeh").getContext("2d"); b.clearRect(0,0,${BREITE},${HOEHE});
-  lichter.forEach(l=>{ const o=.10+.08*Math.sin(u*2+l.ph); const g=b.createRadialGradient(l.x,l.y,0,l.x,l.y,l.r);
+  lichter.forEach(l=>{ const o=.16+.10*Math.sin(u*2+l.ph); const g=b.createRadialGradient(l.x,l.y,0,l.x,l.y,l.r);
     g.addColorStop(0,"hsla("+l.h+",90%,70%,"+o+")"); g.addColorStop(1,"hsla("+l.h+",90%,70%,0)"); b.fillStyle=g; b.beginPath(); b.arc(l.x,l.y,l.r,0,TAU); b.fill(); });
+  const sh=document.getElementById("schneehinten").getContext("2d"); sh.clearRect(0,0,${BREITE},${HOEHE}); sh.fillStyle="rgba(255,255,255,.7)";
+  flockenHinten.forEach(f=>{ const y=(f.y+(t/D)*${HOEHE})%${HOEHE}, x=f.x+Math.sin(u+f.ph)*f.amp; sh.beginPath(); sh.arc(x,y,f.r,0,TAU); sh.fill(); });
   // Cracked Ice: jede Scherbe schimmert in Eis-, Grün- und Goldtönen, der Schimmer wandert mit der Drehung
   const e=document.getElementById("eis").getContext("2d"); e.clearRect(0,0,920,1288);
-  const bg=e.createLinearGradient(0,0,920,1288); bg.addColorStop(0,"#0d4a2c"); bg.addColorStop(.5,"#126b3e"); bg.addColorStop(1,"#0a3a22"); e.fillStyle=bg; e.fillRect(0,0,920,1288);
+  const bg=e.createLinearGradient(0,0,920,1288); bg.addColorStop(0,"rgba(13,74,44,.45)"); bg.addColorStop(.5,"rgba(18,107,62,.35)"); bg.addColorStop(1,"rgba(10,58,34,.45)"); e.fillStyle=bg; e.fillRect(0,0,920,1288);
   const lx=460+Math.sin(u)*520, ly=640+Math.cos(u)*260;
   scherben.forEach(p=>{
     const d=Math.hypot(p.cx-lx,p.cy-ly), nah=Math.max(0,1-d/700);
     const welle=.5+.5*Math.sin(u*2+p.ph+(p.cx+p.cy)/240);
     const h=p.ton<.6?135+welle*35:(p.ton<.88?175+welle*25:44+welle*8);   // Tannengrün → Eisblau, wenige goldene Scherben
-    const l=30+welle*22+nah*40, a=.75+nah*.25;
+    const l=30+welle*22+nah*40, a=.42+nah*.33;   // leicht transparent (Charles 06.12.)
     e.beginPath(); p.forEach(([x,y],i)=>i?e.lineTo(x,y):e.moveTo(x,y)); e.closePath();
     const g=e.createLinearGradient(p[0][0],p[0][1],p.cx,p.cy);
     g.addColorStop(0,"hsla("+h+",70%,"+Math.min(92,l+18)+"%,"+a+")"); g.addColorStop(1,"hsla("+Math.min(205,h+18)+",65%,"+l+"%,"+a+")");
