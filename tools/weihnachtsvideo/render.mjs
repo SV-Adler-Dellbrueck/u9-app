@@ -58,7 +58,7 @@ const WOERTER = [85, 105], KARTE_SEK = [25, 50];
 const M = p => pathToFileURL(path.join(WURZEL, "Maskottchen", "varianten", `adler_${p}_weihnachtsmuetze`, `adler_${p}_weihnachtsmuetze_gross.png`)).href;
 const RAHMEN = {
   intro:    { art: "intro", adler: M("fliegt"), ueber: "Rückblick", titel: "Unsere Hinrunde", unter: "Euer Adler fliegt einmal über den Platz" },
-  ausblick: { art: "ausblick", adler: M("staunt"), ueber: "Ausblick", titel: "Auf in die Rückrunde", unter: "Halle Wesseling · Hallenturnier Bachem" },
+  ausblick: { art: "ausblick", adler: M("staunt"), ueber: "Ausblick", titel: "Auf in die Rückrunde", unter: "" },   // ohne Turniernamen (Charles 06.12.2026)
   /* 06.12.2026: Schluss – der Adler fragt nach seinem Namen; danach übernimmt das Portal am Beamer. Kein QR-Code, kein Kinderbild. */
   namen:    { art: "namen", adler: M("praesentiert"), ueber: "Zum Schluss", titel: "Wie soll der Adler heißen?", unter: "" },
   /* Elternteil: Dank, Zahlen, Wünsche, Übergang zu den Kinderkarten */
@@ -133,7 +133,13 @@ const KARTENORDNER = PROBE ? path.join(TMP, "probe-karten") : path.join(ORDNER, 
 const sonderkarte = k => { const f = path.join(KARTENORDNER, `karte-${k.kuerzel.toLowerCase()}.png`); return fs.existsSync(f) ? f : null; };
 /* Bewegte Karte (Charles 06.12.2026: „sich etwas bewegen und funkeln, man soll das Cracked Ice erkennen“): karte-<kürzel>.mov mit
    durchsichtigem Hintergrund (tools/weihnachtskarten.mjs --alpha), 6-s-Schleife; ffmpeg legt sie über die Szene. */
-const kartenClip = k => { const f = path.join(KARTENORDNER, `karte-${k.kuerzel.toLowerCase()}.mov`); return fs.existsSync(f) ? f : null; };
+/* Eine abgebrochene Ausgabe ergibt eine zu kurze Schleife – die Karte springt dann ständig zurück. Unter 5,9 s: Standbild und Warnung. */
+const clipGeprueft = new Map();
+const kartenClip = k => { const f = path.join(KARTENORDNER, `karte-${k.kuerzel.toLowerCase()}.mov`); if (!fs.existsSync(f)) return null;
+  if (!clipGeprueft.has(f)) { const d = dauer(f); clipGeprueft.set(f, d >= 5.9); if (d < 5.9) warn(`Kind ${k.kuerzel}: Kartenschleife nur ${d.toFixed(1)} s (unvollständig) – Standbild statt Bewegung, Karte neu erzeugen`); }
+  return clipGeprueft.get(f) ? f : null; };
+/* HeyGen-Clips des sprechenden Adlers: adler/<szenen-id>.mp4 im Videoordner (nicht im Repo) */
+const adlerClip = id => { const f = path.join(PROBE ? TMP : ORDNER, "adler", id + ".mp4"); return fs.existsSync(f) ? f : null; };
 const kindFoto = (k, fotos) => fotos.profil.has("Kind-" + k.kuerzel) ? path.join(FOTOORDNER, "profil", `Kind-${k.kuerzel}.jpg`) : null;
 
 /* ── Zahlen: aus zahlen.json (tools/weihnachtsvideo/zahlen.mjs), nie hartkodiert ────────────────────────────── */
@@ -190,6 +196,7 @@ function szeneDaten(sz, ton, ctx) {
       : ctx.modus === "mit" && kindFoto(kk, ctx.fotos) ? { foto: url(kindFoto(kk, ctx.fotos)) } : { pose: M(posenFuer(kk, i)), buchstabe: buchstabe(kk) });
   }
   szene.amp = ton.amp; szene.fps = FPS; szene.sek = ton.sek;
+  if (adlerClip(sz.id)) szene.adlervideo = true;
   return szene;
 }
 
@@ -205,8 +212,27 @@ async function szeneRendern(browser, sz, ton, ctx) {
   /* Die Karte liegt im Bild bei left 240/top 120 (571 × 800); der Clip (1080 × 1512, Karte 920 × 1288 mittig) wird auf 671 × 939
      verkleinert und bei 190/50 aufgelegt – dieselbe Lage wie das Standbild. Einblenden wie die Karte in den ersten 0,6 s. */
   const clip = szene.sonderclip && kartenClip(k);
-  const mitClip = clip ? ["-stream_loop", "-1", "-i", clip, "-filter_complex",
-    "[2:v]scale=671:939,format=rgba,fade=t=in:st=0:d=0.6:alpha=1[k];[0:v][k]overlay=190:50:shortest=1[v]", "-map", "[v]", "-map", "1:a"] : [];
+  /* Sprechender Adler (Charles 06.12.2026: „Schnabel über HeyGen/ElevenLabs, der Adler darf sich auch mehr bewegen“): liegt
+     adler/<szene>.mp4 (HeyGen, Adler vor reinem Grün, Bild um 16 % breiter und 8 % höher gepolstert) vor, bleibt der Adler der
+     Vorlage unsichtbar, und ffmpeg stanzt das Video per Chromakey aus und legt es genau auf seinen Platz. Vor und nach der Stimme
+     (VOR/NACH) steht das erste bzw. letzte Bild. */
+  const adlerVideo = szene.adlervideo ? adlerClip(sz.id) : null;
+  const eingaenge = [], filter = [];
+  let basis = "[0:v]", nr = 2;
+  if (clip) {
+    eingaenge.push("-stream_loop", "-1", "-i", clip);
+    filter.push(`[${nr}:v]scale=671:939,format=rgba,fade=t=in:st=0:d=0.6:alpha=1[k];${basis}[k]overlay=190:50:shortest=1[b${nr}]`);
+    basis = `[b${nr}]`; nr++;
+  }
+  if (adlerVideo) {
+    const r = await page.evaluate(() => { const q = document.getElementById("adler-in").getBoundingClientRect(); return { x: q.x, y: q.y, w: q.width, h: q.height }; });
+    const W = Math.round(r.w * 1.16 / 2) * 2, H = Math.round(r.h * 1.08 / 2) * 2, X = Math.round(r.x - r.w * 0.08), Y = Math.round(r.y - r.h * 0.04);
+    eingaenge.push("-i", adlerVideo);
+    filter.push(`[${nr}:v]fps=${FPS},scale=${W}:${H},chromakey=0x00FF00:0.22:0.06,despill=type=green,format=yuva420p,` +
+      `tpad=start_duration=${VOR}:start_mode=clone:stop_duration=${NACH + 2}:stop_mode=clone[a];${basis}[a]overlay=${X}:${Y}:eof_action=repeat[b${nr}]`);
+    basis = `[b${nr}]`; nr++;
+  }
+  const mitClip = filter.length ? [...eingaenge, "-filter_complex", filter.join(";"), "-map", basis, "-map", "1:a"] : [];
   const enc = spawn("ffmpeg", ["-hide_banner", "-loglevel", "error", "-y", "-f", "image2pipe", "-framerate", String(FPS), "-i", "-", "-i", ton.wav, ...mitClip,
     "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p", "-r", String(FPS), "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2",
     "-t", ton.sek.toFixed(3), "-movflags", "+faststart", ziel], { stdio: ["pipe", "inherit", "inherit"] });
