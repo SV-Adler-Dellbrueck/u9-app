@@ -19,13 +19,13 @@ module.exports = async function (h) {
   const seite = async s => { const p = await browser.newPage({ viewport: { width: 1920, height: 1080 } }); await p.addInitScript(x => { window.SZENE = x; }, s);
     await p.goto("file://" + path.join(dir, "vorlage.html")); await p.evaluate(() => einrichten()); return p; };
   const z = await seite({ art: "zahlen", adler: M("staunt"), ueber: "Unsere Hinrunde", titel: "In Zahlen", stand: "", amp: [], fps: 30, sek: 12,
-    zahlen: [{ wert: 25, vor: "über", label: "Trainings" }, { wert: 9, label: "Turniere und Festivals" }] });
-  const zahlen = await z.evaluate(() => { zeigeZeit(11); return [...document.querySelectorAll("#zahlen .zahl b")].map(b => b.textContent); });
+    zahlen: [{ wert: 25, vor: "über", label: "Trainings" }, { wert: 9, label: "Turniere und Festivals" }, { wert: 72, label: "Trainingsformen" }, { wert: 41, label: "Trainingsvorlagen" }] });
+  const zahlen = await z.evaluate(() => { zeigeZeit(11); const b = [...document.querySelectorAll("#zahlen .zahl b")]; const ein = b.every(x => x.getBoundingClientRect().height < parseFloat(getComputedStyle(x).fontSize) * 1.5); return b.map(x => x.textContent).concat(ein ? [] : ["umgebrochen"]); });
   await z.close();
   const v = await seite({ art: "intro", ueber: "x", titel: "y", unter: "", adler: M("fliegt"), adlervideo: true, amp: [0, 1], fps: 1, sek: 2 });
   const vid = await v.evaluate(() => { zeigeZeit(0.5); return { sicht: document.getElementById("adler").style.visibility, tr: document.getElementById("adler").style.transform }; });
   await v.close(); await browser.close();
-  if (zahlen.join("|") !== "über 25|9") probleme.push("a) " + zahlen.join("|")); else zeilen.push("a) Zahlenkacheln: „über 25“ · „9“");
+  if (zahlen.join("|") !== "über 25|9|72|41") probleme.push("a) " + zahlen.join("|")); else zeilen.push("a) vier Zahlenkacheln, „über 25“ klein vorangestellt und einzeilig");
   if (!/ausblick: \{[^}]*unter: ""/.test(render) || /Wesseling|Bachem/.test(render)) probleme.push("b) Ausblick trägt noch Turniere");
   else zeilen.push("b) Ausblick ohne Turniernamen");
   if (!/d >= 5\.9/.test(render) || !/Kartenschleife nur/.test(render)) probleme.push("c) keine Prüfung der Schleifenlänge"); else zeilen.push("c) zu kurze Kartenschleife → Standbild mit Warnung");
