@@ -42,7 +42,7 @@ async function sql(query) {
 }
 
 const ROLLE = { aufpasser: "🛡️ Aufpasser", jaeger: "🎯 Jäger", flitzer_links: "⚡ Flitzer links", flitzer_rechts: "⚡ Flitzer rechts",
-  flitzer: "⚡ Flitzer", torwart: "🧤 Torwart", alle: "🦅 Überall dabei", alle_ausser_tw: "🦅 Überall im Feld" };
+  flitzer: "⚡ Flitzer", torwart: "🧤 Torwart", alle: "🦅 Überall dabei", alle_ausser_tw: "🦅 Überall dabei" };
 function rolle(k) {
   const fp = String(k.fp || "").trim().toLowerCase();
   if (ROLLE[fp]) return ROLLE[fp];
