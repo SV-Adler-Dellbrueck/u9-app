@@ -60,3 +60,14 @@ mit `--karten sonderkarte` bekommt jedes eine Platzhalter-Weihnachtskarte.
 - **Technik:** Jedes Bild wird mit Playwright aufgenommen (30 Bilder je Sekunde, alles zeitgesteuert, also bei jedem Lauf
   gleich). Ffmpeg kodiert H.264 (`veryfast`) und gleicht die Lautheit an (−16 LUFS).
 - **Nicht automatisch geprüft:** ob Text und Aufnahme Wort für Wort übereinstimmen. Das gehört zum Probelauf am Beamer.
+
+## Sprechender Adler (HeyGen, seit 06.12.2026)
+
+Statt des ausgeschnittenen Schnabels kann jede Szene einen sprechenden Adler bekommen: `weihnachtsvideo/adler/<szenen-id>.mp4`
+(z. B. `intro.mp4`, `kind_A.mp4`). Erzeugt in ElevenLabs mit HeyGen Avatar 6 Turbo aus der Aufnahme der Szene und ihrer Pose auf
+reinem Grün (`#00FF00`; Bild 16 % breiter und 8 % höher gepolstert, Adler mittig). Posen: intro und uebergang „fliegt“, eltern_dank
+„winkt“, eltern_zahlen und ausblick „staunt“, sonst „praesentiert“. `render.mjs` stanzt das Grün aus (Chromakey), legt den Adler genau
+auf seinen Platz und hält vor und nach der Stimme das erste bzw. letzte Bild. Ohne Clip bleibt der Schnabel der Vorlage.
+
+Zahlen: Ein Eintrag in `zahlen.json` darf `vor` tragen (`"vor": "über"` → „über 25“). Kartenschleifen unter 5,9 s gelten als
+abgebrochen – die Karte steht dann still, und der Lauf warnt.

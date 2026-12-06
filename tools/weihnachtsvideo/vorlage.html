@@ -188,6 +188,7 @@ function kieferEinrichten(){
   const pose=Object.keys(KIEFER).find(k=>String(window.SZENE.adler||"").includes("adler_"+k+"_"));
   const m=document.getElementById("adler-mund"), k=document.getElementById("adler-kiefer");
   if(!pose){ m.style.display=k.style.display="none"; return; }
+  if(window.SZENE.adlervideo){ document.getElementById("adler").style.visibility="hidden"; return; }   // render.mjs legt den HeyGen-Adler auf
   kiefer=KIEFER[pose];
   m.style.clipPath=k.style.clipPath=`polygon(${kiefer.p})`;
   k.style.transformOrigin=`${kiefer.g[0]}% ${kiefer.g[1]}%`;
@@ -200,7 +201,7 @@ function zeigeZeit(t){
   const a=(s.amp||[])[Math.min((s.amp||[]).length-1,Math.max(0,Math.round(t*fps)))]||0;
   const adler=document.getElementById("adler");
   let dx=0, dy=0;
-  if(s.art==="intro"||s.art==="uebergang"){ const k=Math.min(1,t/2.2), e=1-Math.pow(1-k,3); dx=(1-e)*-1500; dy=(1-e)*-260; }   // nur der Anflug bewegt ihn
+  if(!s.adlervideo&&(s.art==="intro"||s.art==="uebergang")){ const k=Math.min(1,t/2.2), e=1-Math.pow(1-k,3); dx=(1-e)*-1500; dy=(1-e)*-260; }   // nur der Anflug bewegt ihn; ein Video-Adler steht
   adler.style.transform=`translate(${dx.toFixed(1)}px,${dy.toFixed(1)}px)`;
   if(kiefer){ const w=Math.min(1,a*1.15)*13*kiefer.r; document.getElementById("adler-kiefer").style.transform=`rotate(${w.toFixed(2)}deg)`;
     document.getElementById("adler-mund").style.opacity=a>0.04?"1":"0"; }
@@ -218,7 +219,8 @@ function zeigeZeit(t){
   const zl=[...document.querySelectorAll("#zahlen .zahl")];
   zl.forEach((d,i)=>{ const st=0.8+i*Math.min(2.2,(dauer-3)/Math.max(1,zl.length)), k=Math.min(1,Math.max(0,(t-st)/1.4)), e=1-Math.pow(1-k,3);
     d.style.opacity=Math.min(1,Math.max(0,(t-st+0.3)/0.4)).toFixed(2); d.style.transform=`translateY(${((1-Math.min(1,Math.max(0,(t-st+0.3)/0.4)))*30).toFixed(1)}px)`;
-    d.querySelector("b").textContent=String(Math.round(e*(s.zahlen[i].wert||0))); });
+    /* „vor“ (Charles 06.12.2026: „über 25“ statt 24): Wort vor der Zahl, z. B. „über“ – steht von Anfang an da */
+    d.querySelector("b").textContent=(s.zahlen[i].vor?s.zahlen[i].vor+" ":"")+String(Math.round(e*(s.zahlen[i].wert||0))); });
   /* Übergang: Kacheln erscheinen nacheinander; in den letzten 1,5 s Zoom auf die erste Kachel, dann harter Schnitt */
   const ka=[...document.querySelectorAll("#collage .kachel")];
   if(ka.length){
