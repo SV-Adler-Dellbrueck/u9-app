@@ -9,7 +9,8 @@
  *   weihnachtsvideo/fotos/<foto>       ältere Fotos, wenn kinder.json „foto“ nennt (sonst profil/Kind-<kuerzel>.jpg)
  *   weihnachtsvideo/zahlen.json        aus tools/weihnachtsvideo/zahlen.mjs (App-Datenbank, mit Abrufdatum und Abgleich)
  *   weihnachtsvideo/audio/             audio_intro.mp3, eltern-dank.mp3, eltern-zahlen.mp3, eltern-wuensche.mp3, uebergang.mp3,
- *                                      audio_<kuerzel>.mp3, audio_ausblick.mp3, audio_dank.mp3 (Schlussdank, entfällt ohne Datei)
+ *                                      audio_<kuerzel>.mp3, audio_ausblick.mp3, namen.mp3 (Schluss „Wie soll der Adler heißen?“)
+ *   weihnachtsvideo/karten/            karte-a.png … karte-o.png aus tools/weihnachtskarten.mjs (Modus „sonderkarte“)
  * Ausgabe:
  *   weihnachtsvideo/ausgabe/szenen/*.mp4   eine Datei je Szene (Neurendern einer Szene lässt die anderen unberührt)
  *   weihnachtsvideo/ausgabe/teil1.mp4, teil2.mp4, gesamt.mp4, elternteil.mp4
@@ -20,7 +21,8 @@
  *   node tools/weihnachtsvideo/render.mjs --nur A      nur die Karte von Kind A neu (danach Teile und Gesamtvideo neu zusammengesetzt)
  *   node tools/weihnachtsvideo/render.mjs --teil 2     nur die Szenen von Teil 2 neu
  *   node tools/weihnachtsvideo/render.mjs --nur eltern  nur den Elternteil (Dank, Zahlen, Wünsche, Übergang) neu
- *   node tools/weihnachtsvideo/render.mjs --karten mit|ohne|auto   Kinderkarten mit Foto oder alle ohne (Standard auto:
+ *   node tools/weihnachtsvideo/render.mjs --karten sonderkarte|ohne|mit|auto   Weihnachtskarte, Adler-Pose oder Profilfoto (Standard auto:
+ *                                      Weihnachtskarten, wenn für jedes Kind eine vorliegt, sonst ohne; früher:
  *                                                      „mit“ nur, wenn jedes Kind ein freigegebenes Foto hat)
  *   node tools/weihnachtsvideo/render.mjs --probe      Probelauf mit Platzhaltern (Kind A–C, Testton statt Stimme)
  *   node tools/weihnachtsvideo/render.mjs --probe --alle-fotos   Probelauf, in dem jedes Platzhalterkind ein Foto hat
@@ -42,7 +44,7 @@ const args = process.argv.slice(2);
 const wert = n => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : null; };
 const PROBE = args.includes("--probe"), NUR_PRUEFEN = args.includes("--pruefen"), ALLE_FOTOS = args.includes("--alle-fotos");
 const KARTEN = wert("--karten") || "auto";
-if (!["mit", "ohne", "auto"].includes(KARTEN)) { console.error("--karten mit|ohne|auto"); process.exit(2); }
+if (!["mit", "ohne", "sonderkarte", "auto"].includes(KARTEN)) { console.error("--karten mit|ohne|sonderkarte|auto"); process.exit(2); }
 const NUR = wert("--nur"), TEIL = wert("--teil");
 const ORDNER = path.resolve(wert("--ordner") || path.join(WURZEL, "weihnachtsvideo"));
 const AUSGABE = path.join(ORDNER, PROBE ? "probe-ausgabe" : "ausgabe"), SZENEN = path.join(AUSGABE, "szenen"), TMP = path.join(AUSGABE, ".arbeit");
@@ -50,13 +52,16 @@ const FOTOORDNER = PROBE ? path.join(TMP, "probe-fotos") : path.join(ORDNER, "el
 const FPS = 30, VOR = 1.5, NACH = 1.5, PAUSE_DAUER = 10;
 const ELTERN_SEK = [150, 180], ELTERN_FOTOS = [6, 8];
 const POSEN = ["praesentiert", "winkt", "jubelt-ball", "staunt", "fliegt"];
-const WOERTER = [60, 75], KARTE_SEK = [25, 30];
+/* 06.12.2026 (Charles): Die Kindertexte haben 85–102 Wörter – so entschieden, nicht kürzen. Warnschwellen deshalb 85–105 Wörter
+   und Karten bis 50 Sekunden (vorher 60–75 Wörter, 25–30 s). */
+const WOERTER = [85, 105], KARTE_SEK = [25, 50];
 const M = p => pathToFileURL(path.join(WURZEL, "Maskottchen", "varianten", `adler_${p}_weihnachtsmuetze`, `adler_${p}_weihnachtsmuetze_gross.png`)).href;
 const RAHMEN = {
   intro:    { art: "intro", adler: M("fliegt"), ueber: "Rückblick", titel: "Unsere Hinrunde", unter: "Euer Adler fliegt einmal über den Platz" },
   pause:    { art: "pause", adler: M("winkt"), ueber: "Kurze Pause", titel: "Gleich geht’s weiter", unter: "" },
   ausblick: { art: "ausblick", adler: M("staunt"), ueber: "Ausblick", titel: "Auf in die Rückrunde", unter: "Halle Wesseling · Hallenturnier Bachem" },
-  dank:     { art: "dank", adler: M("jubelt-ball"), ueber: "Zum Schluss", titel: "Danke, liebe Eltern!", unter: "Frohe Weihnachten wünscht euer Adler" },
+  /* 06.12.2026: Schluss – der Adler fragt nach seinem Namen; danach übernimmt das Portal am Beamer. Kein QR-Code, kein Kinderbild. */
+  namen:    { art: "namen", adler: M("praesentiert"), ueber: "Zum Schluss", titel: "Wie soll der Adler heißen?", unter: "" },
   /* Elternteil: Dank, Zahlen, Wünsche, Übergang zu den Kinderkarten */
   eltern_dank:     { art: "eltern", adler: M("winkt"), ueber: "Liebe Eltern", titel: "Danke!", unter: "Fürs Fahren, Anfeuern, Trösten und Dasein" },
   eltern_zahlen:   { art: "zahlen", adler: M("staunt"), ueber: "Unsere Hinrunde", titel: "In Zahlen", unter: "" },
@@ -95,9 +100,9 @@ function probeTon(ziel, sek) {
 }
 
 /* Reihenfolge: Anflug, Elternteil (Dank, Zahlen, Wünsche), Übergang mit Collage – harter Schnitt auf die erste Kinderkarte –,
-   Kinderkarten Teil 1, Pause, Teil 2, Ausblick, Schlussdank (nur wenn audio_dank.mp3 da ist; der Dank an die Eltern steht
-   jetzt vorn). */
-function szenenListe(kinder, mitSchlussdank) {
+   Kinderkarten Teil 1, Pause, Teil 2, Ausblick, Schluss „Wie soll der Adler heißen?“ (namen.mp3). Das Video endet dort;
+   der frühere Schlussdank entfällt (06.12.2026). */
+function szenenListe(kinder) {
   const haelfte = Math.ceil(kinder.length / 2);
   const kSzene = (k, i) => ({ id: "kind_" + k.kuerzel, teil: i < haelfte ? 1 : 2, kind: k, audio: `audio_${k.kuerzel}.mp3` });
   const E = (id, audio) => ({ id, teil: 1, eltern: true, rahmen: RAHMEN[id], audio });
@@ -107,7 +112,7 @@ function szenenListe(kinder, mitSchlussdank) {
     ...kinder.map(kSzene),
     { id: "pause", teil: 1, rahmen: RAHMEN.pause, audio: null },
     { id: "ausblick", teil: 2, rahmen: RAHMEN.ausblick, audio: "audio_ausblick.mp3" },
-    ...(mitSchlussdank ? [{ id: "dank", teil: 2, rahmen: RAHMEN.dank, audio: "audio_dank.mp3" }] : [])
+    { id: "namen", teil: 2, rahmen: RAHMEN.namen, audio: "namen.mp3" }
   ];
 }
 
@@ -125,6 +130,9 @@ function fotosLesen(ordner) {
   if (l.mannschaftsfotos && l.mannschaftsfotos !== "dabei") sag(`Mannschaftsfotos: ${l.mannschaftsfotos}`);
   return { eltern, profil, ohneFreigabe: l.ohne_video_freigabe || [] };
 }
+/* Modus „sonderkarte“ (06.12.2026): die Weihnachtskarte (tools/weihnachtskarten.mjs) bildet die Kinderkarte – karten/karte-<kürzel>.png */
+const KARTENORDNER = PROBE ? path.join(TMP, "probe-karten") : path.join(ORDNER, "karten");
+const sonderkarte = k => { const f = path.join(KARTENORDNER, `karte-${k.kuerzel.toLowerCase()}.png`); return fs.existsSync(f) ? f : null; };
 const kindFoto = (k, fotos) => fotos.profil.has("Kind-" + k.kuerzel) ? path.join(FOTOORDNER, "profil", `Kind-${k.kuerzel}.jpg`) : null;
 
 /* ── Zahlen: aus zahlen.json (tools/weihnachtsvideo/zahlen.mjs), nie hartkodiert ────────────────────────────── */
@@ -164,7 +172,9 @@ function szeneDaten(sz, ton, ctx) {
   if (k) {
     const i = ctx.kinder.indexOf(k), f = kindFoto(k, ctx.fotos);
     szene = { art: "kind", name: k.anzeige_name, rolle: k.rolle || "", formation: k.formation || "", ersatz: M("winkt"), adler: M("praesentiert") };
-    if (ctx.modus === "mit" && f) szene.foto = url(f);
+    if (ctx.modus === "sonderkarte" && sonderkarte(k)) szene.sonderkarte = url(sonderkarte(k));
+    else if (ctx.modus === "sonderkarte") warn(`Kind ${k.kuerzel}: keine Weihnachtskarte – die Karte zeigt den winkenden Adler`);
+    else if (ctx.modus === "mit" && f) szene.foto = url(f);
     else if (ctx.modus === "mit") warn(`Kind ${k.kuerzel}: kein freigegebenes Foto – die Karte zeigt den winkenden Adler`);
     else { szene.pose = M(posenFuer(k, i)); szene.buchstabe = buchstabe(k); }
   } else {
@@ -174,7 +184,8 @@ function szeneDaten(sz, ton, ctx) {
       szene.fotos = (sz.id === "eltern_dank" ? ctx.fotos.eltern.slice(0, h) : ctx.fotos.eltern.slice(h)).map(url);
     }
     if (sz.id === "eltern_zahlen") { szene.zahlen = ctx.zahlen.zahlen; szene.stand = PROBE ? "Probelauf – Platzhalterzahlen" : `Aus der App · ${datumDe(ctx.zahlen.zeitraum.von)} bis ${datumDe(ctx.zahlen.zeitraum.bis)}`; }
-    if (sz.id === "uebergang") szene.kacheln = ctx.kinder.map((kk, i) => ctx.modus === "mit" && kindFoto(kk, ctx.fotos) ? { foto: url(kindFoto(kk, ctx.fotos)) } : { pose: M(posenFuer(kk, i)), buchstabe: buchstabe(kk) });
+    if (sz.id === "uebergang") szene.kacheln = ctx.kinder.map((kk, i) => ctx.modus === "sonderkarte" && sonderkarte(kk) ? { karte: url(sonderkarte(kk)) }
+      : ctx.modus === "mit" && kindFoto(kk, ctx.fotos) ? { foto: url(kindFoto(kk, ctx.fotos)) } : { pose: M(posenFuer(kk, i)), buchstabe: buchstabe(kk) });
   }
   szene.amp = ton.amp; szene.fps = FPS; szene.sek = ton.sek;
   return szene;
@@ -246,15 +257,23 @@ if (PROBE) {
     zahlen: [{ wert: 12, label: "Trainings" }, { wert: 3, label: "Turniere und Festivals" }, { wert: 34, label: "Trainingsformen" }, { wert: 20, label: "Trainingsvorlagen" }] }));
   audioOrdner = path.join(TMP, "probe-ton"); fs.mkdirSync(audioOrdner, { recursive: true });
 }
-const mitSchlussdank = PROBE || fs.existsSync(path.join(audioOrdner, "audio_dank.mp3"));
-const szenen = szenenListe(kinder, mitSchlussdank);
-if (!mitSchlussdank) sag("Schlussdank entfällt (keine audio_dank.mp3) – der Dank an die Eltern steht im Elternteil");
-if (PROBE) for (const s of szenen) if (s.audio) probeTon(path.join(audioOrdner, s.audio), s.kind ? 25 : s.eltern ? (s.id === "uebergang" ? 30 : 40) : 8);
+const szenen = szenenListe(kinder);
+if (PROBE && KARTEN === "sonderkarte") {   // Probe: Platzhalter-Weihnachtskarten (Farbfläche 1080 × 1512)
+  fs.mkdirSync(KARTENORDNER, { recursive: true });
+  kinder.forEach(k => ff(["-f", "lavfi", "-i", "color=c=0x14532d:s=1080x1512:d=1", "-frames:v", "1", path.join(KARTENORDNER, `karte-${k.kuerzel.toLowerCase()}.png`)]));
+}
+if (PROBE) for (const s of szenen) if (s.audio) probeTon(path.join(audioOrdner, s.audio), s.kind ? 38 : s.eltern ? (s.id === "uebergang" ? 30 : 40) : 8);
 
 const fotos = fotosLesen(FOTOORDNER);
 const mitFoto = kinder.filter(k => kindFoto(k, fotos)).length;
-const modus = KARTEN === "auto" ? (kinder.length && mitFoto === kinder.length ? "mit" : "ohne") : KARTEN;
-sag(`Kinderkarten: ${modus === "mit" ? "alle mit Foto" : "alle ohne Foto (Adler-Pose, Rolle, Buchstabe)"} – ${mitFoto} von ${kinder.length} Kindern haben ein freigegebenes Foto`);
+/* auto (06.12.2026): liegen für alle Kinder Weihnachtskarten vor → „sonderkarte“, sonst „ohne“ (Adler-Pose). Nie gemischt.
+   „mit“ (Profilfotos aus dem ZIP) nur noch ausdrücklich mit --karten mit. */
+const mitKarte = kinder.filter(k => sonderkarte(k)).length;
+const modus = KARTEN === "auto" ? (kinder.length && mitKarte === kinder.length ? "sonderkarte" : "ohne") : KARTEN;
+if (modus === "sonderkarte") {
+  sag(`Kinderkarten: alle als Weihnachtskarte – ${mitKarte} von ${kinder.length} Karten liegen vor`);
+  if (mitKarte < kinder.length) warn(`--karten sonderkarte, aber ${kinder.length - mitKarte} Karte(n) fehlen: ${kinder.filter(k => !sonderkarte(k)).map(k => k.kuerzel).join(", ")}`);
+} else sag(`Kinderkarten: ${modus === "mit" ? "alle mit Foto" : "alle ohne Foto (Adler-Pose, Rolle, Buchstabe)"} – ${mitFoto} von ${kinder.length} Kindern haben ein freigegebenes Foto`);
 if (modus === "mit" && mitFoto < kinder.length) warn(`--karten mit, aber ${kinder.length - mitFoto} Kind(er) ohne Foto – deren Karte zeigt den Adler`);
 const nE = fotos.eltern.length;
 sag(`Elternszenen: ${nE} freigegebene(s) Foto(s)`);
