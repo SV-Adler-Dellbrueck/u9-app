@@ -144,6 +144,14 @@ function isoLokal(d){
    mehrere Formen stehen kommagetrennt darin („funino,3+1“). Alle Leser gehen über diese zwei. */
 const SF_FORMEN=["funino","3+1","4+1","5+1"];
 function sfListe(s){ return String(s||"").split(/\s*[,·]\s*/).map(x=>x.trim()).filter(Boolean); }
+/* v1004 · Charles 06.12.: Kadergröße eines Turniers = größte Spielform (Feldspieler + Torwart) + Wechsler. Ohne Wechsler-Zahl
+   (leer = „Alle“) fahren alle Zugesagten mit – dann gibt es keine Kadergröße (null). FUNiño: drei Feldspieler, kein Torwart. */
+const SF_KOEPFE={funino:3,"3+1":4,"4+1":5,"5+1":6};
+function kaderGroesse(spielform,wechsler){
+  if(wechsler==null||wechsler==="")return null;
+  const max=sfListe(spielform).reduce((a,x)=>Math.max(a,SF_KOEPFE[String(x).toLowerCase()]||0),0);
+  return max?max+Number(wechsler):null;
+}
 function sfText(s){ return sfListe(s).map(x=>x.toLowerCase()==="funino"?"FUNiño":x).join(" · "); }
 function nomZeilenPfad(ab){
   const morgen=new Date(); morgen.setDate(morgen.getDate()+1);

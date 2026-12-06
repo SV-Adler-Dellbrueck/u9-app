@@ -1065,6 +1065,10 @@ function tmEdit(id){
     ${isSpiel?`<label id="te-kabine-row" style="font-size:var(--s-klein);color:var(--text2);display:${ausw?"none":"block"};margin-top:8px">Kabine (nur für Trainer)<select id="te-kabine" style="${fld}"><option value="">noch offen</option>${Object.entries(TM_KABINEN).map(([k,l])=>`<option value="${k}"${t.kabine===k?" selected":""}>${l}</option>`).join("")}</select></label>`:''}
     ${isSpiel?`<div style="margin-top:8px"><div id="te-sf-lbl" style="font-size:var(--s-klein);color:var(--text2);margin-bottom:3px">${ausw?"Spielform – was der Gastgeber anbietet, mehrere möglich":"Spielform – mehrere möglich"}</div>
       <div class="seg-ctrl" id="te-sf" role="group" aria-labelledby="te-sf-lbl" style="flex-wrap:wrap">${sfKnoepfe}</div></div>`:''}
+    ${isSpiel?`<div style="margin-top:8px"><div id="te-we-lbl" style="font-size:var(--s-klein);color:var(--text2);margin-bottom:3px">Wechsler – wie viele fahren zusätzlich mit?</div>
+      <div class="seg-ctrl" id="te-wechsler" role="group" aria-labelledby="te-we-lbl" style="flex-wrap:wrap">${[2,3,4,5,null].map(w=>`<button type="button" class="seg-btn te-we-k${(t.wechsler==null?null:Number(t.wechsler))===w?" active":""}" data-val="${w==null?"":w}" aria-pressed="${(t.wechsler==null?null:Number(t.wechsler))===w}" onclick="tmEditWechsler(this)">${w==null?"Alle":w}</button>`).join("")}</div>
+      <div id="te-kader-hinweis" style="font-size:var(--s-klein);color:var(--text2);margin-top:4px">${tmKaderHinweis(t.spielform,t.wechsler)}</div></div>`:''}
+    ${isSpiel&&t.platz_status==="abgesagt"?`<label style="font-size:var(--s-klein);color:var(--text2);display:block;margin-top:8px">Ersatztermin – Eltern sehen am abgesagten Termin den Weg zur Zusage<select id="te-ersatz" style="${fld}"><option value="">kein Ersatztermin</option>${t.ersatz_termin_id?`<option value="${Number(t.ersatz_termin_id)}" selected>Termin ${Number(t.ersatz_termin_id)}</option>`:""}</select></label>`:''}
     ${isSpiel?`<div style="margin-top:8px"><div style="font-size:var(--s-klein);color:var(--text2);margin-bottom:3px">Spieldauer</div>
       <div style="display:flex;gap:6px">
         <select id="te-hz" style="${fld}">${hzOpts}</select>
@@ -1093,6 +1097,7 @@ function tmEdit(id){
       <button class="btn btn-sm" style="margin-left:auto" onclick="document.getElementById('tm-edit-modal').remove()">Abbrechen</button>
     </div>`;
   modal.appendChild(c);document.body.appendChild(modal);
+  if(document.getElementById("te-ersatz"))tmErsatzOptionen(t);   // v1004
   if(typeof taTrainer==="function")taTrainer(t.id);   // v789: Anhänge am Termin
   // I-B: liegt der Termin schon jetzt in den Ferien? Hinweis direkt beim Öffnen zeigen
   if(typeof ferienDatumHint==="function")ferienDatumHint(document.getElementById("te-datum"),"te-ferien-hint");
@@ -1167,6 +1172,8 @@ async function tmEditSave(id){
   if(g("te-platz"))body.platz=teAusw?null:((g("te-platz").value||"").trim()||null);   // v708: auswärts kein Feld
   if(g("te-kabine"))body.kabine=teAusw?null:(TM_KABINEN[g("te-kabine").value]?g("te-kabine").value:null);   // v970
   if(g("te-sf"))body.spielform=[...document.querySelectorAll("#te-sf .te-sf-k.active")].map(b=>b.dataset.val).join(",")||null;
+  if(g("te-wechsler")){ const w=document.querySelector("#te-wechsler .te-we-k.active"); body.wechsler=w&&w.dataset.val!==""?Number(w.dataset.val):null; }   // v1004: leer = „Alle“
+  if(g("te-ersatz"))body.ersatz_termin_id=Number(g("te-ersatz").value)||null;   // v1004
   if(g("te-dauer"))body.spieldauer_min=parseInt(g("te-dauer").value)||10;
   if(g("te-hz"))body.halbzeiten=parseInt(g("te-hz").value)||2;
   /* Torzahlen: leer bleibt null (Aufgabe ohne Zahl), eine ausdrueckliche 0 bleibt 0
@@ -1195,6 +1202,35 @@ async function tmEditSave(id){
 function tmEditSf(btn){
   const an=!btn.classList.contains("active");
   btn.classList.toggle("active",an); btn.setAttribute("aria-pressed",String(an));
+  tmKaderHinweisNeu();
+}
+/* v1004 · Charles 06.12. (Bild freigegeben): Wechsler 2/3/4/5 oder „Alle“ (alle Zugesagten fahren mit, keine Einteilung). Genau einer
+   ist gewählt; die Zeile darunter rechnet die Kadergröße aus der größten Spielform. */
+function tmEditWechsler(btn){
+  document.querySelectorAll("#te-wechsler .te-we-k").forEach(b=>{ const an=b===btn; b.classList.toggle("active",an); b.setAttribute("aria-pressed",String(an)); });
+  tmKaderHinweisNeu();
+}
+function tmKaderHinweis(spielform,wechsler){
+  if(wechsler==null||wechsler==="")return "Alle Zugesagten fahren mit – keine Einteilung, zählt nicht für die Verteilung.";
+  const n=typeof kaderGroesse==="function"?kaderGroesse(spielform,wechsler):null;
+  return n?`= ${n} Kinder (größte Spielform plus ${Number(wechsler)} Wechsler).`:"Bitte erst die Spielform wählen.";
+}
+function tmKaderHinweisNeu(){
+  const z=document.getElementById("te-kader-hinweis"); if(!z)return;
+  const sf=[...document.querySelectorAll("#te-sf .te-sf-k.active")].map(b=>b.dataset.val).join(",");
+  const w=document.querySelector("#te-wechsler .te-we-k.active");
+  z.textContent=tmKaderHinweis(sf,w?w.dataset.val:"");
+}
+/* v1004: Auswahl für den Ersatztermin – kommende Spiele und Turniere außer dem Termin selbst. */
+async function tmErsatzOptionen(t){
+  const sel=document.getElementById("te-ersatz"); if(!sel||!t)return;
+  try{
+    const r=await fetch(`${SB_URL}/rest/v1/termine?select=id,datum,titel,gegner,typ&typ=in.(spiel,turnier)&datum=gte.${isoLokal()}&id=neq.${Number(t.id)}&order=datum.asc&limit=40`,{headers:sbAuthHeaders()});
+    if(!r.ok)return;
+    const rows=await r.json(), cur=Number(t.ersatz_termin_id)||0;
+    sel.innerHTML=`<option value="">kein Ersatztermin</option>`+rows.map(x=>{ const d=new Date(x.datum+"T00:00:00");
+      return `<option value="${Number(x.id)}"${Number(x.id)===cur?" selected":""}>${esc(d.toLocaleDateString("de-DE",{weekday:"short",day:"2-digit",month:"2-digit"}))} · ${esc(x.titel||x.gegner||"Termin")}</option>`; }).join("");
+  }catch(e){}
 }
 /* v970 · Charles 26.11.: „Wir brauchen noch ein Infofeld für die Trainer, in welcher Kabine wir an Heimspielen sind. Heim 1,
    Heim 2, Gast 1, Gast 2.“ – termine.kabine (Schlüssel, Prüfregel in der Migration v970). Sichtbar nur im Trainerbereich
