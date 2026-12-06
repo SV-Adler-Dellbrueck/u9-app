@@ -525,6 +525,8 @@ function _tmdKarte(t){
       (!istMeeting&&er("Ansage"))?{...er("Ansage"),u:"Nachricht an alle Eltern"}:null,
       (!istMeeting&&er("Erinnerung"))?{...er("Erinnerung"),u:"per WhatsApp teilen"}:null,
       kommt?{i:"ti-user-share",l:"Vertretung",u:"Termin übergeben",c:`handoverOpen(${Number(t.id)})`}:null,
+      /* v1007: Turnier mit festgelegten Wechslern – Einteilung und „📣 Nominierung senden“ */
+      (kommt&&t.typ==="turnier"&&t.wechsler!=null&&!teIstFestival(t))?{i:"ti-trophy",l:"Nominierung",u:t.nominierung_gesendet_at?"gesendet – ansehen":"einteilen und senden",c:`turnierEinteilungOpen(${Number(t.id)})`}:null,
       {i:"ti-calendar-plus",l:"Kalender",u:"in meinen Kalender",c:`tmIcsOne(${Number(t.id)})`},
       {i:"ti-photo",l:"Fotos",u:"Galerie zum Termin",c:`galerieOpen(${Number(t.id)},'${(t.titel||m.label).replace(/'/g,"")}')`},
       (routeAddr&&!sportTyp)?{i:"ti-navigation",l:"Route",u:"in Karten öffnen",href:mapsUrl(routeAddr)}:null
@@ -1411,6 +1413,170 @@ function rmdDauer(std){
 function rmdWann(iso){
   const d=new Date(iso); if(isNaN(d))return "";
   return d.toLocaleDateString("de-DE",{weekday:"short",day:"2-digit",month:"2-digit"})+" "+d.toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"});
+}
+/* ═══ v1007 · Turnier-Einteilung (Charles 06.12.2026, Entwurf freigegeben „Ja, so bauen“) ═══
+   „Kader = Spielform (Feld + TW) + Wechsler. Gleichmäßig über die Turniere verteilen, Kinderfestivals zählen nicht.
+   Eltern erfahren es erst, wenn wir die Nominierung aus dem Termin aktiv rausschicken.“
+   - Spalten: kommende Turniere mit festgelegten Wechslern (2–5); „Alle“ (wechsler null) wird nicht eingeteilt, Festivals fehlen.
+   - Zeilen: aktive Kinder. Wählbar ist nur, wer zugesagt hat.
+   - Vorschlag: je Turnier (der Reihe nach) die Kinder mit den wenigsten Turnier-Einsätzen der Saison – bisherige plus die
+     in diesem Vorschlag schon verplanten; ein Torwart (tw) mit den wenigsten Einsätzen bekommt seinen Platz, weitere Torhüter stehen
+     bei Gleichstand hinter den Feldspielern. Gleichstand sonst: feste
+     Reihenfolge je Turnier, damit nicht immer dieselben vorne stehen.
+   - Speichern schreibt die Nominierung „<datum>__nom“ (dabei/nicht für alle aktiven Kinder, alle in _ovr – der automatische Abgleich
+     lässt das Turnier dann in Ruhe; eine spätere Zusage führt nicht von selbst in den Kader).
+   - „📣 Senden“ setzt termine.nominierung_gesendet_at und schickt den Familien je Kind „dabei“ oder „diesmal Pause“
+     (push-send, art „nominierung“). Erst danach zeigt kind_nominierungsstatus den Eltern das Ergebnis. */
+function teIstFestival(t){ return /festival/i.test(String((t&&t.titel)||"")); }
+function teKaderPlaetze(t){ return typeof kaderGroesse==="function"?kaderGroesse(t.spielform,t.wechsler):null; }
+/* Reiner Vorschlag – ohne DOM und Netz (Prüfung v1007): turniere chronologisch, kinder [{id,tw}], zusagen {tid:[ids]},
+   einsaetze {id:Zahl} (Saison bis heute), fest {tid:{id:bool}} (gesendete Turniere bleiben, wie sie sind). */
+function teVorschlag(turniere,kinder,zusagen,einsaetze,fest){
+  const zaehler={}; (kinder||[]).forEach(k=>zaehler[k.id]=Number((einsaetze||{})[k.id]||0));
+  const out={};
+  (turniere||[]).forEach(t=>{
+    const tid=t.id, kand=(zusagen[tid]||[]).filter(id=>zaehler[id]!=null);
+    if(fest&&fest[tid]){ out[tid]={...fest[tid]}; Object.keys(fest[tid]).forEach(id=>{ if(fest[tid][id])zaehler[id]=(zaehler[id]||0)+1; }); return; }
+    const plaetze=teKaderPlaetze(t), wahl={};
+    if(!plaetze||kand.length<=plaetze) kand.forEach(id=>wahl[id]=true);
+    else{
+      const reihe=id=>((Number(id)*7919+Number(tid)*104729)%1000003);
+      const sortiert=kand.slice().sort((a,b)=>zaehler[a]-zaehler[b]||reihe(a)-reihe(b));
+      const istTw=id=>!!(kinder.find(k=>k.id===id)||{}).tw;
+      /* ein Torwart mit den wenigsten Einsätzen bekommt seinen Platz; die übrigen Plätze nach Fairness, bei Gleichstand Feldspieler vor
+         weiteren Torhütern – sonst sammeln die Torhüter Einsätze doppelt (als Torwart und als Feldspieler) */
+      const tw=sortiert.find(istTw), gewaehlt=tw!=null?[tw]:[];
+      sortiert.slice().sort((a,b)=>zaehler[a]-zaehler[b]||(istTw(a)?1:0)-(istTw(b)?1:0)||reihe(a)-reihe(b))
+        .forEach(id=>{ if(gewaehlt.length<plaetze&&!gewaehlt.includes(id))gewaehlt.push(id); });
+      kand.forEach(id=>wahl[id]=gewaehlt.includes(id));
+    }
+    kand.forEach(id=>{ if(wahl[id])zaehler[id]=(zaehler[id]||0)+1; });
+    out[tid]=wahl;
+  });
+  return out;
+}
+let TE={};   // Zustand des Fensters: turniere, kinder, zusagen, einsaetze, wahl, gesendet, geaendert
+async function turnierEinteilungOpen(fokusTid){
+  if(typeof sbToken==="function"&&!sbToken()){ toast("Bitte als Trainer anmelden","err"); return; }
+  document.getElementById("te-modal")?.remove();
+  const m=document.createElement("div"); m.id="te-modal";
+  m.setAttribute("role","dialog"); m.setAttribute("aria-modal","true"); m.setAttribute("aria-label","Turnier-Einteilung");
+  m.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:10090;display:flex;align-items:flex-start;justify-content:center;padding:14px;overflow-y:auto";
+  m.onclick=e=>{ if(e.target===m&&!TE.geaendert)m.remove(); };
+  m.innerHTML=`<div style="background:var(--surface);color:var(--text);border-radius:16px;padding:16px;max-width:760px;width:100%;margin:auto">
+    ${typeof mdlHead==="function"?mdlHead("te-modal","🏆","Turnier-Einteilung","Gleich verteilt über die Saison · Festivals zählen nicht · nur für das Trainerteam","#b45309"):""}
+    <div id="te-inhalt" style="font-size:var(--s-text);color:var(--text2)">Lädt …</div></div>`;
+  document.body.appendChild(m);
+  const hole=async p=>{ try{ const r=await fetch(`${SB_URL}/rest/v1/${p}`,{headers:sbAuthHeaders()}); return r.ok?await r.json():null; }catch(e){ return null; } };
+  const heute=isoLokal(), d=new Date(), saisonAb=`${d.getMonth()>=6?d.getFullYear():d.getFullYear()-1}-07-01`;
+  const alle=await hole(`termine?typ=eq.turnier&datum=gte.${saisonAb}&select=*&order=datum.asc,uhrzeit.asc.nullslast`);
+  const box=document.getElementById("te-inhalt"); if(!box)return;
+  if(!Array.isArray(alle)){ box.innerHTML="Die Turniere lassen sich gerade nicht laden."; return; }
+  const echt=alle.filter(t=>!teIstFestival(t)&&!(typeof terminFaelltAus==="function"&&terminFaelltAus(t)));
+  const kommend=echt.filter(t=>String(t.datum)>=heute&&t.wechsler!=null&&teKaderPlaetze(t));
+  const vergangen=echt.filter(t=>String(t.datum)<heute);
+  const kinder=(typeof KADER!=="undefined"?KADER:[]).filter(k=>k.aktiv!==false).map(k=>({id:kaderId(k),name:k.name,tw:!!k.tw})).filter(k=>k.id!=null);
+  const tage=[...new Set(echt.map(t=>String(t.datum)+"__nom"))];
+  const noms=tage.length?(await hole(`nominierungen?select=datum,data&datum=in.(${tage.map(encodeURIComponent).join(",")})`))||[]:[];
+  const rm=kommend.length?(await hole(`rueckmeldungen?select=termin_id,spieler_id,status&termin_id=in.(${kommend.map(t=>t.id).join(",")})`))||[]:[];
+  const nomVon=t=>{ const z=noms.find(n=>n.datum===String(t.datum)+"__nom"); return (z&&z.data&&typeof z.data==="object")?z.data:{}; };
+  const status=(data,k)=>data[String(k.id)]||data[k.name]||null;
+  const einsaetze={}; kinder.forEach(k=>einsaetze[k.id]=0);
+  vergangen.forEach(t=>{ const dta=nomVon(t); kinder.forEach(k=>{ if(status(dta,k)==="dabei")einsaetze[k.id]++; }); });
+  const zusagen={}; kommend.forEach(t=>zusagen[t.id]=rm.filter(x=>x.termin_id===t.id&&x.status==="zugesagt").map(x=>Number(x.spieler_id)).filter(id=>kinder.some(k=>k.id===id)));
+  /* gespeicherte Einteilung: Kinder in _ovr gelten als entschieden; gesendete Turniere bleiben unverändert */
+  const gespeichert={}, fest={};
+  kommend.forEach(t=>{ const dta=nomVon(t), ovr=(Array.isArray(dta._ovr)?dta._ovr:[]).map(x=>/^\d+$/.test(String(x))?Number(x):kidId(x));
+    const w={}; zusagen[t.id].forEach(id=>{ const k=kinder.find(x=>x.id===id); if(ovr.includes(id))w[id]=status(dta,k)==="dabei"; });
+    if(Object.keys(w).length)gespeichert[t.id]=w;
+    if(t.nominierung_gesendet_at)fest[t.id]=Object.assign({},...zusagen[t.id].map(id=>({[id]:status(dta,kinder.find(x=>x.id===id))==="dabei"})));
+  });
+  const vorschlag=teVorschlag(kommend,kinder,zusagen,einsaetze,fest);
+  const wahl={}; kommend.forEach(t=>{ wahl[t.id]={...(vorschlag[t.id]||{}),...(gespeichert[t.id]||{})}; });
+  TE={turniere:kommend,kinder,zusagen,einsaetze,wahl,fest,geaendert:false,fokus:Number(fokusTid)||null,ungespeichert:new Set(kommend.filter(t=>!gespeichert[t.id]&&zusagen[t.id].length).map(t=>t.id))};
+  teZeichnen();
+}
+function teZeichnen(){
+  const box=document.getElementById("te-inhalt"); if(!box)return;
+  const {turniere,kinder,zusagen,einsaetze,wahl,fest}=TE;
+  if(!turniere.length){ box.innerHTML=`<p style="margin:0 0 12px">Es steht kein Turnier mit festgelegten Wechslern an. Im Termin unter „Bearbeiten“ die Wechsler (2–5) setzen – bei „Alle“ fahren alle Zugesagten mit.</p>
+    <button type="button" class="btn" onclick="document.getElementById('te-modal').remove()" style="width:100%;min-height:48px;justify-content:center">Schließen</button>`; return; }
+  const geplant=id=>turniere.reduce((n,t)=>n+(wahl[t.id]&&wahl[t.id][id]?1:0),0);
+  const tag=d=>{ const x=new Date(d+"T00:00:00"); return ["So","Mo","Di","Mi","Do","Fr","Sa"][x.getDay()]+" "+String(d).slice(8,10)+"."+String(d).slice(5,7)+"."; };
+  const kopf=turniere.map(t=>{ const p=teKaderPlaetze(t), n=Object.values(wahl[t.id]||{}).filter(Boolean).length, gesendet=!!fest[t.id];
+    return `<th scope="col" class="te-kopf" data-tid="${t.id}" style="padding:6px 4px;min-width:96px;vertical-align:bottom;text-align:center;font-size:var(--s-klein);${TE.fokus===t.id?"background:#fef3c7;":""}">
+      <div style="font-weight:800;color:var(--text)">${tag(t.datum)}</div>
+      <div style="color:var(--text2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:110px;margin:0 auto">${esc(t.titel||"Turnier")}</div>
+      <div class="te-zahl" style="font-weight:800;color:${n>p?"#b91c1c":"#334155"}">${n} von ${p}</div>
+      ${gesendet?`<div class="te-gesendet" style="color:#047857;font-weight:800">📣 gesendet</div>`
+        :`<button type="button" class="btn btn-sm te-senden" onclick="teSenden(${t.id})" style="min-height:44px;width:100%;justify-content:center;margin-top:4px">📣 Senden</button>`}</th>`; }).join("");
+  const zeilen=kinder.map(k=>{ const zellen=turniere.map(t=>{
+      const zu=(zusagen[t.id]||[]).includes(k.id), an=!!(wahl[t.id]&&wahl[t.id][k.id]), zu_fest=!!fest[t.id];
+      if(!zu)return `<td style="text-align:center;color:var(--text3)" title="keine Zusage">–</td>`;
+      return `<td style="text-align:center;padding:2px"><button type="button" class="te-zelle" data-tid="${t.id}" data-kid="${k.id}" aria-pressed="${an}" ${zu_fest?"disabled":""}
+        aria-label="${esc(k.name)}, ${esc(t.titel||"Turnier")} ${tag(t.datum)}: ${an?"dabei":"diesmal Pause"}" onclick="teUmschalten(${t.id},${k.id})"
+        style="width:44px;height:44px;border-radius:10px;font-weight:900;font-size:var(--s-text);cursor:${zu_fest?"default":"pointer"};border:1.5px solid ${an?"#047857":"#d97706"};background:${an?"#ecfdf5":"#fffbeb"};color:${an?"#047857":"#92400e"}">${an?"✓":"–"}</button></td>`; }).join("");
+    return `<tr><th scope="row" style="text-align:left;padding:4px 8px 4px 0;font-weight:700;color:var(--text);white-space:nowrap;position:sticky;left:0;background:var(--surface)">${esc(k.name)}${k.tw?" 🧤":""}</th>${zellen}
+      <td class="te-summe" style="text-align:center;font-weight:800;color:var(--text2)" title="Turniere der Saison: bisher ${einsaetze[k.id]||0}, geplant ${geplant(k.id)}">${(einsaetze[k.id]||0)+geplant(k.id)}</td></tr>`; }).join("");
+  box.innerHTML=`<p style="margin:0 0 10px;line-height:1.5">✓ dabei · – diesmal Pause · grau = keine Zusage. Tippen schaltet um. Rechts: Turniere der Saison je Kind (bisher und geplant).</p>
+    <div style="overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--rand,#e2e8f0);border-radius:12px;padding:4px">
+      <table style="border-collapse:collapse;font-size:var(--s-text)"><thead><tr><th scope="col" style="position:sticky;left:0;background:var(--surface)"></th>${kopf}<th scope="col" style="font-size:var(--s-klein);padding:0 6px">Saison</th></tr></thead><tbody>${zeilen}</tbody></table></div>
+    <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
+      <button type="button" class="btn" onclick="teNeuVorschlagen()" style="flex:1;min-width:150px;min-height:48px;justify-content:center">🔄 Neu vorschlagen</button>
+      <button type="button" class="btn btn-p" id="te-speichern" onclick="teSpeichern()" style="flex:1;min-width:150px;min-height:48px;justify-content:center">💾 Einteilung speichern</button></div>
+    <p style="margin:10px 0 0;font-size:var(--s-klein);color:var(--text3);line-height:1.5">Die Eltern sehen die Einteilung erst nach „📣 Senden“. Spätere Zusagen landen nicht von selbst im Kader – dann hier neu einteilen.</p>
+    <button type="button" class="btn" onclick="teSchliessen()" style="width:100%;min-height:48px;justify-content:center;margin-top:10px">Schließen</button>`;
+  if(TE.fokus){ const th=box.querySelector(`.te-kopf[data-tid="${TE.fokus}"]`); if(th&&th.scrollIntoView)try{ th.scrollIntoView({inline:"center",block:"nearest"}); }catch(e){} }
+}
+function teUmschalten(tid,kid){
+  if(TE.fest&&TE.fest[tid])return;
+  const w=TE.wahl[tid]=TE.wahl[tid]||{}; w[kid]=!w[kid]; TE.geaendert=true; TE.ungespeichert.add(Number(tid)); teZeichnen();
+}
+function teNeuVorschlagen(){
+  const v=teVorschlag(TE.turniere,TE.kinder,TE.zusagen,TE.einsaetze,TE.fest);
+  TE.turniere.forEach(t=>{ if(!TE.fest[t.id]){ TE.wahl[t.id]=v[t.id]||{}; TE.ungespeichert.add(t.id); } });
+  TE.geaendert=true; teZeichnen(); toast("Neu vorgeschlagen – noch nicht gespeichert");
+}
+async function teSpeichernEins(t){
+  const hole=await fetch(`${SB_URL}/rest/v1/nominierungen?datum=eq.${encodeURIComponent(t.datum+"__nom")}&select=data`,{headers:sbAuthHeaders()}).then(r=>r.ok?r.json():[]).catch(()=>[]);
+  const alt=(hole[0]&&hole[0].data&&typeof hole[0].data==="object")?{...hole[0].data}:{};
+  const ovr=new Set((Array.isArray(alt._ovr)?alt._ovr:[]).map(x=>/^\d+$/.test(String(x))?Number(x):(kidId(x)??x)));
+  const w=TE.wahl[t.id]||{};
+  /* Alle aktiven Kinder kommen in _ovr: Wer zugesagt hat, steht so in der Einteilung; wer (noch) nicht zugesagt hat, ist „nicht“.
+     So macht der automatische Abgleich (nomAutoAbgleich, nomLoad) aus einer späteren Zusage kein „dabei“ – beim begrenzten
+     Kader entscheidet nur die Einteilung. */
+  const zu=new Set(TE.zusagen[t.id]||[]);
+  TE.kinder.forEach(k=>{ delete alt[k.name]; alt[String(k.id)]=zu.has(k.id)&&w[k.id]?"dabei":"nicht"; ovr.add(k.id); });
+  alt._ovr=[...ovr];
+  const r=await fetch(`${SB_URL}/rest/v1/nominierungen?on_conflict=datum`,{method:"POST",headers:{...sbAuthHeaders(),'Content-Type':'application/json','Prefer':'resolution=merge-duplicates'},
+    body:JSON.stringify({datum:t.datum+"__nom",data:alt})});
+  return r.ok;
+}
+async function teSpeichern(still){
+  let ok=0, fehl=0;
+  for(const t of TE.turniere){ if(TE.fest[t.id]||!TE.ungespeichert.has(t.id))continue; (await teSpeichernEins(t).catch(()=>false))?ok++:fehl++; }
+  if(fehl){ toast("Speichern fehlgeschlagen – bitte noch einmal","err"); return false; }
+  TE.ungespeichert.clear(); TE.geaendert=false;
+  if(!still)toast(ok?`Einteilung gespeichert ✓ (${ok} Turnier${ok>1?"e":""})`:"Nichts zu speichern");
+  return true;
+}
+async function teSenden(tid){
+  const t=TE.turniere.find(x=>x.id===tid); if(!t)return;
+  const w=TE.wahl[tid]||{}, dabei=Object.values(w).filter(Boolean).length, pause=Object.values(w).filter(x=>!x).length;
+  if(!await frageJaNein({emoji:"📣",titel:"Nominierung an die Eltern senden?",text:`${t.titel||"Turnier"}: ${dabei} Kinder dabei, ${pause} diesmal Pause. Die Familien bekommen eine Nachricht, danach steht die Einteilung in der Eltern-App. Ändern lässt sie sich dann nicht mehr hier.`,ja:"Senden",nein:"Abbrechen"}))return;
+  if(TE.ungespeichert.has(tid)&&!(await teSpeichern(true)))return;
+  try{
+    const p=await fetch(`${SB_URL}/rest/v1/termine?id=eq.${Number(tid)}`,{method:"PATCH",headers:{...sbAuthHeaders(),'Content-Type':'application/json','Prefer':'return=minimal'},body:JSON.stringify({nominierung_gesendet_at:new Date().toISOString()})});
+    if(!p.ok){ toast("Senden fehlgeschlagen","err"); return; }
+    const r=await fetch(`${SB_URL}/functions/v1/push-send`,{method:"POST",headers:{...sbAuthHeaders(),'Content-Type':'application/json'},body:JSON.stringify({art:"nominierung",termin_id:Number(tid)})});
+    const v=r.ok?await r.json().catch(()=>({})):{};
+    TE.fest[tid]={...w}; teZeichnen();
+    toast(`📣 Nominierung gesendet${v&&v.familien!=null?` – ${v.familien} Familien benachrichtigt`:""}`);
+  }catch(e){ toast("Netzwerkfehler","err"); }
+}
+async function teSchliessen(){
+  if(TE.geaendert&&!await frageJaNein({emoji:"💾",titel:"Ungespeicherte Einteilung",text:"Die Änderungen sind noch nicht gespeichert. Ohne Speichern schließen?",ja:"Ohne Speichern schließen",nein:"Zurück"}))return;
+  document.getElementById("te-modal")?.remove();
 }
 const RMD_STATUS={zugesagt:["✅","Zusage"],abgesagt:["❌","Absage"],krank:["🤒","Krank"]};
 async function rmdOpen(terminId){

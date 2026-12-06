@@ -32,6 +32,7 @@ const AUSNAHMEN = [
   [/class="fv-art"|mcSetHalbzeiten\(|teamTrainerToggle\(|blockVorlageUmschalten\(|aria-pressed="\$\{an\}" onclick="\$\{onclick\}"/, "Federn-Art, Halbzeiten, Team-Trainer, Block-Wahl (aria-pressed + ✓)"],
   [/id="nb-gross-mic"|id="nb-gross-stopp"/, "Aufnahme-Tasten grün „Jetzt aufnehmen“ / rot „Stopp / Pause“ (PO-Entscheidung v764, Prüffall v630)"],
   [/tmTrainerToggle\(/, "Trainer-Status dabei/unsicher/nicht dabei (✓/🤔/✕ im Text, Tippen wechselt)"],
+  [/teUmschalten\(/, "Turnier-Einteilung (v1007): dabei/diesmal Pause (aria-pressed, ✓ oder – im Text, Tippen wechselt)"],
   [/class="team-chip"/, "Kind im Team (Team steht im Text und im Namen)"],
   [/teamTrainerOpen\(\$\{t\}\)/, "Team ohne Trainer: Warnfarbe am Rand, der Text sagt „Trainer wählen“"],
   // Kacheln und Klappköpfe, deren Karte der Rahmen ist
