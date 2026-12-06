@@ -546,7 +546,10 @@ async function nomAutoAbgleich(termine){
     let neu=0;
     rm.filter(x=>x.termin_id===t.id).forEach(x=>{
       const k=KADER.find(kk=>kk.aktiv!==false&&(kk._id===x.spieler_id||kk.id===x.spieler_id)); if(!k||ovr.has(k.name))return;
-      const soll=(pause&&pause[k.name])?"nicht":(x.status==="zugesagt"?"dabei":(x.status==="abgesagt"||x.status==="krank")?"nicht":null);
+      let soll=(pause&&pause[k.name])?"nicht":(x.status==="zugesagt"?"dabei":(x.status==="abgesagt"||x.status==="krank")?"nicht":null);
+      /* v1007: Bei einem Turnier mit festgelegten Wechslern ist der Kader begrenzt – eine Zusage macht nicht von selbst „dabei“,
+         das entscheidet die Turnier-Einteilung. Absagen werden weiter übernommen. */
+      if(soll==="dabei"&&t.typ==="turnier"&&t.wechsler!=null&&!/festival/i.test(String(t.titel||"")))soll=null;
       if(soll&&d[k.name]!==soll){ d[k.name]=soll; neu++; }
     });
     if(!neu)continue;

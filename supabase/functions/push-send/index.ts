@@ -1,5 +1,6 @@
 /* Edge Function push-send — Trainer schickt eine Mitteilung an Eltern oder Trainer.
    v705 (Version 7): beachtet die Ruhezeit je Empfänger (verteilen).
+   v1007 (Version 15): art „nominierung“ – Turnier-Nominierung (dabei / diesmal Pause) nach dem Senden aus der Turnier-Einteilung.
    v728 (Version 8): art „ticker_helfer“ – Mitteilung an ein freigeschaltetes Elternkonto.
    v910 (Version 9): art „grill_dienst“ – die für einen Heimtermin eingeteilten Familien.
    v951 (Version 12): art „grill_zeit“ – dieselben Familien erfahren Grillzeit und ob beide Elternteile vor Ort helfen.
@@ -187,6 +188,39 @@ Deno.serve(async (req) => {
        Rückmeldung hat. Vorher schickte der Knopf „Als Push“ über den allgemeinen Weg an alle
        Eltern – auch an die, die längst geantwortet hatten. Empfänger ergeben sich aus der
        Datenbank, der Text ist fest; senden darf nur das Trainerteam. */
+    /* v1007 (Version 15): Nominierung eines Turniers. Charles 06.12.: „Eltern werden informiert, wenn wir als Trainer die
+       Nominierung aus dem Termin aktiv rausschicken.“ Nur das Trainerteam; nur nach dem Senden (termine.nominierung_gesendet_at).
+       Je zugesagtem Kind eine feste Nachricht: dabei oder diesmal Pause – ohne Namen, die Ruhezeit gilt wie überall. */
+    if (body.art === "nominierung") {
+      if (!prof || prof.role !== "trainer") return json({ error: "nur Trainer duerfen benachrichtigen" }, 403);
+      const tid = Number(body.termin_id);
+      if (!Number.isFinite(tid) || tid <= 0) return json({ error: "Termin fehlt" }, 400);
+      const { data: t } = await admin.from("termine").select("id,typ,titel,datum,uhrzeit,treffzeit,platz_status,nominierung_gesendet_at").eq("id", tid).maybeSingle();
+      if (!t) return json({ error: "Termin nicht gefunden" }, 404);
+      if ((t as any).platz_status === "abgesagt") return json({ error: "Der Termin fällt aus." }, 409);
+      if (!(t as any).nominierung_gesendet_at) return json({ error: "Die Nominierung ist noch nicht freigegeben." }, 409);
+      const { data: nom } = await admin.from("nominierungen").select("data").eq("datum", t.datum + "__nom").maybeSingle();
+      const d: any = (nom && (nom as any).data) || {};
+      const { data: kinder } = await admin.from("kader").select("id,name").or("aktiv.is.null,aktiv.eq.true");
+      const { data: rm } = await admin.from("rueckmeldungen").select("spieler_id").eq("termin_id", tid).eq("status", "zugesagt");
+      const zu = new Set((rm || []).map((x: any) => x.spieler_id));
+      const st = (k: any) => d[String(k.id)] ?? d[k.name] ?? null;
+      const dabei = (kinder || []).filter((k: any) => zu.has(k.id) && st(k) === "dabei").map((k: any) => k.id);
+      const pause = (kinder || []).filter((k: any) => zu.has(k.id) && st(k) === "nicht").map((k: any) => k.id);
+      await vapid(admin);
+      const dat = grillTag(t.datum), was = t.titel || "Turnier";
+      const treff = (t as any).treffzeit ? " Treffen " + String((t as any).treffzeit).slice(0, 5) + " Uhr." : "";
+      let sent = 0, familien = 0;
+      const a = await familienKonten(admin, dabei);
+      if (a.ids.length) { const { data: subs } = await admin.from("push_subscriptions").select("endpoint,p256dh,auth,user_id").in("user_id", a.ids);
+        sent += (await verteilen(admin, subs || [], { title: "🏆 Nominiert: " + was, body: `Euer Kind ist am ${dat} dabei.${treff} Alles Weitere steht im Termin.`, url: "./eltern/?portal", tag: "adler-nom-" + tid + "-d" })).sent; }
+      const b = await familienKonten(admin, pause);
+      if (b.ids.length) { const { data: subs } = await admin.from("push_subscriptions").select("endpoint,p256dh,auth,user_id").in("user_id", b.ids);
+        sent += (await verteilen(admin, subs || [], { title: "🏆 " + was + " – diesmal Pause", body: `Der Kader am ${dat} ist voll – euer Kind pausiert diesmal und ist beim nächsten Turnier wieder an der Reihe.`, url: "./eltern/?portal", tag: "adler-nom-" + tid + "-p" })).sent; }
+      familien = a.familien + b.familien;
+      return json({ ok: true, familien, dabei: dabei.length, pause: pause.length, sent });
+    }
+
     if (body.art === "rsvp_offen") {
       if (!prof || prof.role !== "trainer") return json({ error: "nur Trainer duerfen erinnern" }, 403);
       const tid = Number(body.termin_id);
