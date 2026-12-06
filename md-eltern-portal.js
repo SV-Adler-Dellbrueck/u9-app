@@ -3098,7 +3098,7 @@ function elternMonatSchild(t){
   const kids=window._elternKids||[], rr=_etRsvp[t.id]||{}, kurz=t.typ==="training"?"Tr":((typeof TM_META!=="undefined"&&TM_META[t.typ])||{icon:"📅"}).icon;
   const stufen=_elAbgesagt(t)||!kids.length?[elternMonatStufe(t,null)]:kids.map(k=>elternMonatStufe(t,rr[k.spieler_id]||null));
   const teil=stufen.map((x,i)=>{ const [z,bg,fg,rand,art]=ET_MON_ST[x];
-    return `<span class="et-mon-st" data-stufe="${x}" style="flex:1;display:flex;align-items:center;justify-content:center;gap:1px;background:${bg};color:${fg};border:1.5px ${art} ${rand};${stufen.length>1?(i?"border-left:0;":"")+(i<stufen.length-1?"border-right-width:0;":""):""}min-height:20px;font-size:11px;font-weight:800;${x==="aus"?"text-decoration:line-through;":""}">${x==="aus"?"":z}${stufen.length>1&&i<stufen.length-1?"":kurz}</span>`; }).join("");
+    return `<span class="et-mon-st" data-stufe="${x}" style="flex:1;display:flex;align-items:center;justify-content:center;gap:1px;background:${bg};color:${fg};border:1.5px ${art} ${rand};${stufen.length>1?(i?"border-left:0;":"")+(i<stufen.length-1?"border-right-width:0;":""):""}min-height:20px;font-size:var(--s-klein);font-weight:800;line-height:1.1;${x==="aus"?"text-decoration:line-through;":""}">${x==="aus"?"":z}${stufen.length>1&&i<stufen.length-1?"":kurz}</span>`; }).join("");
   return `<span class="et-mon-termin" style="display:flex;border-radius:6px;overflow:hidden;margin-top:2px">${teil}</span>`;
 }
 function elternMonatHtml(rows){
@@ -3108,17 +3108,17 @@ function elternMonatHtml(rows){
   const [j,m]=_etMonat.split("-").map(Number), tage=new Date(j,m,0).getDate(), vor=(new Date(j,m-1,1).getDay()+6)%7;
   const proTag={}; rows.forEach(t=>{ if(t.datum.slice(0,7)===_etMonat)(proTag[t.datum]=proTag[t.datum]||[]).push(t); });
   const offen=rows.filter(t=>t.datum>=heute&&elternMonatSchild(t).includes('data-stufe="offen"')).length;
-  const nav=(d,dis,lbl,zeichen)=>`<button type="button" class="btn-kopf" ${dis?"disabled":""} aria-label="${lbl}" onclick="elternMonatBlaettern(${d})" style="width:44px;height:44px;border-radius:50%;border:1.5px solid var(--rand-bedien,#94a3b8);background:var(--surface);color:var(--text);font-size:20px;font-family:inherit;cursor:pointer;${dis?"opacity:.45;":""}">${zeichen}</button>`;
+  const nav=(d,dis,lbl,zeichen)=>`<button type="button" class="btn" ${dis?"disabled":""} aria-label="${lbl}" onclick="elternMonatBlaettern(${d})" style="width:48px;min-width:48px;justify-content:center;font-size:var(--s-teil)">${zeichen}</button>`;
   let zellen="";
   for(let i=0;i<vor;i++)zellen+="<span></span>";
   for(let d=1;d<=tage;d++){
     const iso=_etMonat+"-"+String(d).padStart(2,"0"), ts=proTag[iso]||[], ist=iso===heute;
     const rahmen=`border:1.5px solid ${ist?"#1e3a8a":"var(--rand-bedien,#cbd5e1)"};border-radius:8px;min-height:48px;padding:3px 2px;display:flex;flex-direction:column;align-items:stretch;background:var(--surface);color:var(--text);font-family:inherit`;
-    const zahl=`<span style="font-size:13px;font-weight:${ist?900:700};text-align:center">${d}</span>`;
+    const zahl=`<span style="font-size:var(--s-klein);font-weight:${ist?900:700};text-align:center">${d}</span>`;
     zellen+=ts.length?`<button type="button" class="et-mon-tag" data-datum="${iso}" onclick="elternMonatTag('${iso}')" aria-label="${new Date(iso+"T12:00:00").toLocaleDateString("de-DE",{weekday:"long",day:"numeric",month:"long"})}: ${ts.map(t=>esc(t.titel||t.gegner||t.typ)).join(", ")}" style="${rahmen};cursor:pointer;min-width:0">${zahl}${ts.map(elternMonatSchild).join("")}</button>`
       :`<span class="et-mon-tag" style="${rahmen};opacity:.75">${zahl}</span>`;
   }
-  const leg=(x,t)=>{ const [z,bg,fg,rand,art]=ET_MON_ST[x]; return `<span style="display:inline-flex;align-items:center;gap:4px;margin:2px 8px 2px 0"><span style="display:inline-flex;justify-content:center;min-width:22px;border-radius:5px;background:${bg};color:${fg};border:1.5px ${art} ${rand};font-size:11px;font-weight:800">${z}</span>${t}</span>`; };
+  const leg=(x,t)=>{ const [z,bg,fg,rand,art]=ET_MON_ST[x]; return `<span style="display:inline-flex;align-items:center;gap:4px;margin:2px 8px 2px 0"><span style="display:inline-flex;justify-content:center;min-width:22px;border-radius:5px;background:${bg};color:${fg};border:1.5px ${art} ${rand};font-size:var(--s-klein);font-weight:800">${z}</span>${t}</span>`; };
   return `<div class="et-kalender" style="margin:4px 0 12px">
     <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px">${nav(-1,_etMonat<=erst,"Vorheriger Monat","‹")}
       <h3 style="margin:0;font-size:var(--s-karte);font-weight:800">${new Date(j,m-1,1).toLocaleDateString("de-DE",{month:"long",year:"numeric"})}</h3>${nav(1,_etMonat>=letzt,"Nächster Monat","›")}</div>
