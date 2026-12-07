@@ -930,7 +930,7 @@ function _blzTeamsAufraeumen(){
   // a) Wer nicht (mehr) in den Pool gehoert, fliegt raus
   ziele.forEach(t=>{
     t.spieler=(t.spieler||[]).filter(n=>{
-      if(typeof n!=="string"||n.indexOf("🧢 ")===0)return true;   // Trainer bleiben
+      if(typeof n!=="string"||/^(🧢|⭐) /.test(n))return true;   // Trainer, v1011: von Hand ergänzte
       if(erlaubt.has(n))return true;
       _blzEntfernt.push(n);
       return false;
@@ -1502,7 +1502,7 @@ function _blzSetupHtml(){
         <span style="margin-left:auto;font-size:var(--s-klein);color:var(--text3)">${t.eltern?(t.spieler.length?t.spieler.length+" dabei · ":"")+(nEltern>1?"Duell-Gegner im Wechsel":"tritt in jedem Duell an"):(t.spieler.length?t.spieler.length+" im Team":"ohne Kader-Kinder")}</span>
         ${t.fest?`<button class="btn btn-sm btn-d" onclick="blzTeamWeg(${i})" aria-label="Team entfernen" style="min-width:44px;min-height:44px;margin:-8px -8px -8px 0;justify-content:center"><i class="ti ti-trash"></i></button>`:""}
       </div>
-      ${t.spieler.length?`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px">${t.spieler.map(n=>`<button class="btn btn-sm" onclick="blzCycle('${jsq(n)}')" title="Tippen = ins nächste Team" style="min-height:44px;font-size:var(--s-text)">${esc(n)}</button>`).join("")}</div>`:""}
+      ${t.spieler.length?`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px">${t.spieler.map(n=>`<button class="btn btn-sm" onclick="blzCycle('${jsq(n)}')" title="Tippen = ins nächste Team" style="min-height:44px;font-size:var(--s-text)">${esc(n)}</button>`).join("")}</div>`:""}${typeof blzPersonKnopf=="function"?blzPersonKnopf(i):""}
     </div>`;
   // Im Duell sichtbar getrennt: erst die Eltern-Seite, dann die Kinder-Teams
   const gruppe=titel=>`<div style="font-size:var(--s-text);font-weight:800;color:var(--text);margin:8px 0 4px">${titel}</div>`;
