@@ -117,7 +117,9 @@ async function sbFotosRender(sid){
   const liste=(await kindAlbumLaden(sid))||[];
   if(!document.getElementById("sb-fotos-"+Number(sid)))return;
   (window._sbFotos=window._sbFotos||{})[Number(sid)]=liste;
+  const voll=liste.length>=KIND_ALBUM_MAX;   // v1013: volles Album – die leere Kachel öffnet die Auswahl statt der Dateiwahl
   box.innerHTML=SB_FOTOS.map(([z,emo,l])=>{ const f=liste.find(x=>x.zweck===z);
+    if(!f&&voll)return `<button type="button" class="sb-foto" onclick="sbAlbumVoll(${Number(sid)},'${z}')" aria-label="${l}: Foto hinzufügen" style="width:100%;background:transparent;color:inherit;font-family:inherit;cursor:pointer"><span style="font-size:var(--s-teil)">${emo}</span><span>${l}</span><span class="sb-plus">+ Foto</span></button>`;
     return f?`<button type="button" class="sb-foto voll" onclick="sbFotoZeigen(${Number(sid)},${Number(f.id)})" aria-label="${l}: Foto ansehen oder ändern"><div class="sb-bild" data-pfad="${esc(f.pfad)}"></div><span>${emo} ${l} ✓</span></button>`
       :`<label class="sb-foto"><input type="file" accept="image/*" onchange="sbFotoHochladen(${Number(sid)},'${z}',this)" style="position:absolute;opacity:0;width:1px;height:1px"><span style="font-size:var(--s-teil)">${emo}</span><span>${l}</span><span class="sb-plus">+ Foto</span></label>`; }).join("");
   box.querySelectorAll(".sb-bild").forEach(el=>{ if(typeof fotoLoadImage!=="function")return;
@@ -163,6 +165,66 @@ async function sbFotoLoeschen(sid,id){
     await fetch(`${SB_URL}/storage/v1/object/spielerfotos/${f.pfad}`,{method:"DELETE",headers:{'Authorization':'Bearer '+sbToken()}}).catch(()=>{});
     toast("Foto gelöscht"); }catch(e){ toast("Kein Netz","err"); return; }
   document.getElementById("sb-foto-gross")?.remove();
+  sbFotosRender(sid);
+}
+/* v1013 · Charles 07.12.2026 (Rückmeldung eines Vaters): „Es sind schon 6 Fotos im Album“ beim Hochladen in eine Steckbrief-
+   Kachel. Die älteren Fotos (Porträt, Frei – vor den Kacheln hochgeladen) zählen mit, stehen aber in keiner Kachel; die Familie
+   sah „1 von 4“ und hielt das Album für fast leer. Jetzt öffnet die leere Kachel bei vollem Album dieses Fenster: ein vorhandenes
+   Foto für die Kachel nehmen (nur der Zweck ändert sich) oder eines löschen – dann steht „Neues Foto“ bereit. */
+function _sbAlbumZweckText(z){ const e=(typeof KIND_ALBUM_ZWECK!=="undefined"?KIND_ALBUM_ZWECK:[]).find(x=>x[0]===z); return e?e[1]:"Frei"; }
+async function sbAlbumVoll(sid,zweck){
+  const z=SB_FOTOS.find(x=>x[0]===zweck)||[zweck,"📷","Foto"];
+  const liste=(await kindAlbumLaden(sid))||[];
+  (window._sbFotos=window._sbFotos||{})[Number(sid)]=liste;
+  document.getElementById("sb-album-voll")?.remove();
+  const m=document.createElement("div"); m.id="sb-album-voll"; m.className="mdl-bg";
+  m.setAttribute("role","dialog"); m.setAttribute("aria-modal","true"); m.setAttribute("aria-label",z[2]+": Foto wählen");
+  m.style.cssText="position:fixed;inset:0;background:rgba(15,23,42,.92);display:flex;align-items:flex-start;justify-content:center;padding:16px;overflow-y:auto";
+  m.style.zIndex=String((typeof zOben==="function")?zOben(10050):10050);
+  const platz=liste.length<KIND_ALBUM_MAX;
+  m.innerHTML=`<div style="background:var(--surface,#fff);color:var(--text,#0f172a);border-radius:16px;padding:16px;max-width:460px;width:100%;margin:auto;box-sizing:border-box">
+    <div style="display:flex;align-items:center;gap:10px"><div style="flex:1;font-size:var(--s-teil);font-weight:800">${z[1]} ${esc(z[2])}</div>
+      <button type="button" class="btn" onclick="document.getElementById('sb-album-voll')?.remove()" aria-label="Schließen" style="min-width:44px;min-height:44px">✕</button></div>
+    <div style="font-size:var(--s-text);color:var(--text2,#475569);line-height:1.5;margin:6px 0 12px">${platz
+      ?`Jetzt ist Platz. Wähle ein neues Foto für „${esc(z[2])}“.`
+      :`Im Album liegen schon ${liste.length} Fotos – mehr passen nicht hinein. Nimm eines davon für „${esc(z[2])}“ oder lösche eines, dann ist Platz für ein neues.`}</div>
+    ${platz?`<label class="btn btn-p" style="width:100%;min-height:56px;justify-content:center;cursor:pointer;margin-bottom:12px"><input type="file" accept="image/*" onchange="sbAlbumNeuHochladen(${Number(sid)},'${zweck}',this)" style="position:absolute;opacity:0;width:1px;height:1px">📷 Neues Foto für „${esc(z[2])}“</label>`:""}
+    <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">${liste.map(f=>`<div style="border:1px solid var(--rand-bedien,#94a3b8);border-radius:12px;overflow:hidden">
+      <div class="sbv-bild" data-pfad="${esc(f.pfad)}" style="aspect-ratio:4/3;background:#0f172a;display:flex;align-items:center;justify-content:center;color:#cbd5e1;font-size:var(--s-klein)">Lädt …</div>
+      <div style="padding:8px;display:flex;flex-direction:column;gap:6px">
+        <div style="font-size:var(--s-klein);color:var(--text2,#475569)">Jetzt: ${esc(_sbAlbumZweckText(f.zweck))}${f.karte?" · Kartenfoto":""}</div>
+        ${f.zweck===zweck?"":`<button type="button" class="btn btn-sm btn-p" onclick="sbAlbumNehmen(${Number(sid)},${Number(f.id)},'${zweck}')" style="min-height:44px;justify-content:center">Für „${esc(z[2])}“ nehmen</button>`}
+        <button type="button" class="btn btn-sm btn-d" onclick="sbAlbumLoeschen(${Number(sid)},${Number(f.id)},'${zweck}')" aria-label="Foto löschen (jetzt: ${esc(_sbAlbumZweckText(f.zweck))})" style="min-height:44px;justify-content:center">🗑️ Löschen</button>
+      </div></div>`).join("")}</div>
+  </div>`;
+  m.onclick=e=>{ if(e.target===m)m.remove(); };
+  document.body.appendChild(m);
+  m.querySelectorAll(".sbv-bild").forEach(el=>{ if(typeof fotoLoadImage!=="function")return;
+    fotoLoadImage(el.dataset.pfad).then(img=>{ if(!img){ el.textContent="Kein Bild"; return; } img.alt=""; img.style.cssText="width:100%;height:100%;object-fit:contain"; el.textContent=""; el.appendChild(img); }).catch(()=>{ el.textContent="Kein Bild"; }); });
+  m.querySelector("button")?.focus();
+}
+async function sbAlbumNehmen(sid,id,zweck){
+  const z=SB_FOTOS.find(x=>x[0]===zweck)||[zweck,"📷","Foto"];
+  try{ const r=await fetch(`${SB_URL}/rest/v1/kind_foto?id=eq.${Number(id)}`,{method:"PATCH",headers:{...sbAuthHeaders(),'Content-Type':'application/json','Prefer':'return=minimal'},body:JSON.stringify({zweck})});
+    if(!r.ok){ toast("Nicht gespeichert – bitte noch einmal","err"); return; } }catch(e){ toast("Kein Netz","err"); return; }
+  document.getElementById("sb-album-voll")?.remove();
+  toast(`Foto steht jetzt bei „${z[2]}“ ✓`);
+  sbFotosRender(sid); if(typeof kindAlbumNeu==="function")kindAlbumNeu(sid);
+}
+async function sbAlbumLoeschen(sid,id,zweck){
+  const f=((window._sbFotos||{})[Number(sid)]||[]).find(x=>Number(x.id)===Number(id)); if(!f)return;
+  if(typeof frageJaNein==="function"&&!await frageJaNein({emoji:"🗑️",ton:"rot",titel:"Foto löschen?",text:f.karte?"Das ist das Kartenfoto. Danach zeigt die Karte wieder das Profilfoto.":"Das Foto verschwindet aus dem Album.",ja:"Löschen"}))return;
+  try{ const r=await fetch(`${SB_URL}/rest/v1/kind_foto?id=eq.${Number(id)}`,{method:"DELETE",headers:{...sbAuthHeaders(),'Prefer':'return=minimal'}});
+    if(!r.ok){ toast("Foto nicht gelöscht","err"); return; }
+    await fetch(`${SB_URL}/storage/v1/object/spielerfotos/${f.pfad}`,{method:"DELETE",headers:{'Authorization':'Bearer '+sbToken()}}).catch(()=>{});
+  }catch(e){ toast("Kein Netz","err"); return; }
+  toast("Foto gelöscht");
+  sbFotosRender(sid); if(typeof kindAlbumNeu==="function")kindAlbumNeu(sid);
+  sbAlbumVoll(sid,zweck);   // jetzt mit „Neues Foto“
+}
+async function sbAlbumNeuHochladen(sid,zweck,input){
+  document.getElementById("sb-album-voll")?.remove();
+  await kindAlbumHochladen(sid,input,zweck);
   sbFotosRender(sid);
 }
 async function sbFotoHochladen(sid,zweck,input){
@@ -331,7 +393,7 @@ async function kindAlbumVerkleinern(file,max){
 }
 async function kindAlbumHochladen(sid,input,zweckVorgabe){   // v922: Zweck aus der Steckbrief-Kachel
   const file=input.files&&input.files[0]; if(!file)return;
-  const a=_kindAlbum[sid]; if(a&&a.liste&&a.liste.length>=KIND_ALBUM_MAX){ toast("Es sind schon 6 Fotos im Album – erst eines löschen.","err"); return; }
+  const a=_kindAlbum[sid]; if(a&&a.liste&&a.liste.length>=KIND_ALBUM_MAX){ toast("Es sind schon 6 Fotos im Album – unter „Alle Fotos“ eines löschen.","err"); return; }
   input.disabled=true;
   const pfad=Number(sid)+"/album/"+String((crypto&&crypto.randomUUID)?crypto.randomUUID():Date.now()).replace(/[^A-Za-z0-9_-]/g,"")+".jpg";
   try{
