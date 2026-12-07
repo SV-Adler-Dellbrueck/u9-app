@@ -1716,7 +1716,7 @@ let _kabName=null;
 async function kabineNamenLoad(bearbeiten){
   const el=document.getElementById("kab-name"); if(!el)return;
   const kids=window._elternKids||[]; if(!kids.length){ el.innerHTML=""; return; }
-  const heute=(typeof isoLokal==="function")?isoLokal():new Date().toISOString().slice(0,10);
+  const heute=isoLokal();   // Berliner Datum (core.js, Welle 1)
   let suche=null, rows=[];
   try{ const r=await fetch(`${SB_URL}/rest/v1/namenssuche?wahl_id=is.null&bis=gte.${heute}&select=id,frage,bis&order=created_at.desc&limit=1`,{headers:sbAuthHeaders()});
     if(r.ok)suche=((await r.json())||[])[0]||null; }catch(e){}

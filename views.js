@@ -7695,7 +7695,7 @@ function _kachelInhalt(key){
       {emo:"🦅",label:"Adler-Welt",fn:"adlerWeltOpen"},
       {emo:"🤝",label:"Unsere Regeln",fn:"codexKinderEditOpen"},
       {emo:"🗳️",label:"Kabinen-Wahl",fn:"wahlTrainerOpen"},
-      {emo:"🦅",label:"Adlername",fn:"namenssucheTrainerOpen"},
+      {emo:"✍️",label:"Adlername",fn:"namenssucheTrainerOpen"},
       {emo:"🖼️",label:"Karten-Fotos",fn:"albumFotosOpen"},
       {emo:"🧠",label:"Quiz-Ergebnisse",fn:"go",arg:"quizresults"}
     ],col)
