@@ -1583,10 +1583,8 @@ function blzCycle(name){
   BLZ.teams[ziel].spieler.push(name);
   blzSave();blzRender();
 }
-/* v825 · Kinder-Eltern-Turnier (Charles 10.11.2026): Beim Event mit dem Haken „Kinder-Eltern-Turnier“ tragen die Eltern
-   in ihrer App ein, wer von den Erwachsenen mitspielt (Tabelle event_mitspieler: sich selbst per Tipp, weitere per Namen).
-   Hier sieht der Trainer die Liste und übernimmt sie ins Trainingsturnier „Kinder gegen Eltern“: die Erwachsenen werden
-   reihum auf die Eltern-Teams verteilt (👤 vor dem Namen); ein Tipp schiebt sie ins nächste Eltern-Team. */
+/* v825 · Kinder-Eltern-Turnier (Charles 10.11.2026; Ablauf in der Hilfe und in tests/checks/v825): Liste aus event_mitspieler,
+   Übernahme ins Trainingsturnier „Kinder gegen Eltern“. v1010: Stift zum Namen ändern in md-adler-rufe.js (Budget v899). */
 // v995: Verhältnis, Familie
 async function elternTurnierMitspieler(terminId,alt){
   try{ const r=await fetch(`${SB_URL}/rest/v1/event_mitspieler?termin_id=eq.${Number(terminId)}&select=id,name,selbst,created_by${alt?"":",verhaeltnis,kader(name)"}&order=id.asc`,{headers:sbAuthHeaders()});
@@ -1615,7 +1613,7 @@ async function elternTurnierRender(terminId,datum){
   const zeilen=liste.length
     ? liste.map(x=>`<div class="et-zeile" style="display:flex;align-items:center;gap:8px;min-height:44px;border-top:1px solid var(--rand-bedien);font-size:var(--s-text)">
         <span style="flex:1;min-width:0;overflow-wrap:anywhere"><b>${esc(x.name)}</b> <span style="color:var(--text2);font-size:var(--s-klein)">· ${esc(x.verhaeltnis||(x.selbst?"Elternteil":"von einer Familie eingetragen"))}${x.kader&&x.kader.name?" · Familie "+esc(String(x.kader.name).split(" ")[0]):""}</span></span>
-        <button class="btn btn-sm" type="button" onclick="elternTurnierEntfernen(${Number(x.id)},${Number(terminId)},'${datum}')" aria-label="${esc(x.name)} aus der Liste nehmen" style="flex:none;min-width:44px;justify-content:center"><i class="ti ti-x" aria-hidden="true"></i></button>
+        ${typeof etNameKnopf=="function"?etNameKnopf(x,terminId,datum):""}<button class="btn btn-sm" type="button" onclick="elternTurnierEntfernen(${Number(x.id)},${Number(terminId)},'${datum}')" aria-label="${esc(x.name)} aus der Liste nehmen" style="flex:none;min-width:44px;justify-content:center"><i class="ti ti-x" aria-hidden="true"></i></button>
       </div>`).join("")
     : `<div style="font-size:var(--s-text);color:var(--text2);padding:8px 0">Noch niemand eingetragen. Die Eltern sehen den Termin mit dem Knopf „Ich spiele mit“.</div>`;
   box.innerHTML=`<div id="et-anzahl" style="font-size:var(--s-karte);font-weight:800;margin-bottom:4px">${liste.length} Erwachsene${liste.length===1?"r":""} ${liste.length===1?"spielt":"spielen"} mit</div>
