@@ -1157,7 +1157,7 @@ async function elternDashLoad(){
   html+='<div id="saison-slot"></div>';   // v944: Saison-Gruß mit Adler (saisonGruss), direkt unter dem Kopf
   html+=`<section id="fuer-euch" class="fe" aria-label="Für euch" hidden>
     <div class="fe-kopf"><span class="fe-titel">📌 Für euch</span><span id="fe-zahl" class="fe-zahl" aria-live="polite"></span></div>
-    <div id="fe-bahn" class="fe-bahn" tabindex="-1"><div id="video-slot"></div><div id="turniere-slot"></div><div id="akademie-melde-slot"></div><div id="eltern-offen-slot"></div><div id="nest-bogen-slot"></div><div id="feier-slot"></div><div id="mitspielen-slot"></div><div id="mitfahrt-slot"></div><div id="fe-todo-slot"><button id="eltern-todo-btn" class="btn btn-zeile" onclick="elternCatOpen('todo')" style="display:none;">
+    <div id="fe-bahn" class="fe-bahn" tabindex="-1"><div id="adlername-slot"></div><div id="video-slot"></div><div id="turniere-slot"></div><div id="akademie-melde-slot"></div><div id="eltern-offen-slot"></div><div id="nest-bogen-slot"></div><div id="feier-slot"></div><div id="mitspielen-slot"></div><div id="mitfahrt-slot"></div><div id="fe-todo-slot"><button id="eltern-todo-btn" class="btn btn-zeile" onclick="elternCatOpen('todo')" style="display:none;">
     <span aria-hidden="true" style="flex:none;width:40px;height:40px;border-radius:50%;background:var(--amber-bg);display:flex;align-items:center;justify-content:center;font-size:var(--s-teil);line-height:1">📌</span>
     <span style="flex:1;min-width:0"><span style="display:block;font-size:var(--s-karte);font-weight:800">Zu erledigen</span><span style="display:block;font-size:var(--s-klein);color:var(--text2);font-weight:400;margin-top:1px">Rückmeldungen, Mitbringen, Grillhütte, „Wie war's"</span></span>
     <span id="eltern-todo-badge" style="background:var(--amber-bg);color:var(--amber);border:1px solid var(--amber);font-weight:800;font-size:var(--s-text);border-radius:12px;padding:2px 9px"></span>
@@ -1474,6 +1474,7 @@ async function elternDashLoad(){
   elternErsatzFuellen();                       // v1004: abgesagter Termin zeigt seinen Ersatztermin
   mitspielenObenLoad();                        // v995: Kinder-Eltern-Turnier – „Spielt ihr mit?“ in „Für euch“
   if(typeof tvFuerEuch==="function")tvFuerEuch();   // v1016: neues Video zu einem Termin – 14 Tage ganz vorn in „Für euch“
+  if(typeof adlernameElternKarte==="function")adlernameElternKarte();   // v1016: Namenssuche für den Adler – ganz vorn in „Für euch“
   if(typeof mfFuellen==="function")mfFuellen(); // v1001: Mitfahr-Zeilen und „Mitfahrt gesucht“ in „Für euch“
   if(typeof feierObenLoad==="function")feierObenLoad(kids);   // v830: Karte „Weihnachtsfeier“ ganz oben (Welle 2, deshalb geprüft)
   elternBuedchenLoad();                        // v646: Grillhütte – eigener Dienst und offene zum Übernehmen

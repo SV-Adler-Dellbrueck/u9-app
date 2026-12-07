@@ -2,7 +2,9 @@
    a) Eltern: liegt ein Video zum Termin, zeigt der Termin „🎬 <Titel>“ (≥ 44 px); Tippen holt eine zeitlich begrenzte
       Adresse (sign, 7200 s) und spielt im Vollbild ohne Download-Knopf (controlsList nodownload).
    b) „Für euch“: ein Video der letzten 14 Tage steht als Karte mit „Ansehen“; ohne Video keine Karte.
-   c) Trainer: im Termin „Video zum Termin“ – Hochladen nach videos/<termin>/<id>.mp4 und Eintrag in termin_video. */
+   c) Trainer: im Termin „Video zum Termin“ – Hochladen nach videos/<termin>/<id>.mp4 und Eintrag in termin_video.
+   d) Charles 07.12.: Die offene Namenssuche steht als erste Karte in „Für euch“ („Unser Adler braucht einen Namen!“, „Zur
+      Kabine“), solange ein eigenes Kind noch keine zwei Namen hat; mit zwei Namen keine Karte. */
 "use strict";
 module.exports = async function (h) {
   const titel = "v1016 Video zum Termin: Eltern sehen es im Termin und in „Für euch“, Trainer lädt hoch";
@@ -60,5 +62,17 @@ module.exports = async function (h) {
   if (!tr.knopf || tr.hoehe < 44 || !up || !rowOk) probleme.push("c) " + JSON.stringify({ tr, up: !!up, row }));
   else zeilen.push("c) Trainer: Hochladen nach videos/112/<id>.mp4, Eintrag in termin_video");
   if (fe.length) probleme.push("Konsole: " + fe.slice(0, 2).join(" | "));
+  const karte = async (eigene) => {
+    const e = await h.starten({ start: "/eltern/index.html", warten: 1000, breite: 390, hoehe: 844,
+      supabase: h.supabaseAttrappe({ kader: h.kaderZeilen(), namenssuche: [{ id: 5, frage: "Wie soll unser Adler heißen?", bis: h.tagePlus(7) }], namensvorschlag: eigene }) });
+    const x = await e.page.evaluate(async () => { const w = ms => new Promise(z => setTimeout(z, ms)); for (let i = 0; i < 80 && typeof adlernameElternKarte !== "function"; i++) await w(100);
+      const d = document.createElement("div"); d.id = "adlername-slot"; document.body.appendChild(d); window._elternKids = [{ spieler_id: 1, kader: { name: "Kind A" } }];
+      await adlernameElternKarte(); const b = d.querySelector("button"); return { text: d.innerText, knopf: b ? Math.round(b.getBoundingClientRect().height) : 0 }; });
+    await e.schliessen(); return x;
+  };
+  const mitKarte = await karte([{ spieler_id: 1 }]), ohneKarte = await karte([{ spieler_id: 1 }, { spieler_id: 1 }]);
+  if (!/Unser Adler braucht einen Namen/.test(mitKarte.text) || !/Zur Kabine/.test(mitKarte.text) || mitKarte.knopf < 44 || ohneKarte.text.trim() !== "")
+    probleme.push("d) " + JSON.stringify({ mitKarte, ohneKarte }));
+  else zeilen.push("d) Namenssuche als Karte in „Für euch“ mit „Zur Kabine“ (≥ 44 px), mit zwei Namen keine Karte");
   return h.ergebnis(titel, !probleme.length, zeilen.concat(probleme));
 };
