@@ -2970,6 +2970,11 @@ function _skZeilen(ctx,text,maxW){ const w=String(text||"").split(/\s+/), z=[]; 
 function sonderkarteDraw(ctx,W,H,c,img){
   const f=W/260, th=SK_ART[c.art]||SK_ART.moment, t=skTexte(c), P=14*f;
   ctx.clearRect(0,0,W,H);
+  if(c._karte){   // v1014: die persönliche Karte aus dem Weihnachtsvideo – ganz, auf die Kartengröße eingepasst
+    const k=c._karte, iw=k.width||k.naturalWidth, ih=k.height||k.naturalHeight, s=Math.max(W/iw,H/ih);
+    ctx.save(); _skRR(ctx,0,0,W,H,18*f); ctx.clip(); ctx.fillStyle="#0b1d3a"; ctx.fillRect(0,0,W,H);
+    ctx.drawImage(k,(W-iw*s)/2,(H-ih*s)/2,iw*s,ih*s); ctx.restore(); return;
+  }
   const g=ctx.createLinearGradient(0,0,W*0.6,H); g.addColorStop(0,th.a); g.addColorStop(1,th.b);
   _skRR(ctx,0,0,W,H,18*f); ctx.fillStyle=g; ctx.fill(); ctx.save(); _skRR(ctx,0,0,W,H,18*f); ctx.clip();
   // Kopf
@@ -3006,7 +3011,7 @@ function sonderkarteDraw(ctx,W,H,c,img){
 }
 async function sonderkartenLaden(sid){
   try{ const r=await fetch(`${SB_URL}/rest/v1/rpc/sonderkarten_kind`,{method:"POST",headers:{...sbAuthHeaders(),'Content-Type':'application/json'},body:JSON.stringify({p_spieler:Number(sid)})});
-    const v=r.ok?await r.json():null; return Array.isArray(v)?v:null; }catch(e){ return null; }
+    const v=r.ok?await r.json():null; return Array.isArray(v)?v.map(x=>(x&&x.spieler_id==null)?{...x,spieler_id:Number(sid)}:x):null; }catch(e){ return null; }   // v1014: spieler_id für die Weihnachtskarte
 }
 function _skCanvas(c,breite){
   const cv=document.createElement("canvas"); cv.width=520; cv.height=800; const ctx=cv.getContext("2d");
@@ -3014,6 +3019,13 @@ function _skCanvas(c,breite){
   cv.style.cssText=`width:${breite}px;height:${Math.round(breite*800/520)}px;border-radius:${Math.round(breite/14)}px;display:block`;
   cv.setAttribute("role","img"); cv.setAttribute("aria-label",(SK_ART[c.art]?{spieltag:"Spieltagskarte",kapitaen:"Kapitänskarte",moment:"Momentkarte",weihnachtsfeier:"Weihnachtskarte"}[c.art]:"Sonderkarte")+" vom "+skDatum(c.datum,false));
   if(c.foto_path&&typeof fotoLoadImage==="function")fotoLoadImage(c.foto_path).then(img=>{ if(img){ c._img=img; sonderkarteDraw(ctx,520,800,c,img); } }).catch(()=>{});
+  /* v1014 (Charles 07.12.2026: „die Kinderkarte aus dem Weihnachtsvideo in die Kabine als Sonderkarte“): Liegt die Karte des
+     Kindes unter <id>/album/weihnachtskarte-<Jahr>.jpg, ersetzt sie die allgemeine Weihnachtsgrafik. Lesen dürfen sie nur das
+     Kind, seine Eltern und die Trainer (Speicherregel) – in der Team-Galerie anderer Familien bleibt die allgemeine Karte. */
+  if(c.art==="weihnachtsfeier"&&c.spieler_id!=null&&typeof fotoLoadImage==="function"){
+    if(c._karte)sonderkarteDraw(ctx,520,800,c,c._img||null);
+    else fotoLoadImage(`${Number(c.spieler_id)}/album/weihnachtskarte-${String(c.datum||"").slice(0,4)}.jpg`).then(img=>{ if(img){ c._karte=img; sonderkarteDraw(ctx,520,800,c,c._img||null); } }).catch(()=>{});
+  }
   return cv;
 }
 /* Streifen unter der eigenen Adler-Karte (Eltern-Portal und Kabine) */
@@ -3051,6 +3063,32 @@ function sonderkarteGross(c,opt){
   if(tb)tb.onclick=()=>cv.toBlob(async b=>{ if(!b)return; const file=new File([b],"adler-sonderkarte.png",{type:"image/png"});
     if(navigator.canShare&&navigator.canShare({files:[file]})){ try{ await navigator.share({files:[file],title:"Adler-Sonderkarte"}); }catch(e){} return; }
     const a=document.createElement("a"); a.href=URL.createObjectURL(b); a.download="adler-sonderkarte.png"; a.click(); },"image/png");
+}
+/* v1014: Weihnachtskarten auf einmal hochladen (Trainer, im Fenster „Album-Karten-Fotos“). Dateiname = Vorname des Kindes
+   („Kind.jpg“, Groß- und Kleinschreibung egal); jede Datei landet unter <id>/album/weihnachtskarte-<Jahr>.jpg (Lesen: Kind,
+   Eltern, Trainer). Nicht erkannte Namen werden genannt, nichts wird geraten. */
+function weihnachtskartenHochladenHtml(){
+  return `<label class="btn btn-p" style="width:100%;min-height:48px;justify-content:center;cursor:pointer;margin-bottom:6px"><input type="file" accept="image/jpeg,image/png" multiple onchange="weihnachtskartenHochladen(this)" style="position:absolute;opacity:0;width:1px;height:1px">🎄 Weihnachtskarten der Kinder hochladen</label>
+    <div style="font-size:var(--s-klein);color:var(--text2);margin-bottom:12px;line-height:1.45">Mehrere Bilder auf einmal; Dateiname = Vorname des Kindes. Jedes Kind sieht seine Karte in der Kabine als Sonderkarte „Weihnachtsfeier“, andere Familien nicht.</div>`;
+}
+async function weihnachtskartenHochladen(input){
+  const dateien=[...(input.files||[])]; if(!dateien.length)return;
+  const kader=(typeof KADER!=="undefined"?KADER:[]), jahr=String(new Date().getFullYear()), ok=[], fremd=[];
+  input.disabled=true;
+  for(const f of dateien){
+    const n=String(f.name||"").replace(/\.[^.]+$/,"").trim().toLowerCase();
+    const voll=kader.filter(x=>String(x.name||"").trim().toLowerCase()===n), vor=kader.filter(x=>String(x.name||"").trim().split(/\s+/)[0].toLowerCase()===n);
+    const k=voll.length===1?voll[0]:(vor.length===1?vor[0]:null);   // eindeutig – sonst lieber nicht zuordnen
+    const id=k?(k._id!=null?k._id:k.id):null;
+    if(id==null){ fremd.push(f.name); continue; }
+    try{
+      const blob=(typeof kindAlbumVerkleinern==="function")?await kindAlbumVerkleinern(f,1600):f;
+      const r=await fetch(`${SB_URL}/storage/v1/object/spielerfotos/${Number(id)}/album/weihnachtskarte-${jahr}.jpg`,{method:"POST",headers:{'Authorization':'Bearer '+sbToken(),'Content-Type':'image/jpeg','x-upsert':'true'},body:blob});
+      if(r.ok)ok.push(k.name); else fremd.push(f.name+" (Fehler "+r.status+")");
+    }catch(e){ fremd.push(f.name+" (nicht lesbar)"); }
+  }
+  input.disabled=false; input.value="";
+  toast(`🎄 ${ok.length} Weihnachtskarte${ok.length===1?"":"n"} hinterlegt`+(fremd.length?` · nicht zugeordnet: ${fremd.join(", ")}`:""),fremd.length?"err":undefined);
 }
 /* Trainer: Sonderkarten eines Kindes – Satz zum Spieltag, Momentkarte vergeben und löschen */
 async function sonderkartenTrainerOpen(sid){
