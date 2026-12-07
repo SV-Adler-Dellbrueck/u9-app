@@ -274,3 +274,14 @@ psql -d t -f tests/sql/supabase-attrappe.sql && psql -d t -f supabase/migrations
 Erwartet: Eltern, `anon` und direktes UPDATE scheitern; leerer Name, 41 Zeichen und ein fehlender Eintrag scheitern
 (sechs Fehler gewollt). Trainer setzt „Vorname K.“ – beide Selbst-Einträge desselben Elternteils ziehen mit, die Angaben
 tragen Vorname / K; ein Gast-Eintrag ändert die Angaben nicht; „Anders B.“ ersetzt den Vornamen, der volle Nachname bleibt.
+
+## v1015 · Name für den Adler
+
+```bash
+createdb n && psql -d n -f tests/sql/supabase-attrappe.sql && psql -d n -f tests/sql/v1015-adlername.sql
+```
+
+Erwartet: Eltern A legen zwei Vorschläge an; ein dritter, 21 Zeichen, ein fremdes Kind und eine abgelaufene Suche scheitern;
+Ändern geht; das Kinder-Konto sieht und ändert die eigenen; Eltern B sehen die fremden nicht (0); der Trainer sieht alle drei.
+Nach dem Start der Wahl scheitert Ändern, Löschen trifft nichts; Eltern legen keine Suche an; `anon` sieht nichts
+(sechs Fehlermeldungen gewollt).
