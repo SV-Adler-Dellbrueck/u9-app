@@ -92,7 +92,7 @@ async function elternFanfactsOpen(spielerId,kindName){
       <div style="${lab}">Profilbild</div>
       <div style="display:flex;align-items:center;gap:8px;margin:4px 0 10px"><input type="file" accept="image/jpeg,image/png,image/webp" onchange="elternFotoUpload(${spielerId},this)" style="font-size:var(--s-klein);flex:1">${f.foto_path?'<span style="font-size:var(--s-klein);color:var(--green)">✓ vorhanden</span>':''}</div>
       <label style="display:flex;align-items:center;gap:8px;font-size:var(--s-text);color:var(--text2);margin:6px 0 10px;min-height:44px"><input id="ff-gallery" type="checkbox" ${f.gallery_optin?"checked":""}> Kartenfoto für die Team-Familien zeigen (Opt-in)</label>
-      <div style="${lab}">Alle Fotos <span style="color:var(--text3)">· bis 6, eines davon fürs Kartenfoto</span></div>
+      <div style="${lab}">Alle Fotos <span style="color:var(--text3)">· bis ${KIND_ALBUM_MAX}, eines davon fürs Kartenfoto</span></div>
       <div id="ka-box-${spielerId}" class="ka-box" style="margin:4px 0 6px"><span style="font-size:var(--s-klein);color:var(--text3)">Lädt …</span></div>
     </details>
     <button class="btn btn-p" onclick="elternFanfactsSave(${spielerId})" style="width:100%;min-height:56px;margin-top:14px;justify-content:center;font-size:var(--s-karte)">Speichern</button>
@@ -346,10 +346,10 @@ async function elternFanfactsSave(spielerId){
   if(typeof steckbriefKarte==="function"&&document.getElementById("steckbrief-slot"))steckbriefKarte(window._elternKids||[]);
 }
 /* ── v743 (PO 04.10., Kachel „So bauen“): Fotoalbum je Kind ─────────────────────────────────────────────
-   Bis zu 6 Fotos mit Zweck; eines davon ist das Kartenfoto. Eltern (Fan-Fakten) und Trainer (Kinderprofil) pflegen
+   Bis zu 10 Fotos (bis v1012: 6) mit Zweck; eines davon ist das Kartenfoto. Eltern (Fan-Fakten) und Trainer (Kinderprofil) pflegen
    es mit denselben Funktionen. Dateien: spielerfotos/<id>/album/<name>.jpg, nicht quadratisch, längste Seite 1600 px.
    Wer was sieht, regelt die Datenbank (kind_foto): andere Familien nur das Kartenfoto und nur mit Freigabe. */
-const KIND_ALBUM_MAX=6;
+const KIND_ALBUM_MAX=10;   // v1013 (Charles 07.12.2026): 10 statt 6 – vier Steckbrief-Kacheln, Porträt und Luft für ältere Fotos
 const KIND_ALBUM_ZWECK=[["portraet","Porträt"],["aktion","Beim Fußball"],["sport","Beim Sport"],["alltag","Aus dem Alltag"],["gemalt","Selbst gemalt"],["jubel","Jubel"],["team","Mit dem Team"],["frei","Frei"]];   // v922: Steckbrief-Kacheln
 const _kindAlbum={};
 async function kindAlbumLaden(sid){
@@ -393,7 +393,7 @@ async function kindAlbumVerkleinern(file,max){
 }
 async function kindAlbumHochladen(sid,input,zweckVorgabe){   // v922: Zweck aus der Steckbrief-Kachel
   const file=input.files&&input.files[0]; if(!file)return;
-  const a=_kindAlbum[sid]; if(a&&a.liste&&a.liste.length>=KIND_ALBUM_MAX){ toast("Es sind schon 6 Fotos im Album – unter „Alle Fotos“ eines löschen.","err"); return; }
+  const a=_kindAlbum[sid]; if(a&&a.liste&&a.liste.length>=KIND_ALBUM_MAX){ toast(`Es sind schon ${KIND_ALBUM_MAX} Fotos im Album – unter „Alle Fotos“ eines löschen.`,"err"); return; }
   input.disabled=true;
   const pfad=Number(sid)+"/album/"+String((crypto&&crypto.randomUUID)?crypto.randomUUID():Date.now()).replace(/[^A-Za-z0-9_-]/g,"")+".jpg";
   try{
@@ -404,7 +404,7 @@ async function kindAlbumHochladen(sid,input,zweckVorgabe){   // v922: Zweck aus 
     const r=await fetch(`${SB_URL}/rest/v1/kind_foto`,{method:"POST",headers:{...sbAuthHeaders(),'Content-Type':'application/json','Prefer':'return=minimal'},body:JSON.stringify({spieler_id:Number(sid),pfad,zweck})});
     if(!r.ok){
       try{ await fetch(`${SB_URL}/storage/v1/object/spielerfotos/${pfad}`,{method:"DELETE",headers:{'Authorization':'Bearer '+sbToken()}}); }catch(e){}
-      toast(/6/.test(await r.text().catch(()=>""))?"Es sind schon 6 Fotos im Album.":"Das Foto ließ sich nicht ins Album legen.","err"); return;
+      toast(/höchstens/.test(await r.text().catch(()=>""))?`Es sind schon ${KIND_ALBUM_MAX} Fotos im Album.`:"Das Foto ließ sich nicht ins Album legen.","err"); return;
     }
     toast("Foto im Album ✓");
   }catch(e){ toast("Das Foto ließ sich nicht verarbeiten – ein anderes Format probieren.","err"); }
