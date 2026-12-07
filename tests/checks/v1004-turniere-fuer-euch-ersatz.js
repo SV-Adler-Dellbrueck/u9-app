@@ -40,7 +40,9 @@ module.exports = async function (h) {
     const box = document.createElement("div"); box.style.cssText = "position:fixed;inset:0;z-index:10003;background:#fff;width:390px;overflow:auto";
     box.innerHTML = '<div id="fe-bahn"><div id="turniere-slot"></div></div>'; document.body.appendChild(box);
     // Slot im echten Dashboard-Gerüst ganz vorn?
-    o.slotVorn = typeof elternDashLoad === "function" && /fe-bahn" class="fe-bahn" tabindex="-1"><div id="turniere-slot">/.test(String(elternDashLoad));
+    /* v1016 (Charles 07.12.: „Die Info zur Namensfindung vom Maskottchen sollte ganz oben angezeigt werden“): vor den
+       Turnieren stehen nur noch die zeitlich begrenzte Namenssuche und ein neues Video – danach sofort die Turniere. */
+    o.slotVorn = typeof elternDashLoad === "function" && /fe-bahn" class="fe-bahn" tabindex="-1">(<div id="adlername-slot"><\/div>)?(<div id="video-slot"><\/div>)?<div id="turniere-slot">/.test(String(elternDashLoad));
     ELTERN_TERMINE = [];
     await elternTurniereObenLoad(kids); await w(50);
     const karte = document.getElementById("turniere-oben");

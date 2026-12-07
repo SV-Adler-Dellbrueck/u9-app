@@ -239,6 +239,9 @@ async function feierObenLoad(kids){
   }catch(e){}
   /* Nur der Termin der Konfiguration zählt: gleicher Tag, gleicher Titel, Event – nie ein anderer, der zufällig zurückkommt. */
   if(!t||t.typ!=="event"||t.datum!==f.datum||String(t.titel||"").trim().toLowerCase()!==f.titel.toLowerCase()||(typeof terminFaelltAus==="function"&&terminFaelltAus(t))){ leer(); return; }
+  /* v1016 (Charles 07.12.2026: „Die Mitbringliste für die Feier heute kann ausgeblendet werden“): ab Beginn der Feier ist
+     die Karte erledigt – die Liste bleibt im Termin. */
+  if(t.datum===heute&&t.uhrzeit){ const d=new Date(), jetzt=String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0"); if(jetzt>=String(t.uhrzeit).slice(0,5)){ leer(); return; } }
   const ids=kids.map(k=>k.spieler_id).filter(x=>x!=null);
   let rsvp={}, eigene=0, antwortGeladen=false;
   try{

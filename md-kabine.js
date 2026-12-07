@@ -1837,6 +1837,24 @@ async function namenssucheAnkuendigen(){
   t.value=text; if(typeof rufeTextWachsen==="function")rufeTextWachsen(t); t.focus();
   toast("Text steht im Team-Raum – prüfen und senden");
 }
+/* v1016 (Charles 07.12.2026: „Die Info zur Namensfindung vom Maskottchen sollte ganz oben in der Eltern-App angezeigt werden“):
+   Solange die Namenssuche offen ist und ein eigenes Kind noch keine zwei Namen hat, steht sie als erste Karte in „Für euch“ –
+   mit dem Weg in die Kabine. */
+async function adlernameElternKarte(){
+  const slot=document.getElementById("adlername-slot"); if(!slot)return;
+  const kids=window._elternKids||[]; if(!kids.length){ slot.innerHTML=""; return; }
+  let suche=null, rows=[];
+  try{ const r=await fetch(`${SB_URL}/rest/v1/namenssuche?wahl_id=is.null&bis=gte.${isoLokal()}&select=id,frage,bis&order=created_at.desc&limit=1`,{headers:sbAuthHeaders()}); if(r.ok)suche=((await r.json())||[])[0]||null; }catch(e){}
+  if(suche){ try{ const r=await fetch(`${SB_URL}/rest/v1/namensvorschlag?suche_id=eq.${Number(suche.id)}&spieler_id=in.(${kids.map(k=>Number(k.spieler_id)).join(",")})&select=spieler_id`,{headers:sbAuthHeaders()}); if(r.ok)rows=(await r.json())||[]; }catch(e){} }
+  if(!document.getElementById("adlername-slot"))return;
+  const fehlt=suche?kids.filter(k=>rows.filter(x=>Number(x.spieler_id)===Number(k.spieler_id)).length<2):[];
+  if(!suche||!fehlt.length){ slot.innerHTML=""; return; }
+  const bis=new Date(suche.bis+"T12:00:00").toLocaleDateString("de-DE",{weekday:"long",day:"numeric",month:"numeric"});
+  slot.innerHTML=`<div class="card" style="padding:12px 14px;border-left:4px solid #d97706">
+    <div style="font-size:var(--s-karte);font-weight:900">🦅 Unser Adler braucht einen Namen!</div>
+    <div style="font-size:var(--s-text);color:var(--text2);margin-top:4px;line-height:1.45">Bis ${esc(bis)} darf ${fehlt.length===1&&kids.length===1?"euer Kind":"jedes Kind"} in der Kabine zwei Namen vorschlagen – gern auch zusammen mit euch. Danach wählen die Kinder aus den sechs Finalisten.</div>
+    <button type="button" class="btn btn-p" onclick="if(typeof elternKabineStart==='function')elternKabineStart();else if(typeof kabineOpen==='function')kabineOpen();" style="width:100%;min-height:52px;justify-content:center;margin-top:10px">🦅 Zur Kabine</button></div>`;
+}
 async function kabineWahlVote(wahlId,sid,idx){
   try{
     const r=await fetch(`${SB_URL}/rest/v1/kabinen_wahl_stimmen?on_conflict=wahl_id,spieler_id`,{method:"POST",headers:sbAuthHeaders({'Prefer':'resolution=merge-duplicates'}),body:JSON.stringify({wahl_id:wahlId,spieler_id:sid,wahl:idx})});

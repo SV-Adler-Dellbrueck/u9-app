@@ -438,6 +438,7 @@ function _tmdKarte(t){
     {i:"ti-users",l:"Eltern-Info",c:`mdOpen('${t.datum}','${t.typ}')`},
     ["training","spiel","turnier"].includes(t.typ)?{i:"ti-list-check",l:"Rückmeldungen im Detail",c:`rmdOpen(${Number(t.id)})`}:null,
     kommt?{i:"ti-speakerphone",l:"Ansage",c:`ansageVomTermin(${Number(t.id)})`}:null,
+    t.typ==="event"?{i:"ti-movie",l:"Video zum Termin",c:`typeof tvTrainerOpen==='function'?tvTrainerOpen(${Number(t.id)}):toast('Lädt noch – gleich nochmal','err')`}:null,   // v1016
     kommt?(()=>{const deepLink=appRoot()+"?portal&rsvp="+t.id;
       const waText=`🦅 SV Adler U9 – bitte kurz rückmelden fürs nächste ${m.label}:\n${t.titel||m.label} am ${datumStr}${zeitStr?" um "+zeitStr+" Uhr":""}${t.ort?" ("+t.ort+")":""}\n👉 Zu-/absagen: ${deepLink}`;
       return {i:"ti-bell",l:"Erinnerung",href:`https://wa.me/?text=${encodeURIComponent(waText)}`};})():null

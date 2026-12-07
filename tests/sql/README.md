@@ -293,3 +293,12 @@ Erwartet: Eltern A legen zwei Vorschläge an; ein dritter, 21 Zeichen, ein fremd
 Ändern geht; das Kinder-Konto sieht und ändert die eigenen; Eltern B sehen die fremden nicht (0); der Trainer sieht alle drei.
 Nach dem Start der Wahl scheitert Ändern, Löschen trifft nichts; Eltern legen keine Suche an; `anon` sieht nichts
 (sechs Fehlermeldungen gewollt).
+## v1016 · Video zum Termin
+
+```bash
+createdb v && psql -d v -f tests/sql/supabase-attrappe.sql && psql -d v -f tests/sql/v1016-termin-video.sql
+```
+
+Erwartet: Speicher „videos“ privat, 100 MB, nur MP4. Eltern legen kein Termin-Video an und laden keine Datei hoch;
+ein falscher Pfad scheitert (drei Fehlermeldungen gewollt). Eltern sehen Termin-Video und Dateien, ein fremdes Konto
+ohne Team und `anon` nichts.
