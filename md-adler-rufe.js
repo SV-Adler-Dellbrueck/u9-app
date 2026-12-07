@@ -1578,4 +1578,39 @@ async function rufeFehlendeErinnern(umfId,n){
   toast("🔔 Erinnerung ist unterwegs");
   if(_rf){ _rf.kennung=null; await rufeLaden(); }
 }
+/* v1010 (Charles 07.12.2026: „Elternteil von <Kind>“ hat einen Namen – „in der App grundsätzlich hinterlegen und ändern“):
+   Stift in der Mitspieler-Liste des Kinder-Eltern-Turniers (Trainer-Fenster in md-turnierplan.js). Er steht hier und nicht dort,
+   weil md-turnierplan.js zur schlanken öffentlichen Turnierseite gehört (Budget v899). Gespeichert wird über
+   mitspieler_name_setzen – bei einem Selbst-Eintrag auch in den Angaben des Elternteils und in seinen anderen Selbst-Einträgen,
+   damit der Name überall in der App gleich steht. */
+function etNameKnopf(x,terminId,datum){
+  return `<button class="btn btn-sm" type="button" data-selbst="${x.selbst?1:""}" onclick="elternTurnierNameEdit(this,${Number(x.id)},${Number(terminId)},'${esc(String(datum||""))}')" aria-label="Namen von ${esc(x.name)} ändern" style="flex:none;min-width:44px;justify-content:center"><i class="ti ti-pencil" aria-hidden="true"></i></button>`;
+}
+function elternTurnierNameEdit(knopf,id,terminId,datum){
+  const z=knopf&&knopf.closest(".et-zeile"); if(!z)return;
+  const alt=((z.querySelector("b")||{}).textContent||"").trim(), selbst=!!knopf.dataset.selbst;
+  const vorschlag=/^(Elternteil von |Ein Elternteil$)/.test(alt)?"":alt;
+  z.innerHTML=`<div style="flex:1;min-width:0;padding:6px 0">
+      <label for="et-name" style="display:block;font-size:var(--s-klein);color:var(--text2);margin-bottom:4px">${selbst?"Vorname, gern mit Anfangsbuchstabe des Nachnamens – gilt dann überall in der App":"Name in der Liste"}</label>
+      <div style="display:flex;gap:8px">
+        <input id="et-name" type="text" maxlength="40" autocomplete="off" style="flex:1;min-width:0;min-height:44px">
+        <button class="btn btn-sm btn-p" type="button" aria-label="Namen speichern" style="flex:none;min-width:44px;justify-content:center"><i class="ti ti-check" aria-hidden="true"></i></button>
+        <button class="btn btn-sm" type="button" aria-label="Abbrechen" style="flex:none;min-width:44px;justify-content:center"><i class="ti ti-x" aria-hidden="true"></i></button>
+      </div></div>`;
+  const inp=z.querySelector("input"), [ok,ab]=z.querySelectorAll("button");
+  inp.value=vorschlag; inp.placeholder=alt;
+  const zurueck=()=>{ if(typeof elternTurnierRender==="function")elternTurnierRender(terminId,datum); };
+  ab.onclick=zurueck;
+  ok.onclick=()=>elternTurnierNameSpeichern(id,inp.value,zurueck);
+  inp.onkeydown=e=>{ if(e.key==="Enter"){e.preventDefault();ok.click();} if(e.key==="Escape"){e.preventDefault();e.stopPropagation();zurueck();} };
+  inp.focus();
+}
+async function elternTurnierNameSpeichern(id,name,fertig){
+  const n=String(name||"").replace(/\s+/g," ").trim();
+  if(!n||n.length>40){ toast("Bitte einen Namen mit höchstens 40 Zeichen","err"); return; }
+  try{ const r=await fetch(`${SB_URL}/rest/v1/rpc/mitspieler_name_setzen`,{method:"POST",headers:{...sbAuthHeaders(),"Content-Type":"application/json"},body:JSON.stringify({p_id:Number(id),p_name:n})});
+    if(!r.ok){ toast("Name nicht gespeichert – bitte nochmal versuchen","err"); return; } }catch(e){ toast("Offline – Name nicht gespeichert","err"); return; }
+  toast("Name gespeichert: "+n);
+  if(fertig)fertig();
+}
 function rufeModulDa(){ return true; }

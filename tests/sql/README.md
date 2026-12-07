@@ -263,3 +263,14 @@ austragen. Eltern C bekommen Kanne 1 nicht (false), aber Kanne 2; zum Spiel mit 
 sie nicht bringen. Eltern A bringen Kanne 1 zum Training übermorgen (doppelt = ein Tee-Eintrag), tragen aus (Eintrag weg), tragen
 fürs Spiel ein; direktes Schreiben scheitert. Der Trainer sieht Namen und Termine, setzt Kanne 2 zurück; Eltern dürfen das nicht.
 Hat das Spiel begonnen, ist Kanne 1 wieder frei. Neun Fehlermeldungen im Lauf sind gewollt.
+
+## v1010 · Mitspieler-Namen ändern
+
+```bash
+psql -d t -f tests/sql/supabase-attrappe.sql && psql -d t -f supabase/migrations/20261117_v825_kinder_eltern_turnier.sql \
+  && psql -d t -f supabase/migrations/20261207_v1010_mitspieler_name.sql && psql -d t -f tests/sql/v1010-mitspieler-name.sql
+```
+
+Erwartet: Eltern, `anon` und direktes UPDATE scheitern; leerer Name, 41 Zeichen und ein fehlender Eintrag scheitern
+(sechs Fehler gewollt). Trainer setzt „Vorname K.“ – beide Selbst-Einträge desselben Elternteils ziehen mit, die Angaben
+tragen Vorname / K; ein Gast-Eintrag ändert die Angaben nicht; „Anders B.“ ersetzt den Vornamen, der volle Nachname bleibt.
