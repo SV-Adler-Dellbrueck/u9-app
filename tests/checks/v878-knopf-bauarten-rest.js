@@ -41,6 +41,7 @@ const AUSNAHMEN = [
   [/vaToggle\(|spieltagKarteOeffnen\(|wissenAuf\(|id="wissen-kachel"|kt-homekarte/, "Klappkopf/Kachel einer Karte (Leitfarbe am Rand, keine eigene Fläche)"],
   // Vollbild auf dunklem Grund
   [/gal-gross/, "Foto-Großansicht: Vollbild auf dunklem Grund"],
+  [/sbAlbumVoll\(/, "Steckbrief-Foto-Kachel bei vollem Album (v1013): dieselbe gestrichelte Kachel wie die Dateiwahl daneben – durchsichtig, Schrift wie die Umgebung"],
   [/fairplayQuizAnswer\(/, "Fairplay-Quiz: Antwortkarten auf dunklem Vollbild (richtig/falsch per Rand und Text)"],
   [/atLivePick\(|atLiveRecord\(|atLiveAction=null/, "Live-Erfassung: Steuerungen auf großem Spielfeld (Vollbild, dunkel)"]
 ];
