@@ -1613,4 +1613,21 @@ async function elternTurnierNameSpeichern(id,name,fertig){
   toast("Name gespeichert: "+n);
   if(fertig)fertig();
 }
+/* v1011 (Charles 07.12.2026, Kinder-Eltern-Turnier: „noch jemanden ergänzen pro Team namentlich“): „＋ Person“ an jeder
+   Teamkarte des Trainingsturniers (md-turnierplan.js ruft geschützt auf, Budget v899). Eltern-Teams bekommen „👤 Name“ wie
+   aus der Mitspieler-Liste, Kinder-Teams „⭐ Name“ (ein Gast ohne Kaderplatz) – beide bleiben beim Aufräumen stehen, und ein
+   Tipp schiebt sie wie jeden anderen ins nächste Team. */
+function blzPersonKnopf(i){
+  return `<button class="btn btn-sm" type="button" onclick="blzPersonPlus(${Number(i)})" style="min-height:44px;margin-top:6px;font-size:var(--s-text)"><i class="ti ti-user-plus" aria-hidden="true"></i>Person ergänzen</button>`;
+}
+async function blzPersonPlus(i){
+  const t=(typeof BLZ!=="undefined"&&BLZ&&BLZ.teams)?BLZ.teams[i]:null; if(!t)return;
+  const roh=(await frageText({emoji:"➕",titel:"Person ergänzen",sub:`Name für „${t.name}“:`,ja:"Ergänzen",einzeilig:true})||"").replace(/\s+/g," ").trim().slice(0,40);
+  if(!roh)return;
+  const vor=t.eltern?"👤 ":"⭐ ", alle=new Set(BLZ.teams.flatMap(x=>x.spieler||[]));
+  let n=vor+roh, z=2; while(alle.has(n))n=vor+roh+" ("+(z++)+")";   // eindeutig – blzCycle findet Spieler über den Namen
+  t.spieler=(t.spieler||[]).concat(n);
+  if(typeof blzSave==="function")blzSave(); if(typeof blzRender==="function")blzRender();
+  toast(roh+" ist jetzt in „"+t.name+"“");
+}
 function rufeModulDa(){ return true; }
