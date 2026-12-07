@@ -275,6 +275,24 @@ Erwartet: Eltern, `anon` und direktes UPDATE scheitern; leerer Name, 41 Zeichen 
 (sechs Fehler gewollt). Trainer setzt „Vorname K.“ – beide Selbst-Einträge desselben Elternteils ziehen mit, die Angaben
 tragen Vorname / K; ein Gast-Eintrag ändert die Angaben nicht; „Anders B.“ ersetzt den Vornamen, der volle Nachname bleibt.
 
+## v1013 · Fotoalbum 10 statt 6
+
+```bash
+createdb a && psql -d a -f tests/sql/supabase-attrappe.sql && psql -d a -f tests/sql/v1013-album-10.sql
+```
+
+Erwartet: zehn Fotos gehen hinein, das elfte scheitert mit „höchstens 10 Fotos“; ein fremder Pfad und eine fehlende
+Datei scheitern weiter (drei Fehlermeldungen gewollt).
+## v1015 · Name für den Adler
+
+```bash
+createdb n && psql -d n -f tests/sql/supabase-attrappe.sql && psql -d n -f tests/sql/v1015-adlername.sql
+```
+
+Erwartet: Eltern A legen zwei Vorschläge an; ein dritter, 21 Zeichen, ein fremdes Kind und eine abgelaufene Suche scheitern;
+Ändern geht; das Kinder-Konto sieht und ändert die eigenen; Eltern B sehen die fremden nicht (0); der Trainer sieht alle drei.
+Nach dem Start der Wahl scheitert Ändern, Löschen trifft nichts; Eltern legen keine Suche an; `anon` sieht nichts
+(sechs Fehlermeldungen gewollt).
 ## v1016 · Video zum Termin
 
 ```bash

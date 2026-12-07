@@ -1231,7 +1231,7 @@ function kabineHome(ganz){
     <div id="kab-level" style="padding:0 16px 8px"></div>
     <div id="kab-heute">
       <div id="kab-lob"></div><div id="kab-countdown"></div><div id="kab-nest-hinweis"></div><div id="kab-reveal"></div>
-      <div id="kab-pack"></div><div id="kab-post"></div><div id="kab-wahl"></div><div id="kab-milestone"></div>
+      <div id="kab-pack"></div><div id="kab-post"></div><div id="kab-name"></div><div id="kab-wahl"></div><div id="kab-milestone"></div>
     </div>
     <div id="kab-zeit"></div>
     <!-- Stimmungs-Check („Wie war das Training?") vorerst ausgeblendet (PO) -->
@@ -1251,6 +1251,7 @@ function kabineHome(ganz){
   if(typeof kabineNestHinweisLoad==="function")kabineNestHinweisLoad();   // v734: „Du bist im nächsten Adler Nest!“
   kabinePackLoad();                                             // H3: Spieltag-Packliste
   kabinePostLoad();                                             // I-A: 📬 Adler-Post (Kudos + Genesungsgrüße)
+  if(typeof kabineNamenLoad==="function")kabineNamenLoad();       // v1015: 🦅 Namen für den Adler vorschlagen
   kabineWahlLoad();                                             // I-A: 🗳️ Kabinen-Wahl
   kabineZeitAnzeige();                                          // Restzeit-Hinweis (v636: ohne Buchung)
   // kabineStimmungLoad();  // H2 – vom PO vorerst ausgeblendet                                         // H2: Kinder-Stimmungs-Check
@@ -1707,6 +1708,134 @@ async function kabineWahlLoad(){
       </div>`;}).join("")}
     <div style="font-size:10.5px;opacity:.75;margin-top:8px">Danke fürs Abstimmen – das Ergebnis wächst, wenn mehr Adler wählen!</div>
   </div>`;
+}
+/* v1015 · Name für den Adler (Charles 07.12.2026, Entwurf freigegeben): Solange eine Namenssuche offen ist (Stichtag, noch keine
+   Abstimmung), schlägt jedes Kind in der Kabine zwei Namen vor – gern zusammen mit Mama oder Papa. Die anderen sehen die Namen
+   erst bei der Abstimmung (Leseregel der Datenbank). Danach stellt der Trainer sechs Finalisten in die Kabinen-Wahl (I-A). */
+let _kabName=null;
+async function kabineNamenLoad(bearbeiten){
+  const el=document.getElementById("kab-name"); if(!el)return;
+  const kids=window._elternKids||[]; if(!kids.length){ el.innerHTML=""; return; }
+  const heute=isoLokal();   // Berliner Datum (core.js, Welle 1)
+  let suche=null, rows=[];
+  try{ const r=await fetch(`${SB_URL}/rest/v1/namenssuche?wahl_id=is.null&bis=gte.${heute}&select=id,frage,bis&order=created_at.desc&limit=1`,{headers:sbAuthHeaders()});
+    if(r.ok)suche=((await r.json())||[])[0]||null; }catch(e){}
+  if(!suche){ el.innerHTML=""; return; }
+  try{ const r=await fetch(`${SB_URL}/rest/v1/namensvorschlag?suche_id=eq.${Number(suche.id)}&spieler_id=in.(${kids.map(k=>Number(k.spieler_id)).join(",")})&select=spieler_id,nr,name`,{headers:sbAuthHeaders()});
+    if(r.ok)rows=(await r.json())||[]; }catch(e){}
+  const namen=sid=>[1,2].map(n=>((rows.find(x=>Number(x.spieler_id)===Number(sid)&&x.nr===n)||{}).name)||"");
+  const kid=(bearbeiten!=null&&kids.find(k=>Number(k.spieler_id)===Number(bearbeiten)))||kids.find(k=>!namen(k.spieler_id).every(Boolean))||kids[0];
+  const sid=Number(kid.spieler_id), [n1,n2]=namen(sid), fertig=n1&&n2&&bearbeiten==null;
+  _kabName={suche:suche.id};
+  const d=new Date(suche.bis+"T12:00:00"), bisTxt=d.toLocaleDateString("de-DE",{weekday:"long",day:"2-digit",month:"2-digit"});
+  const wer=kids.length>1?" – "+esc((kid.kader&&kid.kader.name)||""):"";
+  if(fertig){
+    el.innerHTML=`<div style="margin:2px 16px 8px;background:rgba(255,255,255,.12);border-radius:16px;padding:12px 14px;color:#fff">
+      <div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.6px;opacity:.85">✅ ${esc(suche.frage)}${wer}</div>
+      <div style="font-size:16px;font-weight:900;margin:4px 0 2px">Deine Namen: ${esc(n1)} · ${esc(n2)}</div>
+      <div style="font-size:12.5px;opacity:.85">Danke! Ändern geht bis ${esc(bisTxt)}. Danach stimmen alle Adler ab.</div>
+      <button type="button" onclick="kabineNamenLoad(${sid})" style="width:100%;min-height:48px;margin-top:10px;border:none;border-radius:12px;background:rgba(255,255,255,.2);color:#fff;font-weight:800;font-size:15px;font-family:inherit;cursor:pointer">Ändern</button></div>`;
+    return;
+  }
+  const feld=(i,v,ph)=>`<input id="kab-name-${i}" maxlength="20" autocomplete="off" value="${esc(v)}" placeholder="${ph}" aria-label="Vorschlag ${i}" style="display:block;width:100%;box-sizing:border-box;min-height:48px;margin-top:8px;border-radius:12px;border:2px solid rgba(255,255,255,.55);background:rgba(255,255,255,.15);color:#fff;font-weight:700;font-size:17px;font-family:inherit;padding:0 12px">`;
+  el.innerHTML=`<div style="margin:2px 16px 8px;background:linear-gradient(135deg,rgba(250,204,21,.4),rgba(217,119,6,.3));border-radius:16px;padding:12px 14px;color:#fff">
+    <div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.6px;opacity:.9">🦅 Bis ${esc(bisTxt)}${wer}</div>
+    <div style="font-size:17px;font-weight:900;margin:4px 0 4px">${esc(suche.frage)}</div>
+    <div style="font-size:13px;opacity:.92;line-height:1.4">Du darfst zwei Namen vorschlagen – gern auch zusammen mit Mama oder Papa. Danach stimmen alle Adler ab!</div>
+    ${feld(1,n1,"Dein erster Name")}${feld(2,n2,"Dein zweiter Name")}
+    <button type="button" onclick="kabineNamenSpeichern(${sid})" style="width:100%;min-height:48px;margin-top:12px;border:none;border-radius:12px;background:#facc15;color:#422006;font-weight:900;font-size:16px;font-family:inherit;cursor:pointer">Vorschläge abgeben 🦅</button>
+    <div style="font-size:12px;opacity:.85;margin-top:8px;line-height:1.4">Du kannst sie bis ${esc(bisTxt)} noch ändern. Die anderen sehen deine Namen erst bei der Abstimmung.</div></div>`;
+}
+async function kabineNamenSpeichern(sid){
+  if(!_kabName)return;
+  const werte=[1,2].map(i=>String(document.getElementById("kab-name-"+i)?.value||"").replace(/\s+/g," ").trim().slice(0,20));
+  if(!werte.some(Boolean)){ toast("Schreib mindestens einen Namen","err"); return; }
+  try{
+    const neu=werte.map((name,i)=>({suche_id:_kabName.suche,spieler_id:Number(sid),nr:i+1,name})).filter(x=>x.name);
+    const r=await fetch(`${SB_URL}/rest/v1/namensvorschlag?on_conflict=suche_id,spieler_id,nr`,{method:"POST",headers:sbAuthHeaders({'Prefer':'resolution=merge-duplicates,return=minimal'}),body:JSON.stringify(neu)});
+    if(!r.ok){ toast("Hat nicht geklappt – nochmal versuchen","err"); return; }
+    const leer=werte.map((v,i)=>v?null:i+1).filter(Boolean);
+    if(leer.length)await fetch(`${SB_URL}/rest/v1/namensvorschlag?suche_id=eq.${Number(_kabName.suche)}&spieler_id=eq.${Number(sid)}&nr=in.(${leer.join(",")})`,{method:"DELETE",headers:sbAuthHeaders()});
+  }catch(e){ toast("Kein Netz – nochmal versuchen","err"); return; }
+  try{navigator.vibrate&&navigator.vibrate([30,40,60]);}catch(e){}
+  toast("🦅 Danke für deine Namen!");
+  kabineNamenLoad();
+}
+/* v1015 · Trainer: Namenssuche auswerten – Finalisten wählen (bis 6), Kabinen-Wahl starten, Ankündigung vorbereiten */
+const NS_ANKUENDIGUNG="🦅 Unser Adler braucht einen Namen! Bis %BIS% darf jedes Kind in der Kabine zwei Namen vorschlagen – gern auch zusammen mit euch. Danach wählen die Kinder aus den sechs Finalisten ihren Lieblingsnamen. Bitte gebt euren Kindern dafür kurz das Handy für die Kabine.";
+let _nsT=null;
+async function namenssucheTrainerOpen(){
+  document.getElementById("ns-modal")?.remove();
+  const m=document.createElement("div"); m.id="ns-modal"; m.setAttribute("role","dialog"); m.setAttribute("aria-modal","true"); m.setAttribute("aria-label","Name für den Adler");
+  m.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:10002;display:flex;align-items:flex-start;justify-content:center;padding:16px;overflow-y:auto";
+  m.onclick=e=>{ if(e.target===m)m.remove(); };
+  m.innerHTML=`<div style="background:var(--surface);color:var(--text);border-radius:16px;padding:16px;max-width:460px;width:100%;margin:auto;box-sizing:border-box">
+    ${typeof mdlHead==="function"?mdlHead("ns-modal","🦅","Name für den Adler","Kinder schlagen vor, du wählst die Finalisten","#d97706"):""}
+    <div id="ns-body"><div style="color:var(--text2);padding:12px 0">Lädt …</div></div></div>`;
+  document.body.appendChild(m);
+  let suche=null, rows=[];
+  try{ const r=await fetch(`${SB_URL}/rest/v1/namenssuche?select=id,frage,bis,wahl_id&order=created_at.desc&limit=1`,{headers:sbAuthHeaders()}); if(r.ok)suche=((await r.json())||[])[0]||null; }catch(e){}
+  const box=document.getElementById("ns-body"); if(!box)return;
+  if(!suche){ box.innerHTML=`<div style="font-size:var(--s-text);color:var(--text2);padding:8px 0">Keine Namenssuche angelegt.</div>`; return; }
+  try{ const r=await fetch(`${SB_URL}/rest/v1/namensvorschlag?suche_id=eq.${Number(suche.id)}&select=spieler_id,nr,name`,{headers:sbAuthHeaders()}); if(r.ok)rows=(await r.json())||[]; }catch(e){}
+  const kader=(typeof KADER!=="undefined"?KADER:[]).filter(k=>k.aktiv!==false);
+  const kidName=id=>{ const k=(typeof KADER!=="undefined"?KADER:[]).find(x=>Number(x._id!=null?x._id:x.id)===Number(id)); return k?k.name:"?"; };
+  const gruppen={};
+  rows.forEach(x=>{ const key=String(x.name||"").trim().toLowerCase(); if(!key)return; const g=gruppen[key]||(gruppen[key]={schreib:{},kinder:new Set(),n:0}); g.n++; g.schreib[x.name.trim()]=(g.schreib[x.name.trim()]||0)+1; g.kinder.add(kidName(x.spieler_id)); });
+  const liste=Object.values(gruppen).map(g=>({name:Object.entries(g.schreib).sort((a,b)=>b[1]-a[1])[0][0],n:g.n,kinder:[...g.kinder].sort()})).sort((a,b)=>b.n-a.n||a.name.localeCompare(b.name,"de"));
+  const mit=new Set(rows.map(x=>Number(x.spieler_id))).size;
+  _nsT={suche,liste,wahl:new Set(liste.slice(0,6).map(x=>x.name))};
+  const bisTxt=new Date(suche.bis+"T12:00:00").toLocaleDateString("de-DE",{weekday:"short",day:"2-digit",month:"2-digit"});
+  box.innerHTML=`<div style="font-size:var(--s-text);color:var(--text2);margin-bottom:10px;line-height:1.45">${esc(suche.frage)} · Vorschläge bis ${esc(bisTxt)}<br><b style="color:var(--text)">${mit} von ${kader.length} Kindern</b> haben vorgeschlagen · ${liste.length} verschiedene Namen${suche.wahl_id?"<br>✅ Die Abstimmung läuft bereits in der Kabine.":""}</div>
+    ${suche.wahl_id?"":`<div id="ns-zahl" style="font-weight:800;margin-bottom:6px"></div>`}
+    <div id="ns-liste"></div>
+    <div style="font-size:var(--s-klein);color:var(--text2);margin:8px 0 4px">Wer was vorgeschlagen hat, siehst nur du – zum Nachfragen bei unklaren Namen.</div>
+    ${suche.wahl_id?"":`<button type="button" id="ns-start" class="btn btn-p" onclick="namenssucheWahlStarten()" style="width:100%;min-height:52px;justify-content:center;margin-top:8px"></button>`}
+    <button type="button" class="btn" onclick="namenssucheAnkuendigen()" style="width:100%;min-height:48px;justify-content:center;margin-top:8px">📣 Ankündigung an die Eltern</button>`;
+  namenssucheListe();
+}
+function namenssucheListe(){
+  const el=document.getElementById("ns-liste"); if(!el||!_nsT)return;
+  const zu=!!_nsT.suche.wahl_id;
+  el.innerHTML=_nsT.liste.length?_nsT.liste.map((x,i)=>{ const an=_nsT.wahl.has(x.name);
+    return `<label style="display:flex;align-items:center;gap:10px;border:1px solid var(--rand-bedien);border-radius:12px;padding:8px 10px;margin-bottom:6px;min-height:44px;box-sizing:border-box;cursor:${zu?"default":"pointer"}">
+      ${zu?"":`<input type="checkbox" ${an?"checked":""} onchange="namenssucheWahl(${i},this.checked)" style="width:24px;height:24px;flex:none">`}
+      <span style="flex:1;min-width:0"><b>${esc(x.name)}</b><span style="display:block;font-size:var(--s-klein);color:var(--text2)">${x.kinder.map(esc).join(", ")}</span></span>
+      <span style="font-size:var(--s-klein);color:var(--text2);flex:none">${x.n}×</span></label>`; }).join("")
+    :`<div style="font-size:var(--s-text);color:var(--text2);padding:6px 0">Noch keine Vorschläge – kündige die Suche über die Adler-Rufe an.</div>`;
+  const z=document.getElementById("ns-zahl"); if(z)z.textContent=`Wähle bis zu 6 Finalisten (${_nsT.wahl.size} gewählt)`;
+  const b=document.getElementById("ns-start"); if(b){ const n=_nsT.wahl.size; b.disabled=n<2; b.innerHTML=`🗳️ Abstimmung mit ${n} Namen starten`; }
+}
+function namenssucheWahl(i,an){
+  if(!_nsT)return; const x=_nsT.liste[i]; if(!x)return;
+  if(an&&_nsT.wahl.size>=6){ toast("Höchstens 6 Finalisten","err"); namenssucheListe(); return; }
+  if(an)_nsT.wahl.add(x.name); else _nsT.wahl.delete(x.name);
+  namenssucheListe();
+}
+async function namenssucheWahlStarten(){
+  if(!_nsT||_nsT.wahl.size<2)return;
+  const optionen=_nsT.liste.map(x=>x.name).filter(n=>_nsT.wahl.has(n));
+  if(typeof frageJaNein==="function"&&!await frageJaNein({emoji:"🗳️",titel:"Abstimmung starten?",text:`Die Kinder stimmen in der Kabine über ${optionen.length} Namen ab: ${optionen.join(", ")}. Danach lassen sich keine Namen mehr vorschlagen.`,ja:"Starten"}))return;
+  try{
+    const r=await fetch(`${SB_URL}/rest/v1/kabinen_wahl`,{method:"POST",headers:sbAuthHeaders({'Prefer':'return=representation'}),body:JSON.stringify({frage:_nsT.suche.frage,optionen})});
+    const w=r.ok?((await r.json())||[])[0]:null;
+    if(!w){ toast("Abstimmung ließ sich nicht starten","err"); return; }
+    const u=await fetch(`${SB_URL}/rest/v1/namenssuche?id=eq.${Number(_nsT.suche.id)}`,{method:"PATCH",headers:sbAuthHeaders({'Prefer':'return=minimal'}),body:JSON.stringify({wahl_id:w.id})});
+    if(!u.ok){ toast("Abstimmung läuft, die Suche ist aber noch offen – bitte nochmal öffnen","err"); }
+  }catch(e){ toast("Kein Netz","err"); return; }
+  toast("🗳️ Die Abstimmung läuft in der Kabine");
+  namenssucheTrainerOpen();
+}
+async function namenssucheAnkuendigen(){
+  const bis=_nsT&&_nsT.suche?new Date(_nsT.suche.bis+"T12:00:00").toLocaleDateString("de-DE",{weekday:"long",day:"numeric",month:"numeric"}):"";
+  const text=NS_ANKUENDIGUNG.replace("%BIS%",bis||"zum Stichtag");
+  document.getElementById("ns-modal")?.remove();
+  if(typeof rufeOpen!=="function"){ toast("Adler-Rufe laden noch – gleich nochmal","err"); return; }
+  await rufeOpen();
+  for(let i=0;i<30&&!document.getElementById("rufe-text");i++)await new Promise(r=>setTimeout(r,100));
+  const t=document.getElementById("rufe-text"); if(!t)return;
+  t.value=text; if(typeof rufeTextWachsen==="function")rufeTextWachsen(t); t.focus();
+  toast("Text steht im Team-Raum – prüfen und senden");
 }
 async function kabineWahlVote(wahlId,sid,idx){
   try{
@@ -2841,6 +2970,11 @@ function _skZeilen(ctx,text,maxW){ const w=String(text||"").split(/\s+/), z=[]; 
 function sonderkarteDraw(ctx,W,H,c,img){
   const f=W/260, th=SK_ART[c.art]||SK_ART.moment, t=skTexte(c), P=14*f;
   ctx.clearRect(0,0,W,H);
+  if(c._karte){   // v1014: die persönliche Karte aus dem Weihnachtsvideo – ganz, auf die Kartengröße eingepasst
+    const k=c._karte, iw=k.width||k.naturalWidth, ih=k.height||k.naturalHeight, s=Math.max(W/iw,H/ih);
+    ctx.save(); _skRR(ctx,0,0,W,H,18*f); ctx.clip(); ctx.fillStyle="#0b1d3a"; ctx.fillRect(0,0,W,H);
+    ctx.drawImage(k,(W-iw*s)/2,(H-ih*s)/2,iw*s,ih*s); ctx.restore(); return;
+  }
   const g=ctx.createLinearGradient(0,0,W*0.6,H); g.addColorStop(0,th.a); g.addColorStop(1,th.b);
   _skRR(ctx,0,0,W,H,18*f); ctx.fillStyle=g; ctx.fill(); ctx.save(); _skRR(ctx,0,0,W,H,18*f); ctx.clip();
   // Kopf
@@ -2877,7 +3011,7 @@ function sonderkarteDraw(ctx,W,H,c,img){
 }
 async function sonderkartenLaden(sid){
   try{ const r=await fetch(`${SB_URL}/rest/v1/rpc/sonderkarten_kind`,{method:"POST",headers:{...sbAuthHeaders(),'Content-Type':'application/json'},body:JSON.stringify({p_spieler:Number(sid)})});
-    const v=r.ok?await r.json():null; return Array.isArray(v)?v:null; }catch(e){ return null; }
+    const v=r.ok?await r.json():null; return Array.isArray(v)?v.map(x=>(x&&x.spieler_id==null)?{...x,spieler_id:Number(sid)}:x):null; }catch(e){ return null; }   // v1014: spieler_id für die Weihnachtskarte
 }
 function _skCanvas(c,breite){
   const cv=document.createElement("canvas"); cv.width=520; cv.height=800; const ctx=cv.getContext("2d");
@@ -2885,6 +3019,13 @@ function _skCanvas(c,breite){
   cv.style.cssText=`width:${breite}px;height:${Math.round(breite*800/520)}px;border-radius:${Math.round(breite/14)}px;display:block`;
   cv.setAttribute("role","img"); cv.setAttribute("aria-label",(SK_ART[c.art]?{spieltag:"Spieltagskarte",kapitaen:"Kapitänskarte",moment:"Momentkarte",weihnachtsfeier:"Weihnachtskarte"}[c.art]:"Sonderkarte")+" vom "+skDatum(c.datum,false));
   if(c.foto_path&&typeof fotoLoadImage==="function")fotoLoadImage(c.foto_path).then(img=>{ if(img){ c._img=img; sonderkarteDraw(ctx,520,800,c,img); } }).catch(()=>{});
+  /* v1014 (Charles 07.12.2026: „die Kinderkarte aus dem Weihnachtsvideo in die Kabine als Sonderkarte“): Liegt die Karte des
+     Kindes unter <id>/album/weihnachtskarte-<Jahr>.jpg, ersetzt sie die allgemeine Weihnachtsgrafik. Lesen dürfen sie nur das
+     Kind, seine Eltern und die Trainer (Speicherregel) – in der Team-Galerie anderer Familien bleibt die allgemeine Karte. */
+  if(c.art==="weihnachtsfeier"&&c.spieler_id!=null&&typeof fotoLoadImage==="function"){
+    if(c._karte)sonderkarteDraw(ctx,520,800,c,c._img||null);
+    else fotoLoadImage(`${Number(c.spieler_id)}/album/weihnachtskarte-${String(c.datum||"").slice(0,4)}.jpg`).then(img=>{ if(img){ c._karte=img; sonderkarteDraw(ctx,520,800,c,c._img||null); } }).catch(()=>{});
+  }
   return cv;
 }
 /* Streifen unter der eigenen Adler-Karte (Eltern-Portal und Kabine) */
@@ -2922,6 +3063,32 @@ function sonderkarteGross(c,opt){
   if(tb)tb.onclick=()=>cv.toBlob(async b=>{ if(!b)return; const file=new File([b],"adler-sonderkarte.png",{type:"image/png"});
     if(navigator.canShare&&navigator.canShare({files:[file]})){ try{ await navigator.share({files:[file],title:"Adler-Sonderkarte"}); }catch(e){} return; }
     const a=document.createElement("a"); a.href=URL.createObjectURL(b); a.download="adler-sonderkarte.png"; a.click(); },"image/png");
+}
+/* v1014: Weihnachtskarten auf einmal hochladen (Trainer, im Fenster „Album-Karten-Fotos“). Dateiname = Vorname des Kindes
+   („Kind.jpg“, Groß- und Kleinschreibung egal); jede Datei landet unter <id>/album/weihnachtskarte-<Jahr>.jpg (Lesen: Kind,
+   Eltern, Trainer). Nicht erkannte Namen werden genannt, nichts wird geraten. */
+function weihnachtskartenHochladenHtml(){
+  return `<label class="btn btn-p" style="width:100%;min-height:48px;justify-content:center;cursor:pointer;margin-bottom:6px"><input type="file" accept="image/jpeg,image/png" multiple onchange="weihnachtskartenHochladen(this)" style="position:absolute;opacity:0;width:1px;height:1px">🎄 Weihnachtskarten der Kinder hochladen</label>
+    <div style="font-size:var(--s-klein);color:var(--text2);margin-bottom:12px;line-height:1.45">Mehrere Bilder auf einmal; Dateiname = Vorname des Kindes. Jedes Kind sieht seine Karte in der Kabine als Sonderkarte „Weihnachtsfeier“, andere Familien nicht.</div>`;
+}
+async function weihnachtskartenHochladen(input){
+  const dateien=[...(input.files||[])]; if(!dateien.length)return;
+  const kader=(typeof KADER!=="undefined"?KADER:[]), jahr=String(new Date().getFullYear()), ok=[], fremd=[];
+  input.disabled=true;
+  for(const f of dateien){
+    const n=String(f.name||"").replace(/\.[^.]+$/,"").trim().toLowerCase();
+    const voll=kader.filter(x=>String(x.name||"").trim().toLowerCase()===n), vor=kader.filter(x=>String(x.name||"").trim().split(/\s+/)[0].toLowerCase()===n);
+    const k=voll.length===1?voll[0]:(vor.length===1?vor[0]:null);   // eindeutig – sonst lieber nicht zuordnen
+    const id=k?(k._id!=null?k._id:k.id):null;
+    if(id==null){ fremd.push(f.name); continue; }
+    try{
+      const blob=(typeof kindAlbumVerkleinern==="function")?await kindAlbumVerkleinern(f,1600):f;
+      const r=await fetch(`${SB_URL}/storage/v1/object/spielerfotos/${Number(id)}/album/weihnachtskarte-${jahr}.jpg`,{method:"POST",headers:{'Authorization':'Bearer '+sbToken(),'Content-Type':'image/jpeg','x-upsert':'true'},body:blob});
+      if(r.ok)ok.push(k.name); else fremd.push(f.name+" (Fehler "+r.status+")");
+    }catch(e){ fremd.push(f.name+" (nicht lesbar)"); }
+  }
+  input.disabled=false; input.value="";
+  toast(`🎄 ${ok.length} Weihnachtskarte${ok.length===1?"":"n"} hinterlegt`+(fremd.length?` · nicht zugeordnet: ${fremd.join(", ")}`:""),fremd.length?"err":undefined);
 }
 /* Trainer: Sonderkarten eines Kindes – Satz zum Spieltag, Momentkarte vergeben und löschen */
 async function sonderkartenTrainerOpen(sid){

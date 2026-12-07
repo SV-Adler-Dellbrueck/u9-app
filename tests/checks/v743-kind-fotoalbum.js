@@ -8,7 +8,7 @@
       (Seitenverhältnis bleibt), längste Seite höchstens 1600
    c) Kartenfoto setzen ruft kind_foto_als_karte(p_spieler, p_id); Zweck ändern schreibt nur den Zweck
    d) Löschen fragt nach und entfernt Zeile und Datei
-   e) Mit 6 Fotos kein „Foto hinzufügen“
+   e) Mit vollem Album kein „Foto hinzufügen“ (seit v1013: 10 statt 6 Fotos, Charles 07.12.2026)
    f) Eltern: dasselbe Album in den Fan-Fakten des eigenen Kindes */
 "use strict";
 module.exports = async function (h) {
@@ -60,9 +60,9 @@ module.exports = async function (h) {
   const f1 = s.fehler(); await s.schliessen();
   if (r.fehlt) return h.ergebnis("v743 Fotoalbum je Kind", false, ["kindAlbumRender oder kinderProfilOpen fehlt"]);
   const a = r.a || {};
-  if (a.fotos !== 2 || a.karte.join("|") !== "true:⭐ Kartenfoto|false:☆ Als Kartenfoto" || !/Foto hinzufügen\s*2 von 6/.test(a.neu || "") || a.zweck.join() !== "portraet,aktion" || a.klein.length || !/nur das Kartenfoto/.test(a.text || ""))
+  if (a.fotos !== 2 || a.karte.join("|") !== "true:⭐ Kartenfoto|false:☆ Als Kartenfoto" || !/Foto hinzufügen\s*2 von 10/.test(a.neu || "") || a.zweck.join() !== "portraet,aktion" || a.klein.length || !/nur das Kartenfoto/.test(a.text || ""))
     probleme.push(`a) Album im Profil: ${JSON.stringify(a)}`);
-  zeilen.push(`a) Profil: 2 Fotos, „⭐ Kartenfoto“ (aria-pressed), Zweck-Auswahl, „Foto hinzufügen · 2 von 6“, alles ≥ 44 px`);
+  zeilen.push(`a) Profil: 2 Fotos, „⭐ Kartenfoto“ (aria-pressed), Zweck-Auswahl, „Foto hinzufügen · 2 von 10“, alles ≥ 44 px`);
   const hoch = speicher.find(x => /^POST spielerfotos\//.test(x)) || "";
   const ins = gesendet.find(x => /^POST kind_foto /.test(x)) || "";
   if (!new RegExp(`^POST spielerfotos/${id}/album/[A-Za-z0-9_-]+\\.jpg$`).test(hoch) || !/"zweck":"frei"/.test(ins) || !new RegExp(`"spieler_id":${id}`).test(ins) || r.groesse.join("x") !== "1600x800")
@@ -74,7 +74,7 @@ module.exports = async function (h) {
   if (!r.frage || !gesendet.some(x => /^DELETE kind_foto /.test(x)) || !speicher.some(x => x === `DELETE spielerfotos/${id}/album/b.jpg`)) probleme.push(`d) Löschen: ${r.frage} ${JSON.stringify(gesendet)} ${JSON.stringify(speicher)}`);
   zeilen.push("d) Löschen fragt nach, entfernt Zeile und Datei");
   // e/f) Eltern mit 6 Fotos
-  album = [1, 2, 3, 4, 5, 6].map(n => ({ id: 20 + n, pfad: `${id}/album/f${n}.jpg`, zweck: "frei", karte: false, created_at: "2026-10-0" + n + "T10:00:00Z" }));
+  album = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => ({ id: 20 + n, pfad: `${id}/album/f${n}.jpg`, zweck: "frei", karte: false, created_at: "2026-10-0" + n + "T10:00:00Z" }));
   const e = await h.starten({ start: "/eltern/index.html", warten: 1000, breite: 390, hoehe: 844, supabase: attrappe() });
   await mitStorage(e);
   const re = await e.page.evaluate(async ({ id }) => {
@@ -85,8 +85,8 @@ module.exports = async function (h) {
     return box ? { fotos: box.querySelectorAll(".ka-foto").length, neu: !!box.querySelector(".ka-neu") } : null;
   }, { id });
   const f2 = e.fehler(); await e.schliessen();
-  if (!re || re.fotos !== 6 || re.neu) probleme.push(`e/f) Eltern-Album: ${JSON.stringify(re)}`);
-  zeilen.push("e/f) Eltern: Album in den Fan-Fakten, bei 6 Fotos kein „Foto hinzufügen“");
+  if (!re || re.fotos !== 10 || re.neu) probleme.push(`e/f) Eltern-Album: ${JSON.stringify(re)}`);
+  zeilen.push("e/f) Eltern: Album in den Fan-Fakten, bei 10 Fotos kein „Foto hinzufügen“");
   const f = f1.concat(f2); if (f.length) probleme.push("Konsole: " + f.slice(0, 2).join(" | "));
   return h.ergebnis("v743 Fotoalbum je Kind", !probleme.length, zeilen.concat(probleme));
 };
