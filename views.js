@@ -7440,6 +7440,8 @@ async function renderStadionheftView(){
 /* v787 · Linien-Symbole auch in der Trainer-App (Startkacheln und Kachelseiten), gleiche Machart wie EP_ICONS in der Eltern-App (v786):
    eine Strichstärke, currentColor, aria-hidden. Unbekanntes Zeichen bleibt das Emoji – nichts fällt aus. */
 const TR_ICONS={
+  /* v1015: Adlername – Namensschild in derselben Linienart */
+  "🏷️":"<path d=\"M3 12V4.5A1.5 1.5 0 0 1 4.5 3H12l9 9-9 9z\"/><circle cx=\"7.5\" cy=\"7.5\" r=\"1.5\"/>",
   /* v910: Grillhütte – Flamme in derselben Linienart */
   "🔥":"<path d=\"M12 21c-3.9 0-6.5-2.6-6.5-6.2 0-3.3 2.4-5.6 4-7.6.3 1.9 1.2 3 2.2 3.6C12 7.6 13.3 5 15.6 3c.3 3 3 5.3 3 9.8 0 4.5-2.7 8.2-6.6 8.2z\"/><path d=\"M12 21c-1.7 0-2.8-1.2-2.8-2.9 0-1.5 1.1-2.6 2-3.6.4 1.1 1 1.6 1.6 1.9.4-1 1-1.9 1.9-2.6.2 1.4.9 2.4.9 4.1 0 1.8-1.4 3.1-3.6 3.1z\"/>",
   "🏃":"<circle cx=\"14\" cy=\"5\" r=\"2\"/><path d=\"m6 21 3.5-6 3.5 2 2-5-4-2-3 3-3-1M13 17l1.5 4M15 12l3 2 2-1\"/>",
@@ -7695,7 +7697,7 @@ function _kachelInhalt(key){
       {emo:"🦅",label:"Adler-Welt",fn:"adlerWeltOpen"},
       {emo:"🤝",label:"Unsere Regeln",fn:"codexKinderEditOpen"},
       {emo:"🗳️",label:"Kabinen-Wahl",fn:"wahlTrainerOpen"},
-      {emo:"✍️",label:"Adlername",fn:"namenssucheTrainerOpen"},
+      {emo:"🏷️",label:"Adlername",fn:"namenssucheTrainerOpen"},
       {emo:"🖼️",label:"Karten-Fotos",fn:"albumFotosOpen"},
       {emo:"🧠",label:"Quiz-Ergebnisse",fn:"go",arg:"quizresults"}
     ],col)
