@@ -274,3 +274,13 @@ psql -d t -f tests/sql/supabase-attrappe.sql && psql -d t -f supabase/migrations
 Erwartet: Eltern, `anon` und direktes UPDATE scheitern; leerer Name, 41 Zeichen und ein fehlender Eintrag scheitern
 (sechs Fehler gewollt). Trainer setzt „Vorname K.“ – beide Selbst-Einträge desselben Elternteils ziehen mit, die Angaben
 tragen Vorname / K; ein Gast-Eintrag ändert die Angaben nicht; „Anders B.“ ersetzt den Vornamen, der volle Nachname bleibt.
+
+## v1016 · Video zum Termin
+
+```bash
+createdb v && psql -d v -f tests/sql/supabase-attrappe.sql && psql -d v -f tests/sql/v1016-termin-video.sql
+```
+
+Erwartet: Speicher „videos“ privat, 100 MB, nur MP4. Eltern legen kein Termin-Video an und laden keine Datei hoch;
+ein falscher Pfad scheitert (drei Fehlermeldungen gewollt). Eltern sehen Termin-Video und Dateien, ein fremdes Konto
+ohne Team und `anon` nichts.

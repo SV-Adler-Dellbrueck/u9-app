@@ -184,5 +184,97 @@ async function taLoeschen(terminId, id) {
   toast("Anhang entfernt");
   await taTrainer(terminId);
 }
+/* ── v1016 · Video zum Termin (Charles 07.12.2026: „Das Video der Weihnachtsfeier in der App hinterlegen“) ──────────────────
+   Ein Video je Termin im geschützten Speicher „videos“: lesen nur angemeldete Team-Konten (Speicherregel), hochladen nur
+   Trainer. Abspielen über eine zeitlich begrenzte Adresse, ohne Download-Knopf (ganz verhindern lässt es sich nie).
+   Eltern: im Termin „🎬 Video ansehen“ und 14 Tage lang als erste Karte in „Für euch“. */
+async function tvLaden(terminId){
+  try{ const q=terminId!=null?`termin_id=eq.${Number(terminId)}`:`created_at=gte.${new Date(Date.now()-14*864e5).toISOString()}`;
+    const r=await fetch(`${SB_URL}/rest/v1/termin_video?${q}&select=termin_id,pfad,titel,created_at&order=created_at.desc`,{headers:sbAuthHeaders()});
+    return r.ok?((await r.json())||[]):[]; }catch(e){ return []; }
+}
+async function tvAdresse(pfad){
+  try{ const r=await fetch(`${SB_URL}/storage/v1/object/sign/videos/${pfad}`,{method:"POST",headers:{...sbAuthHeaders(),"Content-Type":"application/json"},body:JSON.stringify({expiresIn:7200})});
+    if(!r.ok)return null; const j=await r.json(); const u=j.signedURL||j.signedUrl; return u?(/^https?:/.test(u)?u:`${SB_URL}/storage/v1${u.startsWith("/")?"":"/"}${u}`):null; }catch(e){ return null; }
+}
+async function tvAbspielen(terminId){
+  const v=(await tvLaden(terminId))[0]; if(!v){ toast("Das Video ist gerade nicht erreichbar","err"); return; }
+  const url=await tvAdresse(v.pfad); if(!url){ toast("Das Video ließ sich nicht laden – bitte später nochmal","err"); return; }
+  document.getElementById("tv-modal")?.remove();
+  const m=document.createElement("div"); m.id="tv-modal"; m.setAttribute("role","dialog"); m.setAttribute("aria-modal","true"); m.setAttribute("aria-label",v.titel||"Video");
+  m.style.cssText="position:fixed;inset:0;background:#000;z-index:10080;display:flex;flex-direction:column";
+  m.innerHTML=`<div style="display:flex;align-items:center;gap:10px;padding:10px 12px;color:#fff"><div style="flex:1;min-width:0;font-weight:800">🎬 ${esc(v.titel||"Video")}</div>
+      <button type="button" class="btn" onclick="document.getElementById('tv-modal')?.remove()" aria-label="Schließen" style="min-width:44px;min-height:44px">✕</button></div>
+    <video src="${esc(url)}" controls playsinline controlsList="nodownload noremoteplayback" disablePictureInPicture oncontextmenu="return false" style="flex:1;min-height:0;width:100%;background:#000"></video>`;
+  document.body.appendChild(m);
+  const vid=m.querySelector("video"); try{ vid.play().catch(()=>{}); }catch(e){}
+}
+async function tvEltern(terminId){
+  const box=document.getElementById("td-video"); if(!box)return;
+  const v=(await tvLaden(terminId))[0];
+  if(!document.getElementById("td-video"))return;
+  box.innerHTML=v?`<button type="button" class="btn btn-p" onclick="tvAbspielen(${Number(terminId)})" style="width:100%;min-height:52px;justify-content:center;margin-top:12px"><i class="ti ti-movie" aria-hidden="true"></i>${esc(v.titel||"Video ansehen")}</button>`:"";
+}
+async function tvFuerEuch(){
+  const slot=document.getElementById("video-slot"); if(!slot)return;
+  const v=(await tvLaden(null))[0];
+  if(!document.getElementById("video-slot"))return;
+  slot.innerHTML=v?`<div class="card" style="padding:12px 14px;border-left:4px solid #b45309">
+    <div style="font-size:var(--s-karte);font-weight:900">🎬 ${esc(v.titel||"Neues Video")}</div>
+    <div style="font-size:var(--s-text);color:var(--text2);margin-top:4px">Nur für unsere Adler-Familien – bitte nicht weitergeben.</div>
+    <button type="button" class="btn btn-p" onclick="tvAbspielen(${Number(v.termin_id)})" style="width:100%;min-height:52px;justify-content:center;margin-top:10px"><i class="ti ti-movie" aria-hidden="true"></i>Ansehen</button></div>`:"";
+}
+/* Trainer: Video hochladen (mit Fortschritt), Titel, ersetzen oder entfernen */
+async function tvTrainerOpen(terminId){
+  const v=(await tvLaden(terminId))[0];
+  const t=(typeof TM_TERMINE!=="undefined"&&TM_TERMINE||[]).find(x=>Number(x.id)===Number(terminId))||{};
+  document.getElementById("tv-trainer")?.remove();
+  const m=document.createElement("div"); m.id="tv-trainer"; m.setAttribute("role","dialog"); m.setAttribute("aria-modal","true"); m.setAttribute("aria-label","Video zum Termin");
+  m.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:10070;display:flex;align-items:flex-start;justify-content:center;padding:16px;overflow-y:auto";
+  m.onclick=e=>{ if(e.target===m)m.remove(); };
+  m.innerHTML=`<div style="background:var(--surface);color:var(--text);border-radius:16px;padding:16px;max-width:460px;width:100%;margin:auto;box-sizing:border-box">
+    ${typeof mdlHead==="function"?mdlHead("tv-trainer","🎬","Video zum Termin",esc(t.titel||""),"#b45309"):""}
+    <label for="tv-titel" style="display:block;font-size:var(--s-klein);color:var(--text2);margin-top:6px">Titel für die Eltern</label>
+    <input id="tv-titel" type="text" maxlength="60" value="${esc(v?v.titel:("Unser Video – "+(t.titel||"Termin")))}" style="width:100%;box-sizing:border-box;min-height:48px;margin-top:4px">
+    <div style="font-size:var(--s-klein);color:var(--text2);margin:10px 0;line-height:1.45">${v?"Es ist schon ein Video hinterlegt. Eine neue Datei ersetzt es.":"MP4, höchstens 100 MB – am besten im WLAN hochladen."} Sehen können es nur angemeldete Familien des Teams und die Trainer.</div>
+    <label class="btn btn-p" style="width:100%;min-height:52px;justify-content:center;cursor:pointer"><input type="file" accept="video/mp4" onchange="tvHochladen(${Number(terminId)},this)" style="position:absolute;opacity:0;width:1px;height:1px"><i class="ti ti-upload" aria-hidden="true"></i>${v?"Neues Video wählen":"Video wählen und hochladen"}</label>
+    <div id="tv-fortschritt" role="status" aria-live="polite" style="font-size:var(--s-text);margin-top:10px"></div>
+    ${v?`<button type="button" class="btn" onclick="tvAbspielen(${Number(terminId)})" style="width:100%;min-height:48px;justify-content:center;margin-top:8px"><i class="ti ti-movie" aria-hidden="true"></i>Ansehen</button>
+    <button type="button" class="btn" onclick="tvTitelSpeichern(${Number(terminId)})" style="width:100%;min-height:48px;justify-content:center;margin-top:8px">Titel speichern</button>
+    <button type="button" class="btn btn-d" onclick="tvEntfernen(${Number(terminId)})" style="width:100%;min-height:48px;justify-content:center;margin-top:8px"><i class="ti ti-trash" aria-hidden="true"></i>Video entfernen</button>`:""}
+  </div>`;
+  document.body.appendChild(m);
+}
+function _tvTitel(){ return String(document.getElementById("tv-titel")?.value||"").trim().slice(0,60)||"Unser Video"; }
+async function tvHochladen(terminId,input){
+  const f=input.files&&input.files[0]; if(!f)return;
+  if(f.size>100*1048576){ toast("Das Video ist größer als 100 MB","err"); return; }
+  const alt=(await tvLaden(terminId))[0];
+  const pfad=`${Number(terminId)}/${String((crypto&&crypto.randomUUID)?crypto.randomUUID():Date.now()).replace(/[^A-Za-z0-9_-]/g,"")}.mp4`;
+  const anz=document.getElementById("tv-fortschritt"); input.disabled=true;
+  const ok=await new Promise(res=>{ const x=new XMLHttpRequest(); x.open("POST",`${SB_URL}/storage/v1/object/videos/${pfad}`);
+    x.setRequestHeader("Authorization","Bearer "+sbToken()); x.setRequestHeader("Content-Type","video/mp4");
+    x.upload.onprogress=e=>{ if(anz&&e.lengthComputable)anz.textContent=`⏳ ${Math.round(e.loaded/e.total*100)} % hochgeladen …`; };
+    x.onload=()=>res(x.status>=200&&x.status<300); x.onerror=()=>res(false); x.send(f); });
+  input.disabled=false;
+  if(!ok){ if(anz)anz.textContent=""; toast("Hochladen hat nicht geklappt – im WLAN nochmal versuchen","err"); return; }
+  const r=await fetch(`${SB_URL}/rest/v1/termin_video?on_conflict=termin_id`,{method:"POST",headers:sbAuthHeaders({'Prefer':'resolution=merge-duplicates,return=minimal'}),body:JSON.stringify({termin_id:Number(terminId),pfad,titel:_tvTitel(),created_at:new Date().toISOString()})}).catch(()=>null);
+  if(!r||!r.ok){ toast("Video hochgeladen, aber nicht am Termin gespeichert – bitte nochmal","err"); return; }
+  if(alt&&alt.pfad&&alt.pfad!==pfad)fetch(`${SB_URL}/storage/v1/object/videos/${alt.pfad}`,{method:"DELETE",headers:{'Authorization':'Bearer '+sbToken()}}).catch(()=>{});
+  toast("🎬 Video ist für die Eltern da");
+  tvTrainerOpen(terminId);
+}
+async function tvTitelSpeichern(terminId){
+  const r=await fetch(`${SB_URL}/rest/v1/termin_video?termin_id=eq.${Number(terminId)}`,{method:"PATCH",headers:sbAuthHeaders({'Prefer':'return=minimal'}),body:JSON.stringify({titel:_tvTitel()})}).catch(()=>null);
+  toast(r&&r.ok?"Titel gespeichert":"Titel nicht gespeichert",r&&r.ok?undefined:"err");
+}
+async function tvEntfernen(terminId){
+  if(typeof frageJaNein==="function"&&!await frageJaNein({emoji:"🗑️",ton:"rot",titel:"Video entfernen?",text:"Die Eltern sehen es danach nicht mehr.",ja:"Entfernen"}))return;
+  const v=(await tvLaden(terminId))[0]; if(!v)return;
+  const r=await fetch(`${SB_URL}/rest/v1/termin_video?termin_id=eq.${Number(terminId)}`,{method:"DELETE",headers:sbAuthHeaders()}).catch(()=>null);
+  if(!r||!r.ok){ toast("Nicht entfernt","err"); return; }
+  fetch(`${SB_URL}/storage/v1/object/videos/${v.pfad}`,{method:"DELETE",headers:{'Authorization':'Bearer '+sbToken()}}).catch(()=>{});
+  toast("Video entfernt"); tvTrainerOpen(terminId);
+}
 /* ganz unten: Modulwache (Loader prüft, dass die Datei bis hierher gelaufen ist) */
 function terminAnhangFertig() { return true; }

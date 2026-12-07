@@ -1584,7 +1584,7 @@ async function backupExport(){
                 /* v650: Trainingsblöcke – Ziel, Zeitraum und die drei Einheiten im Wechsel. */
                 "trainingsblock",
                 "eltern_poll","eltern_poll_slot","eltern_poll_vote","ansagen","ansagen_gelesen",
-                "kabine_config","kabine_lob","kabine_post","kabine_reporter","kabinen_wahl","kabinen_wahl_stimmen",
+                "kabine_config","kabine_lob","kabine_post","kabine_reporter","kabinen_wahl","kabinen_wahl_stimmen","termin_video",
                 /* v660: Angaben der Eltern (Name, Handy, Geburtstag). */
                 "eltern_angaben",
                 "kind_fanfacts","kind_kontakte","kind_pause","kind_selbstbild","kind_stimmung",

@@ -1157,7 +1157,7 @@ async function elternDashLoad(){
   html+='<div id="saison-slot"></div>';   // v944: Saison-Gruß mit Adler (saisonGruss), direkt unter dem Kopf
   html+=`<section id="fuer-euch" class="fe" aria-label="Für euch" hidden>
     <div class="fe-kopf"><span class="fe-titel">📌 Für euch</span><span id="fe-zahl" class="fe-zahl" aria-live="polite"></span></div>
-    <div id="fe-bahn" class="fe-bahn" tabindex="-1"><div id="turniere-slot"></div><div id="akademie-melde-slot"></div><div id="eltern-offen-slot"></div><div id="nest-bogen-slot"></div><div id="feier-slot"></div><div id="mitspielen-slot"></div><div id="mitfahrt-slot"></div><div id="fe-todo-slot"><button id="eltern-todo-btn" class="btn btn-zeile" onclick="elternCatOpen('todo')" style="display:none;">
+    <div id="fe-bahn" class="fe-bahn" tabindex="-1"><div id="video-slot"></div><div id="turniere-slot"></div><div id="akademie-melde-slot"></div><div id="eltern-offen-slot"></div><div id="nest-bogen-slot"></div><div id="feier-slot"></div><div id="mitspielen-slot"></div><div id="mitfahrt-slot"></div><div id="fe-todo-slot"><button id="eltern-todo-btn" class="btn btn-zeile" onclick="elternCatOpen('todo')" style="display:none;">
     <span aria-hidden="true" style="flex:none;width:40px;height:40px;border-radius:50%;background:var(--amber-bg);display:flex;align-items:center;justify-content:center;font-size:var(--s-teil);line-height:1">📌</span>
     <span style="flex:1;min-width:0"><span style="display:block;font-size:var(--s-karte);font-weight:800">Zu erledigen</span><span style="display:block;font-size:var(--s-klein);color:var(--text2);font-weight:400;margin-top:1px">Rückmeldungen, Mitbringen, Grillhütte, „Wie war's"</span></span>
     <span id="eltern-todo-badge" style="background:var(--amber-bg);color:var(--amber);border:1px solid var(--amber);font-weight:800;font-size:var(--s-text);border-radius:12px;padding:2px 9px"></span>
@@ -1473,6 +1473,7 @@ async function elternDashLoad(){
   elternTurniereObenLoad(kids);                // v1004: alle künftigen Turniere mit Zu-/Absage ganz vorn in „Für euch“
   elternErsatzFuellen();                       // v1004: abgesagter Termin zeigt seinen Ersatztermin
   mitspielenObenLoad();                        // v995: Kinder-Eltern-Turnier – „Spielt ihr mit?“ in „Für euch“
+  if(typeof tvFuerEuch==="function")tvFuerEuch();   // v1016: neues Video zu einem Termin – 14 Tage ganz vorn in „Für euch“
   if(typeof mfFuellen==="function")mfFuellen(); // v1001: Mitfahr-Zeilen und „Mitfahrt gesucht“ in „Für euch“
   if(typeof feierObenLoad==="function")feierObenLoad(kids);   // v830: Karte „Weihnachtsfeier“ ganz oben (Welle 2, deshalb geprüft)
   elternBuedchenLoad();                        // v646: Grillhütte – eigener Dienst und offene zum Übernehmen
@@ -2045,7 +2046,7 @@ function tdDetailOben(t,opt){
     ${infoRow("⚽","Spielform", spielformLbl)}
     ${(typeof teeTermin==="function"&&teeTermin(t)&&!(typeof terminVorbei==="function"&&terminVorbei(t)))?`<div class="td-becher" style="display:flex;gap:8px;align-items:center;background:var(--surface2);border-radius:10px;padding:8px 10px;font-size:var(--s-text);color:var(--text);margin:6px 0">🥤 <span>Bitte <b>eigenen Becher</b> mitgeben – mit Namen.</span></div>`:""}
     ${faelltAus&&typeof elternPlatzHinweisHtml==="function"?elternPlatzHinweisHtml(t):""}
-    <div id="td-anhang"></div>
+    <div id="td-anhang"></div><div id="td-video"></div>
     ${imK?"":tdAushangHtml(t)}
     <div id="td-spielplan"></div>
     ${imK?"":elternKalenderKnopf(t)}<!-- v1006 -->
@@ -2081,6 +2082,7 @@ function tdDetailLaden(t,kids){
   if(istSpiel&&(t.gegner||t.titel))tdVorberichtLoad(t);
   if(t.datum)wetterInto("td-wetter",t.datum,t.ort,t.uhrzeit);
   if(typeof taEltern==="function")taEltern(t.id);   // v789: Anhänge am Termin (z. B. Spielplan der Gastgeber)
+  if(typeof tvEltern==="function")tvEltern(t.id);   // v1016: Video zum Termin (md-termin-anhang.js, Welle 2)
   tdNomLoad(t,kids);
   if(t.typ==="training")tdBetreuungLoad(t,kids);
   if(istSpiel&&t.heim===true)tdBuedchenLoad(t);
