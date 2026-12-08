@@ -302,3 +302,18 @@ createdb v && psql -d v -f tests/sql/supabase-attrappe.sql && psql -d v -f tests
 Erwartet: Speicher „videos“ privat, 100 MB, nur MP4. Eltern legen kein Termin-Video an und laden keine Datei hoch;
 ein falscher Pfad scheitert (drei Fehlermeldungen gewollt). Eltern sehen Termin-Video und Dateien, ein fremdes Konto
 ohne Team und `anon` nichts.
+
+## v1017 · Turnierraum im Chat
+
+```bash
+psql -d t -f tests/sql/supabase-attrappe.sql && psql -d t -f tests/sql/v1017-turnier-raum.sql
+```
+
+(Die Probe baut die Rufe-Tabellen minimal nach und spielt die Migration selbst ein.) Erwartet: Räume für das Turnier in
+5 Tagen und das „Alle“-Turnier in 3 Tagen entstehen (🏆, Klammerzusatz weg), Festival und Turnier in 20 Tagen nicht; der
+leere Raum „Turnier 20.12.“ und der Raum des Turniers von vor 10 Tagen sind archiviert; ein zweiter Lauf legt nichts an.
+Eltern A sehen den Turnierraum erst nach dem Senden; `rufe_turnier_mitglied` direkt und ein eigener Turnierraum scheitern;
+Eltern B (Kind „nicht“) sehen ihn nicht und können nicht hineinschreiben; Eltern C sehen das „Alle“-Turnier wegen der
+Zusage; das Trainerteam sieht beide; Mitglieder des Raums sind Trainer und Eltern A; den Push bekommt nur Eltern A;
+nach Verschieben auf in 9 Tagen ist der Raum für Eltern A wieder zu.
+
