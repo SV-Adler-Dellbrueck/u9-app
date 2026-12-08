@@ -67,6 +67,7 @@ module.exports = async function (h) {
   // d) Einbindung
   const lies = p => fs.readFileSync(path.join(h.REPO, p), "utf8");
   for (const p of ["trainer/index.html", "eltern/index.html"]) if (!/<link rel="stylesheet" href="desktop\.css" media="\(min-width:1280px\)">/.test(lies(p))) probleme.push("d) desktop.css fehlt in " + p);
+  if (!/turnier=[\s\S]{0,80}desktop\.css/.test(lies("eltern/index.html"))) probleme.push("d) Eltern-Loader lädt desktop.css auch auf der Turnierseite");
   if (!/"\.\/desktop\.css"/.test(lies("sw.js"))) probleme.push("d) desktop.css fehlt im PRECACHE");
   if (/desktop\.css/.test(lies("md-turnierplan.js")) || /desktop\.css/.test(lies("core.js"))) probleme.push("d) Turnierseite lädt desktop.css");
   zeilen.push(`a) Navigation ${Math.round(d.r.nav.w)} px links, ${d.r.karten} Termine als Raster (${d.r.reihe1} je Reihe) · b) Handy unverändert · c) Eltern: Für euch ${c.fe && c.fe.n}, Termine ${c.tk && c.tk.n} Karten, Kacheln rechts · d) eingebunden`);
