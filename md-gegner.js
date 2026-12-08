@@ -530,6 +530,9 @@ function _tmdKarte(t){
       (kommt&&t.typ==="turnier"&&t.wechsler!=null&&!teIstFestival(t))?{i:"ti-trophy",l:"Nominierung",u:t.nominierung_gesendet_at?"gesendet – ansehen":"einteilen und senden",c:`turnierEinteilungOpen(${Number(t.id)})`}:null,
       {i:"ti-calendar-plus",l:"Kalender",u:"in meinen Kalender",c:`tmIcsOne(${Number(t.id)})`},
       {i:"ti-photo",l:"Fotos",u:"Galerie zum Termin",c:`galerieOpen(${Number(t.id)},'${(t.titel||m.label).replace(/'/g,"")}')`},
+      /* v1019 (Charles 08.12., Bildschirmfoto): „Video zum Termin“ stand seit v1016 nur in elternRest – diese Ansicht
+         zeigt aber nur die Kacheln hier, der Knopf war für Trainer nicht zu finden. */
+      er("Video zum Termin")?{...er("Video zum Termin"),l:"Video",u:"für die Eltern hochladen"}:null,
       (routeAddr&&!sportTyp)?{i:"ti-navigation",l:"Route",u:"in Karten öffnen",href:mapsUrl(routeAddr)}:null
     ];
     inhalt=`
