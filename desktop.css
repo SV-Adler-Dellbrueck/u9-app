@@ -1,0 +1,39 @@
+/* v1020 · Charles 08.12.2026 (Bildschirmfotos der installierten Desktop-App: „alles ist verschoben“, Wunsch „den Platz am
+   Desktop optimal ausnutzen, hohe Usability“, Entwurf freigegeben „Ja, so bauen“).
+   Nur ab 1280 px Breite (Laptop/Desktop) – am Handy und Tablet bleibt alles wie bisher. Eigene Datei statt styles.css, weil
+   styles.css auch die schlanke öffentliche Turnierseite lädt (Größenbudget v899); geladen per <link media> nur in
+   trainer/ und eltern/.
+   - Trainer: Navigation als Leiste links statt unten (die untere Leiste lief über die ganze Bildschirmbreite).
+   - Keine Karussells: „Für dich/euch“ und „Nächste Termine“ zeigen alle Karten als Raster. Am Desktop kann man nicht
+     wischen, und in der halben Spalte wurde die angeschnittene Nachbarkarte mitten im Bild abgeschnitten.
+   - Breiterer Inhalt (bis 1560 px), Startseite als Raster. Die Höhe, die das Karussell per Skript setzt (v1008), gilt
+     hier nicht (height:auto !important schlägt den Inline-Stil). */
+@media (min-width:1280px){
+  /* ── Trainer: Navigation links ── */
+  #main-nav{top:0;bottom:0;left:0;right:auto;width:220px;height:100vh;display:flex;flex-direction:column;gap:4px;
+    padding:96px 12px 12px;border-top:0;border-right:1px solid var(--border,#e2e8f0);box-sizing:border-box}
+  #main-nav .nb{flex-direction:row;justify-content:flex-start;gap:12px;width:100%;min-height:48px;padding:0 14px;border-radius:12px}
+  #main-nav .nb span{font-size:var(--s-text)}
+  #main-nav .nb i{font-size:var(--s-teil);width:24px;text-align:center}
+  #main-app.app{max-width:1560px;margin-left:max(240px,calc((100vw - 1560px) / 2 + 120px));margin-right:auto;padding-bottom:32px}
+
+  /* ── Trainer: Startseite als Raster ── */
+  #home-content{column-count:auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;align-items:start}
+  #home-content>*{grid-column:1 / -1}
+  #home-woche{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:18px;align-items:start}
+
+  /* ── Karussells als Raster (beide Apps) ── */
+  /* !important: die Bahn der Trainer-App trägt ihre Karussell-Regeln als Inline-Stil (views.js, Terminkacheln) */
+  .fe-bahn,.tk-bahn{display:grid !important;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:14px !important;overflow:visible !important;
+    scroll-snap-type:none !important;height:auto !important;padding:2px 3px 6px}
+  .fe-bahn>div>*,.tk-bahn>*{min-width:0 !important;width:auto !important;max-width:none !important;flex:none !important}
+  .fe-punkte,.tk-pos,.fe-zahl{display:none !important}
+
+  /* ── Eltern: breiter, Termine links groß, Kacheln rechts ── */
+  .ep-wrap{max-width:1560px}
+  #ep-dash-body{column-count:auto;display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);column-gap:22px;align-items:start;grid-auto-flow:row dense}
+  #ep-dash-body>*{grid-column:2}
+  #ep-dash-body>#saison-slot,#ep-dash-body>#fuer-euch,#ep-dash-body>#eltern-live-slot,#ep-dash-body>#ansage-slot,#ep-dash-body>#app-version-eltern{grid-column:1 / -1}
+  #ep-dash-body>#termine-karussell{grid-column:1;grid-row:span 40}
+  #termine-karussell .tk-bahn{grid-template-columns:repeat(auto-fill,minmax(420px,1fr))}
+}

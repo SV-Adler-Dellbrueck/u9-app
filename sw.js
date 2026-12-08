@@ -1,4 +1,4 @@
-const CACHE="u9i-adler-v1019";
+const CACHE="u9i-adler-v1020";
 const PRECACHE=[
   "./",
   "./index.html",
@@ -8,6 +8,7 @@ const PRECACHE=[
   "./intro.js",          // Auftakt beim Öffnen (v617), steht vor allem anderen im <body>
   "./shell.html",        // gemeinsames Seitengeruest aller drei Einstiegsseiten
   "./styles.css",
+  "./desktop.css",       // v1020: Desktop-Layout ab 1280 px (nur trainer/ und eltern/, nicht die Turnierseite)
   "./data.js",
   "./core.js",
   "./engine.js",
