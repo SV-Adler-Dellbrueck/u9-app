@@ -1445,22 +1445,25 @@ function teVorschlag(turniere,kinder,zusagen,einsaetze,fest){
     if(fest&&fest[tid]){ out[tid]={...fest[tid]}; Object.keys(fest[tid]).forEach(id=>{ if(fest[tid][id]){ zaehler[id]=(zaehler[id]||0)+1; if(istTwG(id))twDran.add(String(id)); } }); return; }
     const plaetze=teKaderPlaetze(t), wahl={};
     if(!plaetze||kand.length<=plaetze){ kand.forEach(id=>wahl[id]=true);
-      const twHier=kand.filter(istTwG); if(twHier.length&&!twHier.some(id=>twDran.has(String(id))))twDran.add(String(twHier[0])); }   // v1018: zählt als „dran“
+      const twHier=kand.filter(istTwG), twT=twHier.find(id=>!twDran.has(String(id)))??twHier[0];
+      if(twT!=null){ twDran.add(String(twT)); Object.defineProperty(wahl,"_tw",{value:twT,enumerable:false,writable:true}); } }   // v1018: zählt als „dran“
     else{
       const reihe=id=>((Number(id)*7919+Number(tid)*104729)%1000003);
       const sortiert=kand.slice().sort((a,b)=>zaehler[a]-zaehler[b]||reihe(a)-reihe(b));
       const istTw=istTwG;
       /* v1018: Torwart des Turniers ist, wer in dieser Runde noch nicht dran war (bei mehreren der mit den wenigsten Einsätzen);
-         waren alle zugesagten Torhüter schon dran, beginnt die Runde neu. Die übrigen Plätze nach Fairness unter den Feldspielern;
-         weitere Torhüter stehen hinter allen Feldspielern (vorher nur bei Gleichstand – so kamen sie zusätzlich als Feldspieler mit). */
+         waren alle zugesagten Torhüter schon dran, beginnt die Runde neu. Die übrigen Plätze nach Fairness über alle Kinder –
+         die anderen Torhüter fahren als Feldspieler mit wie jedes Kind (Charles 08.12.: „alle gleich viele Einsätze“,
+         Torhüter 1× im Tor und 1× im Feld); bei Gleichstand gehen sie vor, weil sie im Tor schon seltener eingeteilt werden. */
       const twKand=sortiert.filter(istTw);
       let frei=twKand.filter(id=>!twDran.has(String(id)));
       if(twKand.length&&!frei.length){ twKand.forEach(id=>twDran.delete(String(id))); frei=twKand; }
       const tw=frei[0], gewaehlt=tw!=null?[tw]:[];
       if(tw!=null)twDran.add(String(tw));
-      sortiert.slice().sort((a,b)=>(istTw(a)?1:0)-(istTw(b)?1:0)||zaehler[a]-zaehler[b]||reihe(a)-reihe(b))
+      sortiert.slice().sort((a,b)=>zaehler[a]-zaehler[b]||(istTw(b)?1:0)-(istTw(a)?1:0)||reihe(a)-reihe(b))
         .forEach(id=>{ if(gewaehlt.length<plaetze&&!gewaehlt.includes(id))gewaehlt.push(id); });
       kand.forEach(id=>wahl[id]=gewaehlt.includes(id));
+      if(tw!=null)Object.defineProperty(wahl,"_tw",{value:tw,enumerable:false,writable:true});   // v1018: wer im Tor steht (Anzeige 🧤)
     }
     kand.forEach(id=>{ if(wahl[id])zaehler[id]=(zaehler[id]||0)+1; });
     out[tid]=wahl;
@@ -1523,14 +1526,14 @@ function teZeichnen(){
       ${gesendet?`<div class="te-gesendet" style="color:#047857;font-weight:800">📣 gesendet</div>`
         :`<button type="button" class="btn btn-sm te-senden" onclick="teSenden(${t.id})" style="min-height:44px;width:100%;justify-content:center;margin-top:4px">📣 Senden</button>`}</th>`; }).join("");
   const zeilen=kinder.map(k=>{ const zellen=turniere.map(t=>{
-      const zu=(zusagen[t.id]||[]).includes(k.id), an=!!(wahl[t.id]&&wahl[t.id][k.id]), zu_fest=!!fest[t.id];
+      const zu=(zusagen[t.id]||[]).includes(k.id), an=!!(wahl[t.id]&&wahl[t.id][k.id]), zu_fest=!!fest[t.id], imTor=an&&wahl[t.id]&&wahl[t.id]._tw===k.id;   // v1018
       if(!zu)return `<td style="text-align:center;color:var(--text3)" title="keine Zusage">–</td>`;
       return `<td style="text-align:center;padding:2px"><button type="button" class="te-zelle" data-tid="${t.id}" data-kid="${k.id}" aria-pressed="${an}" ${zu_fest?"disabled":""}
-        aria-label="${esc(k.name)}, ${esc(t.titel||"Turnier")} ${tag(t.datum)}: ${an?"dabei":"diesmal Pause"}" onclick="teUmschalten(${t.id},${k.id})"
-        style="width:44px;height:44px;border-radius:10px;font-weight:900;font-size:var(--s-text);cursor:${zu_fest?"default":"pointer"};border:1.5px solid ${an?"#047857":"#d97706"};background:${an?"#ecfdf5":"#fffbeb"};color:${an?"#047857":"#92400e"}">${an?"✓":"–"}</button></td>`; }).join("");
+        aria-label="${esc(k.name)}, ${esc(t.titel||"Turnier")} ${tag(t.datum)}: ${an?(imTor?"dabei im Tor":"dabei"):"diesmal Pause"}" onclick="teUmschalten(${t.id},${k.id})"
+        style="width:44px;height:44px;border-radius:10px;font-weight:900;font-size:var(--s-text);cursor:${zu_fest?"default":"pointer"};border:1.5px solid ${an?"#047857":"#d97706"};background:${an?"#ecfdf5":"#fffbeb"};color:${an?"#047857":"#92400e"}">${an?(imTor?"🧤":"✓"):"–"}</button></td>`; }).join("");
     return `<tr><th scope="row" style="text-align:left;padding:4px 8px 4px 0;font-weight:700;color:var(--text);white-space:nowrap;position:sticky;left:0;background:var(--surface)">${esc(k.name)}${k.tw?" 🧤":""}</th>${zellen}
       <td class="te-summe" style="text-align:center;font-weight:800;color:var(--text2)" title="Turniere der Saison: bisher ${einsaetze[k.id]||0}, geplant ${geplant(k.id)}">${(einsaetze[k.id]||0)+geplant(k.id)}</td></tr>`; }).join("");
-  box.innerHTML=`<p style="margin:0 0 10px;line-height:1.5">✓ dabei · – diesmal Pause · grau = keine Zusage. Tippen schaltet um. Rechts: Turniere der Saison je Kind (bisher und geplant).</p>
+  box.innerHTML=`<p style="margin:0 0 10px;line-height:1.5">✓ dabei · 🧤 im Tor · – diesmal Pause · grau = keine Zusage. Tippen schaltet um. Rechts: Turniere der Saison je Kind (bisher und geplant).</p>
     <div style="overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--rand,#e2e8f0);border-radius:12px;padding:4px">
       <table style="border-collapse:collapse;font-size:var(--s-text)"><thead><tr><th scope="col" style="position:sticky;left:0;background:var(--surface)"></th>${kopf}<th scope="col" style="font-size:var(--s-klein);padding:0 6px">Saison</th></tr></thead><tbody>${zeilen}</tbody></table></div>
     <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
