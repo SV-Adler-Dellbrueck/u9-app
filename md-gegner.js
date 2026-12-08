@@ -1421,8 +1421,8 @@ function rmdWann(iso){
    - Spalten: kommende Turniere mit festgelegten Wechslern (2–5); „Alle“ (wechsler null) wird nicht eingeteilt, Festivals fehlen.
    - Zeilen: aktive Kinder. Wählbar ist nur, wer zugesagt hat.
    - Vorschlag: je Turnier (der Reihe nach) die Kinder mit den wenigsten Turnier-Einsätzen der Saison – bisherige plus die
-     in diesem Vorschlag schon verplanten; ein Torwart (tw) mit den wenigsten Einsätzen bekommt seinen Platz, weitere Torhüter stehen
-     bei Gleichstand hinter den Feldspielern. Gleichstand sonst: feste
+     in diesem Vorschlag schon verplanten; je Turnier ein Torwart (tw), und zwar
+     reihum: jeder Torhüter ist zuerst genau einmal dran (v1018), weitere Torhüter stehen hinter allen Feldspielern. Gleichstand sonst: feste
      Reihenfolge je Turnier, damit nicht immer dieselben vorne stehen.
    - Speichern schreibt die Nominierung „<datum>__nom“ (dabei/nicht für alle aktiven Kinder, alle in _ovr – der automatische Abgleich
      lässt das Turnier dann in Ruhe; eine spätere Zusage führt nicht von selbst in den Kader).
@@ -1435,19 +1435,30 @@ function teKaderPlaetze(t){ return typeof kaderGroesse==="function"?kaderGroesse
 function teVorschlag(turniere,kinder,zusagen,einsaetze,fest){
   const zaehler={}; (kinder||[]).forEach(k=>zaehler[k.id]=Number((einsaetze||{})[k.id]||0));
   const out={};
+  /* v1018 (Charles 08.12.): Torhüter im Umlauf – jedes Turnier bekommt einen Torwart, und jeder Torwart ist zuerst
+     genau einmal dran (drei Torhüter, drei Turniere: jeder eines). Erst wenn alle einmal dran waren, beginnt die
+     nächste Runde. Die übrigen Torhüter fahren nur mit, wenn sonst Plätze leer blieben. */
+  const istTwG=id=>!!((kinder||[]).find(k=>String(k.id)===String(id))||{}).tw;
+  const twDran=new Set();
   (turniere||[]).forEach(t=>{
     const tid=t.id, kand=(zusagen[tid]||[]).filter(id=>zaehler[id]!=null);
-    if(fest&&fest[tid]){ out[tid]={...fest[tid]}; Object.keys(fest[tid]).forEach(id=>{ if(fest[tid][id])zaehler[id]=(zaehler[id]||0)+1; }); return; }
+    if(fest&&fest[tid]){ out[tid]={...fest[tid]}; Object.keys(fest[tid]).forEach(id=>{ if(fest[tid][id]){ zaehler[id]=(zaehler[id]||0)+1; if(istTwG(id))twDran.add(String(id)); } }); return; }
     const plaetze=teKaderPlaetze(t), wahl={};
-    if(!plaetze||kand.length<=plaetze) kand.forEach(id=>wahl[id]=true);
+    if(!plaetze||kand.length<=plaetze){ kand.forEach(id=>wahl[id]=true);
+      const twHier=kand.filter(istTwG); if(twHier.length&&!twHier.some(id=>twDran.has(String(id))))twDran.add(String(twHier[0])); }   // v1018: zählt als „dran“
     else{
       const reihe=id=>((Number(id)*7919+Number(tid)*104729)%1000003);
       const sortiert=kand.slice().sort((a,b)=>zaehler[a]-zaehler[b]||reihe(a)-reihe(b));
-      const istTw=id=>!!(kinder.find(k=>k.id===id)||{}).tw;
-      /* ein Torwart mit den wenigsten Einsätzen bekommt seinen Platz; die übrigen Plätze nach Fairness, bei Gleichstand Feldspieler vor
-         weiteren Torhütern – sonst sammeln die Torhüter Einsätze doppelt (als Torwart und als Feldspieler) */
-      const tw=sortiert.find(istTw), gewaehlt=tw!=null?[tw]:[];
-      sortiert.slice().sort((a,b)=>zaehler[a]-zaehler[b]||(istTw(a)?1:0)-(istTw(b)?1:0)||reihe(a)-reihe(b))
+      const istTw=istTwG;
+      /* v1018: Torwart des Turniers ist, wer in dieser Runde noch nicht dran war (bei mehreren der mit den wenigsten Einsätzen);
+         waren alle zugesagten Torhüter schon dran, beginnt die Runde neu. Die übrigen Plätze nach Fairness unter den Feldspielern;
+         weitere Torhüter stehen hinter allen Feldspielern (vorher nur bei Gleichstand – so kamen sie zusätzlich als Feldspieler mit). */
+      const twKand=sortiert.filter(istTw);
+      let frei=twKand.filter(id=>!twDran.has(String(id)));
+      if(twKand.length&&!frei.length){ twKand.forEach(id=>twDran.delete(String(id))); frei=twKand; }
+      const tw=frei[0], gewaehlt=tw!=null?[tw]:[];
+      if(tw!=null)twDran.add(String(tw));
+      sortiert.slice().sort((a,b)=>(istTw(a)?1:0)-(istTw(b)?1:0)||zaehler[a]-zaehler[b]||reihe(a)-reihe(b))
         .forEach(id=>{ if(gewaehlt.length<plaetze&&!gewaehlt.includes(id))gewaehlt.push(id); });
       kand.forEach(id=>wahl[id]=gewaehlt.includes(id));
     }
