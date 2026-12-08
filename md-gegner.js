@@ -1421,8 +1421,8 @@ function rmdWann(iso){
    - Spalten: kommende Turniere mit festgelegten Wechslern (2–5); „Alle“ (wechsler null) wird nicht eingeteilt, Festivals fehlen.
    - Zeilen: aktive Kinder. Wählbar ist nur, wer zugesagt hat.
    - Vorschlag: je Turnier (der Reihe nach) die Kinder mit den wenigsten Turnier-Einsätzen der Saison – bisherige plus die
-     in diesem Vorschlag schon verplanten; ein Torwart (tw) mit den wenigsten Einsätzen bekommt seinen Platz, weitere Torhüter stehen
-     bei Gleichstand hinter den Feldspielern. Gleichstand sonst: feste
+     in diesem Vorschlag schon verplanten; je Turnier ein Torwart (tw), und zwar
+     reihum: jeder Torhüter ist zuerst genau einmal dran (v1018), weitere Torhüter stehen hinter allen Feldspielern. Gleichstand sonst: feste
      Reihenfolge je Turnier, damit nicht immer dieselben vorne stehen.
    - Speichern schreibt die Nominierung „<datum>__nom“ (dabei/nicht für alle aktiven Kinder, alle in _ovr – der automatische Abgleich
      lässt das Turnier dann in Ruhe; eine spätere Zusage führt nicht von selbst in den Kader).
@@ -1435,23 +1435,39 @@ function teKaderPlaetze(t){ return typeof kaderGroesse==="function"?kaderGroesse
 function teVorschlag(turniere,kinder,zusagen,einsaetze,fest){
   const zaehler={}; (kinder||[]).forEach(k=>zaehler[k.id]=Number((einsaetze||{})[k.id]||0));
   const out={};
+  /* v1018 (Charles 08.12.): Torhüter im Umlauf – jedes Turnier bekommt einen Torwart, und jeder Torwart ist zuerst
+     genau einmal im Tor (drei Torhüter, drei Turniere: jeder eines); danach beginnt die nächste Runde. Ergänzt am selben
+     Tag: „alle Kinder fair verteilen, damit alle gleich viele Einsätze haben“ – die übrigen Plätze gehen fair an alle
+     Kinder, Torhüter fahren dabei auch als Feldspieler mit (drei Turniere: je 1× Tor, 1× Feld).
+     Deshalb in zwei Schritten: erst die Torhüter aller Turniere planen und ihre Tor-Einsätze vorab zählen, dann die
+     übrigen Plätze nach den wenigsten Einsätzen – so bekommt kein Torwart zusätzlich einen Feldplatz, wenn er später
+     ohnehin noch im Tor steht (bei Gleichstand gehen Torhüter vor, sonst blieben sie wegen des Umlaufs zurück). */
+  const istTwG=id=>!!((kinder||[]).find(k=>String(k.id)===String(id))||{}).tw;
+  const reihe=(id,tid)=>((Number(id)*7919+Number(tid)*104729)%1000003);
+  const twDran=new Set(), twPlan={};
+  (turniere||[]).forEach(t=>{
+    const tid=t.id;
+    if(fest&&fest[tid]){ Object.keys(fest[tid]).forEach(id=>{ if(fest[tid][id]){ zaehler[id]=(zaehler[id]||0)+1; if(istTwG(id))twDran.add(String(id)); } }); return; }
+    const twKand=(zusagen[tid]||[]).filter(id=>zaehler[id]!=null&&istTwG(id))
+      .sort((a,b)=>zaehler[a]-zaehler[b]||reihe(a,tid)-reihe(b,tid));
+    if(!twKand.length)return;
+    let frei=twKand.filter(id=>!twDran.has(String(id)));
+    if(!frei.length){ twKand.forEach(id=>twDran.delete(String(id))); frei=twKand; }
+    const tw=frei[0]; twDran.add(String(tw)); twPlan[tid]=tw; zaehler[tw]=(zaehler[tw]||0)+1;   // Tor-Einsatz vorab gezählt
+  });
   (turniere||[]).forEach(t=>{
     const tid=t.id, kand=(zusagen[tid]||[]).filter(id=>zaehler[id]!=null);
-    if(fest&&fest[tid]){ out[tid]={...fest[tid]}; Object.keys(fest[tid]).forEach(id=>{ if(fest[tid][id])zaehler[id]=(zaehler[id]||0)+1; }); return; }
-    const plaetze=teKaderPlaetze(t), wahl={};
+    if(fest&&fest[tid]){ out[tid]={...fest[tid]}; return; }
+    const plaetze=teKaderPlaetze(t), wahl={}, tw=twPlan[tid];
     if(!plaetze||kand.length<=plaetze) kand.forEach(id=>wahl[id]=true);
     else{
-      const reihe=id=>((Number(id)*7919+Number(tid)*104729)%1000003);
-      const sortiert=kand.slice().sort((a,b)=>zaehler[a]-zaehler[b]||reihe(a)-reihe(b));
-      const istTw=id=>!!(kinder.find(k=>k.id===id)||{}).tw;
-      /* ein Torwart mit den wenigsten Einsätzen bekommt seinen Platz; die übrigen Plätze nach Fairness, bei Gleichstand Feldspieler vor
-         weiteren Torhütern – sonst sammeln die Torhüter Einsätze doppelt (als Torwart und als Feldspieler) */
-      const tw=sortiert.find(istTw), gewaehlt=tw!=null?[tw]:[];
-      sortiert.slice().sort((a,b)=>zaehler[a]-zaehler[b]||(istTw(a)?1:0)-(istTw(b)?1:0)||reihe(a)-reihe(b))
-        .forEach(id=>{ if(gewaehlt.length<plaetze&&!gewaehlt.includes(id))gewaehlt.push(id); });
+      const istTw=istTwG, gewaehlt=tw!=null?[tw]:[];
+      kand.filter(id=>id!==tw).sort((a,b)=>zaehler[a]-zaehler[b]||(istTw(b)?1:0)-(istTw(a)?1:0)||reihe(a,tid)-reihe(b,tid))
+        .forEach(id=>{ if(gewaehlt.length<plaetze)gewaehlt.push(id); });
       kand.forEach(id=>wahl[id]=gewaehlt.includes(id));
     }
-    kand.forEach(id=>{ if(wahl[id])zaehler[id]=(zaehler[id]||0)+1; });
+    kand.forEach(id=>{ if(wahl[id]&&id!==tw)zaehler[id]=(zaehler[id]||0)+1; });
+    if(tw!=null)Object.defineProperty(wahl,"_tw",{value:tw,enumerable:false,writable:true});   // wer im Tor steht (Anzeige 🧤)
     out[tid]=wahl;
   });
   return out;
@@ -1512,14 +1528,14 @@ function teZeichnen(){
       ${gesendet?`<div class="te-gesendet" style="color:#047857;font-weight:800">📣 gesendet</div>`
         :`<button type="button" class="btn btn-sm te-senden" onclick="teSenden(${t.id})" style="min-height:44px;width:100%;justify-content:center;margin-top:4px">📣 Senden</button>`}</th>`; }).join("");
   const zeilen=kinder.map(k=>{ const zellen=turniere.map(t=>{
-      const zu=(zusagen[t.id]||[]).includes(k.id), an=!!(wahl[t.id]&&wahl[t.id][k.id]), zu_fest=!!fest[t.id];
+      const zu=(zusagen[t.id]||[]).includes(k.id), an=!!(wahl[t.id]&&wahl[t.id][k.id]), zu_fest=!!fest[t.id], imTor=an&&wahl[t.id]&&wahl[t.id]._tw===k.id;   // v1018
       if(!zu)return `<td style="text-align:center;color:var(--text3)" title="keine Zusage">–</td>`;
       return `<td style="text-align:center;padding:2px"><button type="button" class="te-zelle" data-tid="${t.id}" data-kid="${k.id}" aria-pressed="${an}" ${zu_fest?"disabled":""}
-        aria-label="${esc(k.name)}, ${esc(t.titel||"Turnier")} ${tag(t.datum)}: ${an?"dabei":"diesmal Pause"}" onclick="teUmschalten(${t.id},${k.id})"
-        style="width:44px;height:44px;border-radius:10px;font-weight:900;font-size:var(--s-text);cursor:${zu_fest?"default":"pointer"};border:1.5px solid ${an?"#047857":"#d97706"};background:${an?"#ecfdf5":"#fffbeb"};color:${an?"#047857":"#92400e"}">${an?"✓":"–"}</button></td>`; }).join("");
+        aria-label="${esc(k.name)}, ${esc(t.titel||"Turnier")} ${tag(t.datum)}: ${an?(imTor?"dabei im Tor":"dabei"):"diesmal Pause"}" onclick="teUmschalten(${t.id},${k.id})"
+        style="width:44px;height:44px;border-radius:10px;font-weight:900;font-size:var(--s-text);cursor:${zu_fest?"default":"pointer"};border:1.5px solid ${an?"#047857":"#d97706"};background:${an?"#ecfdf5":"#fffbeb"};color:${an?"#047857":"#92400e"}">${an?(imTor?"🧤":"✓"):"–"}</button></td>`; }).join("");
     return `<tr><th scope="row" style="text-align:left;padding:4px 8px 4px 0;font-weight:700;color:var(--text);white-space:nowrap;position:sticky;left:0;background:var(--surface)">${esc(k.name)}${k.tw?" 🧤":""}</th>${zellen}
       <td class="te-summe" style="text-align:center;font-weight:800;color:var(--text2)" title="Turniere der Saison: bisher ${einsaetze[k.id]||0}, geplant ${geplant(k.id)}">${(einsaetze[k.id]||0)+geplant(k.id)}</td></tr>`; }).join("");
-  box.innerHTML=`<p style="margin:0 0 10px;line-height:1.5">✓ dabei · – diesmal Pause · grau = keine Zusage. Tippen schaltet um. Rechts: Turniere der Saison je Kind (bisher und geplant).</p>
+  box.innerHTML=`<p style="margin:0 0 10px;line-height:1.5">✓ dabei · 🧤 im Tor · – diesmal Pause · grau = keine Zusage. Tippen schaltet um. Rechts: Turniere der Saison je Kind (bisher und geplant).</p>
     <div style="overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--rand,#e2e8f0);border-radius:12px;padding:4px">
       <table style="border-collapse:collapse;font-size:var(--s-text)"><thead><tr><th scope="col" style="position:sticky;left:0;background:var(--surface)"></th>${kopf}<th scope="col" style="font-size:var(--s-klein);padding:0 6px">Saison</th></tr></thead><tbody>${zeilen}</tbody></table></div>
     <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">

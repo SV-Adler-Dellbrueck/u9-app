@@ -139,8 +139,14 @@ function rufeClose(){
 }
 /* v829: nur_eltern kennzeichnet den Raum ohne Trainerteam. Gibt es die Spalte noch nicht (Migration fehlt),
    antwortet die Datenbank mit 400 – dann gilt die alte Abfrage, damit die Rufe weiter öffnen. */
+/* v1017: Turnierräume entstehen 7 Tage vor dem Turnier und gehen 7 Tage danach ins Archiv – nachts per Cron und
+   einmal je Öffnen hier, damit ein frisch angelegtes Turnier nicht bis zum nächsten Morgen wartet. Fehlt die
+   Funktion (Migration v1017 noch nicht eingespielt), bleibt alles wie vorher. */
+let _rfTurnierGepflegt=false;
 async function _rfRaeumeHolen(){
   const basis="rufe_raum?archiviert=eq.false&order=sort.asc,id.asc&select=id,name,emoji,sort,familie_kind";
+  if(!_rfTurnierGepflegt){ _rfTurnierGepflegt=true; try{ await _rfRpc("turnier_raeume_pflegen",{}); }catch(e){} }
+  try{ const r=await fetch(`${SB_URL}/rest/v1/${basis},nur_eltern,eltern_email,termin_id`,{headers:sbAuthHeaders()}); if(r.ok)return await r.json(); }catch(e){}   // v1017
   try{ const r=await fetch(`${SB_URL}/rest/v1/${basis},nur_eltern,eltern_email`,{headers:sbAuthHeaders()}); if(r.ok)return await r.json(); }catch(e){}   // v935
   try{ const r=await fetch(`${SB_URL}/rest/v1/${basis},nur_eltern`,{headers:sbAuthHeaders()}); if(r.ok)return await r.json(); }catch(e){}
   return _rfGet(basis);
@@ -215,9 +221,9 @@ function rufeRaeumeRender(){
 function _rfKopfZeigen(){
   rufeChipsRender();
   const r=_rfAktRaum(); const unter=document.getElementById("rufe-unter"), feld=document.getElementById("rufe-text");
-  const privat=!!(r&&r.familie_kind), nurEltern=!!(r&&r.nur_eltern);
-  if(unter)unter.textContent=nurEltern?"Nur Eltern – das Trainerteam sieht diesen Raum nicht":privat?_rfMitleserText(r):"Eltern und Trainerteam";
-  const bild=document.getElementById("rufe-kopf-bild"); if(bild)bild.textContent=privat?"🔒":nurEltern?"👪":"📣";
+  const privat=!!(r&&r.familie_kind), nurEltern=!!(r&&r.nur_eltern), turnier=!!(r&&r.termin_id);
+  if(unter)unter.textContent=nurEltern?"Nur Eltern – das Trainerteam sieht diesen Raum nicht":privat?_rfMitleserText(r):turnier?RUFE_TURNIER_MITLESER:"Eltern und Trainerteam";   // v1017
+  const bild=document.getElementById("rufe-kopf-bild"); if(bild)bild.textContent=privat?"🔒":nurEltern?"👪":turnier?"🏆":"📣";
   if(feld)feld.placeholder=privat?(_rf.trainer?(r.eltern_email?"Nachricht an "+_rfKontoName(r)+" …":"Nachricht an die Familie …"):"Nachricht an das Trainerteam …"):"Ruf schreiben …";
   if(privat&&!(_rf.mitleser||{})[r.id])_rfMitleserLaden(r.id);
 }
@@ -355,6 +361,7 @@ function rufeRender(){
     box.innerHTML=`<div style="text-align:center;color:var(--text2);font-size:var(--s-text);padding:28px 8px">${r&&r.familie_kind
       ?(_rf.trainer?"Noch nichts geschrieben.<br>Lesen können nur diese Familie und das Trainerteam.":"Hier schreibst du privat dem Trainerteam.<br>Mitlesen können nur ihr als Familie und das Trainerteam – nicht die anderen Eltern.")
       :(r&&r.nur_eltern)?"Noch keine Rufe in der Elternrunde.<br>Schreib den ersten – hier lesen nur Eltern, das Trainerteam nicht."   // v831
+      :(r&&r.termin_id)?"Noch keine Rufe zum Turnier.<br>Hier lesen nur die Familien der nominierten Kinder und das Trainerteam mit. Der Raum geht 7 Tage nach dem Turnier ins Archiv."   // v1017
       :"Noch keine Rufe in diesem Raum.<br>Schreib den ersten – alle Eltern und das Trainerteam lesen mit."}</div>`;
     return;
   }
@@ -1630,4 +1637,6 @@ async function blzPersonPlus(i){
   if(typeof blzSave==="function")blzSave(); if(typeof blzRender==="function")blzRender();
   toast(roh+" ist jetzt in „"+t.name+"“");
 }
+/* v1017: Kopfzeile im Turnierraum (Charles 08.12.) */
+const RUFE_TURNIER_MITLESER="Familien der nominierten Kinder und Trainerteam";
 function rufeModulDa(){ return true; }
