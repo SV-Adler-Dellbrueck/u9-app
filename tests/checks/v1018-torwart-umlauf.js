@@ -7,6 +7,8 @@
    a) Drei Turniere (8, 8, 9 Plätze), 14 Kinder mit Zusage, davon 3 Torhüter: jedes Turnier hat genau einen Torwart im Tor
       (_tw), jeder Torwart steht genau einmal im Tor; jeder Torwart hat 2 Einsätze (1× Tor, 1× Feld); alle Kinder 1–2.
    e) Die Tabelle zeigt beim Torwart des Turniers 🧤 statt ✓.
+   f) Zwei Torhüter, drei Turniere à 6 Plätze, 10 Kinder: kein Kind über 2 Einsätze – ein Torwart, der zweimal im Tor steht,
+      bekommt keinen zusätzlichen Feldplatz (Befund des Prüflaufs zu v1007 vor der Zwei-Schritt-Planung).
    b) Vier Turniere, drei Torhüter: nach einer vollen Runde beginnt die nächste – der vierte Torwart ist einer der drei.
    c) Zu wenige Feldspieler (nur 5 Feldspieler sagen zu, 8 Plätze): die übrigen Torhüter füllen auf, statt Plätze leer zu lassen.
    d) Ein gesendetes Turnier mit Torwart X zählt: X ist in den übrigen Turnieren nicht noch einmal Torwart. */
@@ -33,6 +35,10 @@ module.exports = async function (h) {
     o.c = zaehl([tu3[0]], teVorschlag([tu3[0]], kinder, wenig, {}, null));
     const fest = { 201: {} }; kinder.forEach(k => fest[201][k.id] = k.id === 2 || (!k.tw && k.id < 11));
     o.d = zaehl(tu3, teVorschlag(tu3, kinder, alle, {}, fest));
+    // f) zwei Torhüter, drei Turniere
+    const k10 = Array.from({ length: 10 }, (_, i) => ({ id: i + 1, tw: i < 2 }));
+    const t6 = [1, 2, 3].map(i => ({ id: 300 + i, spielform: "3+1", wechsler: 2 })); const z6 = {}; t6.forEach(t => z6[t.id] = k10.map(k => k.id));
+    const v6 = teVorschlag(t6, k10, z6, {}, null); o.f = k10.map(k => t6.filter(t => v6[t.id][k.id]).length);
     // e) Anzeige: ein Kind im Tor zeigt 🧤
     if (typeof turnierEinteilungOpen === "function" && typeof teZeichnen === "function") {
       document.body.insertAdjacentHTML("beforeend", '<div id="te-modal"><div id="te-inhalt"></div></div>');
@@ -54,8 +60,9 @@ module.exports = async function (h) {
   if (new Set(r.b.tor.slice(0, 3)).size !== 3 || !tw.includes(r.b.tor[3])) probleme.push("b) vier Turniere: " + JSON.stringify(r.b.tor));
   if (r.c.plaetze[0] !== 8 || r.c.tws[0].length !== 3 || !tw.includes(r.c.tor[0])) probleme.push("c) Auffüllen mit Torhütern: " + JSON.stringify(r.c));
   if (r.d.tor.slice(1).includes(2) || r.d.tor.slice(1).some(x => !tw.includes(x))) probleme.push("d) gesendetes Turnier: " + JSON.stringify(r.d.tor));
+  if (Math.max(...r.f) > 2 || Math.min(...r.f) < 1) probleme.push("f) zwei Torhüter, drei Turniere: Einsätze " + r.f.join());
   if (!r.e || r.e.length !== 3 || !r.e.every(l => /dabei im Tor/.test(l))) probleme.push("e) 🧤 in der Tabelle: " + JSON.stringify(r.e) + (r.eFehler || ""));
   if (f.length) probleme.push("Konsole: " + f.slice(0, 2).join(" | "));
-  zeilen.push(`a) im Tor ${a.tor.join(" | ")}, Torhüter je 2 Einsätze, alle Kinder ${Math.min(...alleZ)}–${Math.max(...alleZ)} · b) ${r.b.tor.join(" | ")} · c) aufgefüllt · d) gesendetes Turnier zählt · e) 🧤 dreimal`);
+  zeilen.push(`a) im Tor ${a.tor.join(" | ")}, Torhüter je 2 Einsätze, alle Kinder ${Math.min(...alleZ)}–${Math.max(...alleZ)} · b) ${r.b.tor.join(" | ")} · c) aufgefüllt · d) gesendetes Turnier zählt · e) 🧤 dreimal · f) zwei Torhüter: alle ${Math.min(...r.f)}–${Math.max(...r.f)}`);
   return h.ergebnis(titel, !probleme.length, probleme.concat(zeilen));
 };

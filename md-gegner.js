@@ -1436,36 +1436,38 @@ function teVorschlag(turniere,kinder,zusagen,einsaetze,fest){
   const zaehler={}; (kinder||[]).forEach(k=>zaehler[k.id]=Number((einsaetze||{})[k.id]||0));
   const out={};
   /* v1018 (Charles 08.12.): Torhüter im Umlauf – jedes Turnier bekommt einen Torwart, und jeder Torwart ist zuerst
-     genau einmal dran (drei Torhüter, drei Turniere: jeder eines). Erst wenn alle einmal dran waren, beginnt die
-     nächste Runde. Die übrigen Torhüter fahren nur mit, wenn sonst Plätze leer blieben. */
+     genau einmal im Tor (drei Torhüter, drei Turniere: jeder eines); danach beginnt die nächste Runde. Ergänzt am selben
+     Tag: „alle Kinder fair verteilen, damit alle gleich viele Einsätze haben“ – die übrigen Plätze gehen fair an alle
+     Kinder, Torhüter fahren dabei auch als Feldspieler mit (drei Turniere: je 1× Tor, 1× Feld).
+     Deshalb in zwei Schritten: erst die Torhüter aller Turniere planen und ihre Tor-Einsätze vorab zählen, dann die
+     übrigen Plätze nach den wenigsten Einsätzen – so bekommt kein Torwart zusätzlich einen Feldplatz, wenn er später
+     ohnehin noch im Tor steht (bei Gleichstand gehen Torhüter vor, sonst blieben sie wegen des Umlaufs zurück). */
   const istTwG=id=>!!((kinder||[]).find(k=>String(k.id)===String(id))||{}).tw;
-  const twDran=new Set();
+  const reihe=(id,tid)=>((Number(id)*7919+Number(tid)*104729)%1000003);
+  const twDran=new Set(), twPlan={};
+  (turniere||[]).forEach(t=>{
+    const tid=t.id;
+    if(fest&&fest[tid]){ Object.keys(fest[tid]).forEach(id=>{ if(fest[tid][id]){ zaehler[id]=(zaehler[id]||0)+1; if(istTwG(id))twDran.add(String(id)); } }); return; }
+    const twKand=(zusagen[tid]||[]).filter(id=>zaehler[id]!=null&&istTwG(id))
+      .sort((a,b)=>zaehler[a]-zaehler[b]||reihe(a,tid)-reihe(b,tid));
+    if(!twKand.length)return;
+    let frei=twKand.filter(id=>!twDran.has(String(id)));
+    if(!frei.length){ twKand.forEach(id=>twDran.delete(String(id))); frei=twKand; }
+    const tw=frei[0]; twDran.add(String(tw)); twPlan[tid]=tw; zaehler[tw]=(zaehler[tw]||0)+1;   // Tor-Einsatz vorab gezählt
+  });
   (turniere||[]).forEach(t=>{
     const tid=t.id, kand=(zusagen[tid]||[]).filter(id=>zaehler[id]!=null);
-    if(fest&&fest[tid]){ out[tid]={...fest[tid]}; Object.keys(fest[tid]).forEach(id=>{ if(fest[tid][id]){ zaehler[id]=(zaehler[id]||0)+1; if(istTwG(id))twDran.add(String(id)); } }); return; }
-    const plaetze=teKaderPlaetze(t), wahl={};
-    if(!plaetze||kand.length<=plaetze){ kand.forEach(id=>wahl[id]=true);
-      const twHier=kand.filter(istTwG), twT=twHier.find(id=>!twDran.has(String(id)))??twHier[0];
-      if(twT!=null){ twDran.add(String(twT)); Object.defineProperty(wahl,"_tw",{value:twT,enumerable:false,writable:true}); } }   // v1018: zählt als „dran“
+    if(fest&&fest[tid]){ out[tid]={...fest[tid]}; return; }
+    const plaetze=teKaderPlaetze(t), wahl={}, tw=twPlan[tid];
+    if(!plaetze||kand.length<=plaetze) kand.forEach(id=>wahl[id]=true);
     else{
-      const reihe=id=>((Number(id)*7919+Number(tid)*104729)%1000003);
-      const sortiert=kand.slice().sort((a,b)=>zaehler[a]-zaehler[b]||reihe(a)-reihe(b));
-      const istTw=istTwG;
-      /* v1018: Torwart des Turniers ist, wer in dieser Runde noch nicht dran war (bei mehreren der mit den wenigsten Einsätzen);
-         waren alle zugesagten Torhüter schon dran, beginnt die Runde neu. Die übrigen Plätze nach Fairness über alle Kinder –
-         die anderen Torhüter fahren als Feldspieler mit wie jedes Kind (Charles 08.12.: „alle gleich viele Einsätze“,
-         Torhüter 1× im Tor und 1× im Feld); bei Gleichstand gehen sie vor, weil sie im Tor schon seltener eingeteilt werden. */
-      const twKand=sortiert.filter(istTw);
-      let frei=twKand.filter(id=>!twDran.has(String(id)));
-      if(twKand.length&&!frei.length){ twKand.forEach(id=>twDran.delete(String(id))); frei=twKand; }
-      const tw=frei[0], gewaehlt=tw!=null?[tw]:[];
-      if(tw!=null)twDran.add(String(tw));
-      sortiert.slice().sort((a,b)=>zaehler[a]-zaehler[b]||(istTw(b)?1:0)-(istTw(a)?1:0)||reihe(a)-reihe(b))
-        .forEach(id=>{ if(gewaehlt.length<plaetze&&!gewaehlt.includes(id))gewaehlt.push(id); });
+      const istTw=istTwG, gewaehlt=tw!=null?[tw]:[];
+      kand.filter(id=>id!==tw).sort((a,b)=>zaehler[a]-zaehler[b]||(istTw(b)?1:0)-(istTw(a)?1:0)||reihe(a,tid)-reihe(b,tid))
+        .forEach(id=>{ if(gewaehlt.length<plaetze)gewaehlt.push(id); });
       kand.forEach(id=>wahl[id]=gewaehlt.includes(id));
-      if(tw!=null)Object.defineProperty(wahl,"_tw",{value:tw,enumerable:false,writable:true});   // v1018: wer im Tor steht (Anzeige 🧤)
     }
-    kand.forEach(id=>{ if(wahl[id])zaehler[id]=(zaehler[id]||0)+1; });
+    kand.forEach(id=>{ if(wahl[id]&&id!==tw)zaehler[id]=(zaehler[id]||0)+1; });
+    if(tw!=null)Object.defineProperty(wahl,"_tw",{value:tw,enumerable:false,writable:true});   // wer im Tor steht (Anzeige 🧤)
     out[tid]=wahl;
   });
   return out;
