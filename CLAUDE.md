@@ -186,3 +186,19 @@ Maskottchen/        Der Comic-Adler (Master, Varianten, Regeln) – vor jeder Ve
 PIN und Passwörter niemals selbst ausfüllen. Prüfbar ist trotzdem viel: Dateien parsen, im Browser die Konsole lesen, per JavaScript prüfen ob erwartete Funktionen existieren, anonym lesbare Ansichten aufrufen (`?turnier=…`, `?heft`, `?quiz`).
 
 Das Prüfwerkzeug in `tests/` macht genau das reproduzierbar: es lädt die echten `trainer/index.html` und `eltern/index.html` in einem Playwright-Chromium, ersetzt Supabase durch eine Attrappe je Prüfung und misst am gerenderten DOM. Kindernamen kennt es nicht — nur „Kind A" bis „Kind O". `npm install` einmalig, dann `node tests/run.js` (Filter als Argument: `node tests/run.js turnier`). Gegenprobe gegen eine alte Fassung: `REPO=/pfad/zur/alten/fassung node tests/run.js`. Näheres in `tests/README.md`.
+
+## Projektgedächtnis und Notion
+Vorhaben im Notion-Projektregister: Adler-App
+Projektgedächtnis: github.com/SV-Adler-Dellbrueck/adler-u9-wissen/Projektgedaechtnis/
+(stand.md und entscheidungen.md)
+
+Zu Beginn jeder Sitzung den Skill projektgedaechtnis mit dem Verb
+"lesen" aufrufen. Er nennt den Stand, die offenen Eingänge
+(Datenbank "Eingang") und die offenen oder wartenden Aufgaben
+(Datenbank "Aufgaben") dieses Vorhabens.
+Fällt in der Sitzung eine Entscheidung, die das Claude-Projekt betrifft,
+mit dem Verb "entscheiden" nachtragen, mit "Weil" und "Folgt daraus".
+Am Ende einer Arbeitsrunde mit "schreiben" den Stand nachführen.
+Neue Aufgaben über den Skill aufgabe anlegen, mit diesem Vorhaben als
+Vorgabe. Ist eine Aufgabe oder ein Eingang erledigt, die Zeile in Notion
+auf "erledigt" setzen.
