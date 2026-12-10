@@ -1,6 +1,6 @@
 {
   "schema": "adler-uebungen/1",
-  "stand": "2026-12-04-1",
+  "stand": "2026-12-10-1",
   "uebungen": [
     {
       "name": "Warm up Adler",
@@ -11050,6 +11050,200 @@
             140,
             176,
             "Ball erobert? Über die Tellerlinie!"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "Torwart-Start",
+      "kat": "raute",
+      "kurz": "Zusatzregel: Nach Fangen oder Toraus eröffnet der Torwart kurz zur Raute.",
+      "spieler": "wie die Spielform: 4+1 mit Torwart je Team",
+      "feld": "wie die Spielform; kein zusätzliches Material",
+      "dauer": "12",
+      "diff": 2,
+      "spass": 3,
+      "ablauf": "Zusatzregel für Spielformen im 4+1 mit Torwart: Fängt der Torwart den Ball oder geht der Ball ins Toraus, eröffnet der Torwart kurz zu einem Spieler der Raute (Aufpasser, Flitzer oder Jäger). Kurz heißt: der Ball landet in der eigenen Hälfte; ein weiter Schlag zählt nicht, der Torwart startet noch einmal.\n\nBezug: Leitfrage 5 („Wo stehe ich, wenn wir den Ball haben?“) und Spielauffassung 3 („Wir schauen hoch und spielen zum freien Mitspieler“).\n\nTypische Fehlerbilder: Alle laufen zum Torwart. Der Torwart schießt aus Gewohnheit weit. Der angespielte Spieler dreht sich zum eigenen Tor.",
+      "coaching": "Torwart: erst hochschauen, dann spielen.\nRaute: breit machen, sobald der Torwart den Ball hat.\nErster Kontakt nach vorn oder zur Seite.",
+      "varianten": "Leichter: Gegner warten hinter der Mittellinie bis zum ersten Pass. Schwerer: Gegner laufen sofort an, der Torwart hat drei Sekunden.",
+      "ablauf_lang": "ZIEL\nDer Torwart wird zum fünften Spieler im Aufbau: Nach jedem gefangenen Ball und jedem Toraus beginnt das Spiel mit einem kurzen Pass oder Abwurf zu einem Spieler der Raute statt mit einem weiten Schlag nach vorn (Leitfrage 5, Spielauffassung 3: „Wir schauen hoch und spielen zum freien Mitspieler“).\n\nKURZBESCHREIBUNG\nZusatzregel für jede Spielform im 4+1 mit Torwart. Fängt der Torwart den Ball oder geht der Ball ins Toraus, eröffnet der Torwart kurz zu einem Spieler der Raute.\n\nAUFBAU\nWie die Spielform, in die die Regel eingebaut wird: 4+1 mit Torwart, die Raute mit Aufpasser, zwei Flitzern und Jäger. Kein zusätzliches Material.\n\nABLAUF\nErst läuft die Spielform ohne Regel. Dann kündigt der Trainer „Torwart-Start“ an: Ab jetzt beginnt jeder Neustart beim Torwart (gefangener Ball, Toraus). Der Torwart schaut hoch und spielt kurz zu einem freien Spieler der Raute – meist zum Aufpasser oder zu einem Flitzer, der sich breit anbietet.\n\nREGELN\nFängt der Torwart den Ball oder geht der Ball ins Toraus, eröffnet der Torwart kurz zu einem Spieler der Raute. Kurz heißt: der Ball landet in der eigenen Hälfte. Ein weiter Schlag über alle hinweg zählt nicht – der Torwart startet noch einmal.\n\nCOACHING-ASPEKTE\n1. Torwart: erst hochschauen, dann spielen – wer ist frei?\n2. Raute: breit machen, sobald der Torwart den Ball hat; ein Flitzer je Seite, der Aufpasser bietet sich vor dem Tor an.\n3. Der erste Kontakt nach dem Pass geht nach vorn oder zur Seite, nicht zurück ins Gedränge.\nKorrekturen: Stehen alle eng beim Torwart, kurz anhalten und fragen: „Wo ist Platz?“\n\nESKALATIONSSTUFEN\nLeichter: Die Gegner warten hinter der Mittellinie, bis der erste Pass gespielt ist.\nSchwerer: Die Gegner dürfen sofort anlaufen; der Torwart hat drei Sekunden.\n\nZUSATZREGELN\nHöchstens eine weitere Regel dazu, etwa „Tor nach Torwart-Start zählt doppelt“, wenn der Angriff innerhalb von fünf Kontakten zum Abschluss kommt.\n\nVORTEILE\nDer Torwart ist im Spiel, nicht nur im Tor. Die Raute lernt, sich beim Neustart zu verteilen. Weniger zufällige lange Bälle, mehr Ballbesitz.\n\nNACHTEILE\nAm Anfang Ballverluste nahe am eigenen Tor; das gehört dazu und wird nicht bestraft.\n\nTYPISCHE FEHLERBILDER\nAlle laufen zum Torwart und nehmen sich den Platz. Der Torwart schießt aus Gewohnheit weit. Der angespielte Spieler dreht sich mit dem Ball zum eigenen Tor.\n\nWORAUF ACHTEN\nDen Torwart nach gelungenen kurzen Eröffnungen loben, nicht nach dem Ergebnis. In jeder Trainingseinheit mit Torwart-Training (TT) einbauen.",
+      "skizze": {
+        "li": [
+          [
+            140,
+            15,
+            140,
+            165,
+            "m"
+          ]
+        ],
+        "tor": [
+          [
+            262,
+            72,
+            "v",
+            36,
+            "j"
+          ]
+        ],
+        "s": [
+          [
+            250,
+            90,
+            "y",
+            "T"
+          ],
+          [
+            205,
+            90,
+            "b",
+            "A"
+          ],
+          [
+            165,
+            38,
+            "b",
+            "F"
+          ],
+          [
+            165,
+            142,
+            "b",
+            "F"
+          ],
+          [
+            115,
+            90,
+            "b",
+            "J"
+          ],
+          [
+            140,
+            62,
+            "r",
+            ""
+          ],
+          [
+            140,
+            118,
+            "r",
+            ""
+          ],
+          [
+            90,
+            90,
+            "r",
+            ""
+          ]
+        ],
+        "b": [
+          [
+            244,
+            96
+          ]
+        ],
+        "p": [
+          [
+            244,
+            88,
+            172,
+            44,
+            "p"
+          ]
+        ],
+        "tx": [
+          [
+            140,
+            176,
+            "Torwart eröffnet kurz zur Raute"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "Anti-Magnet",
+      "kat": "raute",
+      "kurz": "Zusatzregel: Tor zählt doppelt, wenn ein Mitspieler auf der anderen Seite steht.",
+      "spieler": "wie die Spielform",
+      "feld": "wie die Spielform; Mittellinie längs, auf Wunsch mit Tellern markiert",
+      "dauer": "12",
+      "diff": 2,
+      "spass": 4,
+      "ablauf": "Zusatzregel für Spielformen: Ein Tor zählt doppelt, wenn beim Abschluss ein Mitspieler auf der anderen Feldseite steht – also nicht auf der Seite des Balls. Der Trainer sagt laut „Doppelt!“.\n\nBezug: Leitfrage 5 („Wo stehe ich, wenn wir den Ball haben – und wo, wenn nicht?“) und Spielauffassung 1 („Mit Ball machen wir das Feld groß“). Herkunft: Benjamín-Prinzip „Anti-Imán“ (Anti-Magnet) aus Spanien – auch Abstand zum Ball ist Spielen.\n\nTypische Fehlerbilder: Alle kleben am Ball. Der Spieler drüben schaut nicht zum Ball. Der Ballführende dribbelt ins Gedränge.",
+      "coaching": "Nicht alle zum Ball – einer bleibt drüben.\nWer drüben steht, bietet sich an und schaut zum Ball.\nErst aufschauen, dann dribbeln.",
+      "varianten": "Leichter: ein Mitspieler mindestens fünf Schritte vom Ball reicht. Schwerer: vorher einmal auf die andere Feldseite gespielt.",
+      "ablauf_lang": "ZIEL\nMit Ball machen wir das Feld groß (Spielauffassung 1): Die Kinder lernen, dass auch Abstand zum Ball Spielen ist. Wer auf der anderen Feldseite frei steht, schafft Platz und wird zur Anspielstation (Leitfrage 5: „Wo stehe ich, wenn wir den Ball haben – und wo, wenn nicht?“).\n\nKURZBESCHREIBUNG\nZusatzregel für Spielformen: Ein Tor zählt doppelt, wenn beim Abschluss ein Mitspieler auf der anderen Feldseite steht. Herkunft: das Prinzip „Anti-Imán“ (Anti-Magnet) aus dem spanischen Benjamín-Fußball (Notion: Deep Dive Kinderfußball U9/U10).\n\nAUFBAU\nWie die Spielform, in die die Regel eingebaut wird. Hilfreich ist eine gedachte oder mit Tellern markierte Mittellinie längs durchs Feld, damit „andere Feldseite“ für alle sichtbar ist.\n\nABLAUF\nErst läuft die Spielform ohne Regel. Dann kündigt der Trainer „Anti-Magnet“ an: Ab jetzt zählt ein Tor doppelt, wenn beim Abschluss ein Mitspieler auf der anderen Feldseite steht – also nicht auf der Seite, auf der der Ball ist.\n\nREGELN\nEin Tor zählt doppelt, wenn beim Abschluss ein Mitspieler auf der anderen Feldseite steht. Der Trainer entscheidet sichtbar und sagt laut „Doppelt!“.\n\nCOACHING-ASPEKTE\n1. Nicht alle zum Ball – einer bleibt drüben.\n2. Wer drüben steht, bietet sich an und schaut zum Ball.\n3. Wer den Ball hat, schaut auf, bevor er ins Gedränge dribbelt.\nKorrekturen: Kleben alle am Ball, kurz anhalten und fragen: „Wo ist Platz?“\n\nESKALATIONSSTUFEN\nLeichter: Es reicht, wenn beim Abschluss irgendein Mitspieler mindestens fünf Schritte vom Ball entfernt steht.\nSchwerer: Das Tor zählt nur, wenn der Ball vorher einmal auf die andere Feldseite gespielt wurde.\n\nZUSATZREGELN\nLässt sich mit „Torwart-Start“ kombinieren; mehr als zwei Regeln gleichzeitig nicht.\n\nVORTEILE\nLöst das typische Knäuel um den Ball ohne Verbot, über einen Anreiz. Die Kinder sehen sofort, dass Breite belohnt wird.\n\nNACHTEILE\nAm Anfang wird über „andere Seite“ diskutiert; eine sichtbare Linie hilft.\n\nTYPISCHE FEHLERBILDER\nDer Spieler drüben steht, aber schaut nicht zum Ball. Alle laufen beim Abschluss doch nach. Der Ballführende dribbelt ins Gedränge, statt die Seite zu wechseln.\n\nWORAUF ACHTEN\nDie Breite loben, nicht nur das Tor. In jeder Trainingseinheit mit Torwart-Training (TT) zusammen mit „Torwart-Start“ einbauen.",
+      "skizze": {
+        "li": [
+          [
+            15,
+            90,
+            265,
+            90,
+            "m"
+          ]
+        ],
+        "tor": [
+          [
+            262,
+            72,
+            "v",
+            36,
+            "j"
+          ]
+        ],
+        "s": [
+          [
+            250,
+            90,
+            "y",
+            "T"
+          ],
+          [
+            200,
+            60,
+            "b",
+            "J"
+          ],
+          [
+            160,
+            140,
+            "b",
+            "F"
+          ],
+          [
+            195,
+            40,
+            "r",
+            ""
+          ],
+          [
+            215,
+            70,
+            "r",
+            ""
+          ]
+        ],
+        "b": [
+          [
+            206,
+            62
+          ]
+        ],
+        "p": [
+          [
+            212,
+            64,
+            248,
+            84,
+            "s"
+          ]
+        ],
+        "tx": [
+          [
+            140,
+            176,
+            "Mitspieler drüben: Tor zählt doppelt"
           ]
         ]
       }

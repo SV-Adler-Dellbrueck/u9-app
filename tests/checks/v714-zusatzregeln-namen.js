@@ -99,7 +99,8 @@ module.exports = async function (h) {
   if (fehler.length) probleme.push("Konsole: " + fehler.slice(0, 2).join(" | "));
 
   // a)
-  if (r.zahlRegeln !== 10) probleme.push(`a) ${r.zahlRegeln} von 10 Zusatzregeln in der Übungsliste gefunden`);
+  /* v1021: zwei neue Zusatzregeln aus der Bibliothek („Anti-Magnet“, „Torwart-Start“) – seitdem zwölf; die zehn von v714 prüft v1021 auf Reihenfolge */
+  if (r.zahlRegeln !== 12) probleme.push(`a) ${r.zahlRegeln} von 12 Zusatzregeln in der Übungsliste gefunden`);
   if (r.untauglich.length) probleme.push("a) an einer Station: " + r.untauglich.join(", "));
   /* v834 (Charles 17.11.): höchstens eine automatische Regel je Einheit, im zweiten Hauptteil – vorher je Hauptteil eine. */
   else if (r.regeln.filter(Boolean).length !== 1 || !r.regeln[1]) probleme.push("a) Regeln je Hauptteil: " + JSON.stringify(r.regeln));

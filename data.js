@@ -6320,7 +6320,9 @@ TRAININGSFORMEN.forEach(f=>{if((!f.svg||f.svg.length<=10)&&f.id&&TF_SKIZZEN[f.id
    setzt sie nie an eine Station, sondern schlägt je Hauptteil eine als Provokationsregel für alle
    Stationen vor. Der Schlüssel ist der Name, wie bei uebung_art. */
 const ZUSATZREGELN=["Lobpflicht nach Tor","Ansage-Passspiel","Blick-vor-Ball","Gegenpressing-Pfeife","Torhüter-Tag","Schwacher-Fuß-Tag",
-  "Balleroberung Bonus","5-Sekunden-Hoch","Umschalt-Sprintpresse","Rauten-Umschalten"];
+  "Balleroberung Bonus","5-Sekunden-Hoch","Umschalt-Sprintpresse","Rauten-Umschalten",
+  /* v1021 (Charles 10.12., C-Lizenz 6.0, vierte Fassung): beide als Daten in uebungen/bibliothek.json – Leitfrage 5 */
+  "Anti-Magnet","Torwart-Start"];
 /* v715 (PO 02.10.): „Es macht Sinn, bei allen Übungen zu schauen, ob wir Provokationsregeln
    optional einbauen können.“ Je Hauptteil-Übung ein bis drei Regeln, die genau das gewünschte
    Verhalten herausfordern. Optional: der Trainer nimmt höchstens eine pro Block dazu, wenn die
@@ -6468,6 +6470,8 @@ const UEBUNG_ART_VORSCHLAG={
   "Balleroberung Bonus":"spiel",
   "Richtungs-Pressing":"spiel",
   "5-Sekunden-Hoch":"spiel",
+  "Anti-Magnet":"spiel",     // v1021: Zusatzregel aus der Bibliothek
+  "Torwart-Start":"spiel",   // v1021: Zusatzregel aus der Bibliothek
   /* Spaß */
   "Fußball-König":"spiel",
   "Elfmeter-Turnier":"uebung",
@@ -6630,6 +6634,8 @@ const UEBUNG_BETREUUNG_VORSCHLAG={
   "Balleroberung Bonus":"allein",
   "Richtungs-Pressing":"allein",
   "5-Sekunden-Hoch":"allein",
+  "Anti-Magnet":"allein",    // v1021
+  "Torwart-Start":"allein",  // v1021
   "Fußball-König":"allein",
   "Elfmeter-Turnier":"allein",
   "Fangspiel mit Ball":"allein",
