@@ -1073,7 +1073,8 @@ function tmEdit(id){
       <div class="seg-ctrl" id="te-sf" role="group" aria-labelledby="te-sf-lbl" style="flex-wrap:wrap">${sfKnoepfe}</div></div>`:''}
     ${isSpiel?`<div style="margin-top:8px"><div id="te-we-lbl" style="font-size:var(--s-klein);color:var(--text2);margin-bottom:3px">Wechsler – wie viele fahren zusätzlich mit?</div>
       <div class="seg-ctrl" id="te-wechsler" role="group" aria-labelledby="te-we-lbl" style="flex-wrap:wrap">${[2,3,4,5,null].map(w=>`<button type="button" class="seg-btn te-we-k${(t.wechsler==null?null:Number(t.wechsler))===w?" active":""}" data-val="${w==null?"":w}" aria-pressed="${(t.wechsler==null?null:Number(t.wechsler))===w}" onclick="tmEditWechsler(this)">${w==null?"Alle":w}</button>`).join("")}</div>
-      <div id="te-kader-hinweis" style="font-size:var(--s-klein);color:var(--text2);margin-top:4px">${tmKaderHinweis(t.spielform,t.wechsler)}</div></div>`:''}
+      <div id="te-kader-hinweis" style="font-size:var(--s-klein);color:var(--text2);margin-top:4px">${tmKaderHinweis(t.spielform,t.wechsler,t.teams)}</div></div>`:''}
+    ${t.typ==="turnier"?tmEditTurnierFelder(t):''}
     ${isSpiel&&t.platz_status==="abgesagt"?`<label style="font-size:var(--s-klein);color:var(--text2);display:block;margin-top:8px">Ersatztermin – Eltern sehen am abgesagten Termin den Weg zur Zusage<select id="te-ersatz" style="${fld}"><option value="">kein Ersatztermin</option>${t.ersatz_termin_id?`<option value="${Number(t.ersatz_termin_id)}" selected>Termin ${Number(t.ersatz_termin_id)}</option>`:""}</select></label>`:''}
     ${isSpiel?`<div style="margin-top:8px"><div style="font-size:var(--s-klein);color:var(--text2);margin-bottom:3px">Spieldauer</div>
       <div style="display:flex;gap:6px">
@@ -1180,6 +1181,8 @@ async function tmEditSave(id){
   if(g("te-sf"))body.spielform=[...document.querySelectorAll("#te-sf .te-sf-k.active")].map(b=>b.dataset.val).join(",")||null;
   if(g("te-wechsler")){ const w=document.querySelector("#te-wechsler .te-we-k.active"); body.wechsler=w&&w.dataset.val!==""?Number(w.dataset.val):null; }   // v1004: leer = „Alle“
   if(g("te-ersatz"))body.ersatz_termin_id=Number(g("te-ersatz").value)||null;   // v1004
+  if(g("te-untergrund")){ const u=document.querySelector("#te-untergrund .te-ug-k.active"); body.untergrund=u?u.dataset.val:null; }   // v1022
+  if(g("te-teams")){ const tz=document.querySelector("#te-teams .te-tz-k.active"); body.teams=tz?Number(tz.dataset.val):1; }   // v1022
   if(g("te-dauer"))body.spieldauer_min=parseInt(g("te-dauer").value)||10;
   if(g("te-hz"))body.halbzeiten=parseInt(g("te-hz").value)||2;
   /* Torzahlen: leer bleibt null (Aufgabe ohne Zahl), eine ausdrueckliche 0 bleibt 0
@@ -1210,6 +1213,22 @@ function tmEditSf(btn){
   btn.classList.toggle("active",an); btn.setAttribute("aria-pressed",String(an));
   tmKaderHinweisNeu();
 }
+/* v1022 · Charles 11.12.: Bei Turnieren „Halle oder Platz?“ und „Wie viele Teams melden wir?“. Halle steuert bei den
+   Eltern den Schuh-Hinweis statt Wetter; die Teamzahl die Kadergröße (je Team gleich), den Torwart-Umlauf (einer je
+   Team) und die Teamzahl im Spieltag. Ohne Eintrag: Halle, wenn der Titel „Halle“ enthält; ein Team. */
+function tmEditTurnierFelder(t){
+  const ug=t.untergrund||(/halle/i.test(String(t.titel||""))?"halle":null), tz=Math.max(1,Number(t.teams)||1);
+  const k=(cls,grp,val,txt,an,fn)=>`<button type="button" class="seg-btn ${cls}${an?" active":""}" data-val="${val}" aria-pressed="${an}" onclick="tmEditSeg(this,'${grp}')">${txt}</button>`;
+  return `<div style="margin-top:8px"><div id="te-ug-lbl" style="font-size:var(--s-klein);color:var(--text2);margin-bottom:3px">Halle oder Platz?</div>
+      <div class="seg-ctrl" id="te-untergrund" role="group" aria-labelledby="te-ug-lbl">${k("te-ug-k","te-untergrund","halle","🏟️ Halle",ug==="halle")}${k("te-ug-k","te-untergrund","platz","🌳 Platz",ug==="platz")}</div></div>
+    <div style="margin-top:8px"><div id="te-tz-lbl" style="font-size:var(--s-klein);color:var(--text2);margin-bottom:3px">Wie viele Teams melden wir?</div>
+      <div class="seg-ctrl" id="te-teams" role="group" aria-labelledby="te-tz-lbl">${[1,2,3].map(n=>k("te-tz-k","te-teams",n,n===1?"1 Team":n+" Teams",tz===n)).join("")}</div></div>`;
+}
+function tmEditSeg(btn,grp){
+  const an=!btn.classList.contains("active")||grp==="te-teams";   // Teams: genau einer; Untergrund: abwählbar (offen)
+  document.querySelectorAll("#"+grp+" .seg-btn").forEach(b=>{ const x=b===btn&&an; b.classList.toggle("active",x); b.setAttribute("aria-pressed",String(x)); });
+  tmKaderHinweisNeu();
+}
 /* v1004 · Charles 06.12. (Bild freigegeben): Wechsler 2/3/4/5 oder „Alle“ (alle Zugesagten fahren mit, keine Einteilung). Genau einer
    ist gewählt; die Zeile darunter rechnet die Kadergröße aus der größten Spielform. */
 function tmEditWechsler(btn){
@@ -1219,21 +1238,22 @@ function tmEditWechsler(btn){
 /* v1004 · Charles 06.12. (hier statt in core.js: die schlanke Turnierseite lädt core.js und hat ein Größenbudget): Kadergröße eines Turniers = größte Spielform (Feldspieler + Torwart) + Wechsler. Ohne Wechsler-Zahl
    (leer = „Alle“) fahren alle Zugesagten mit – dann gibt es keine Kadergröße (null). FUNiño: drei Feldspieler, kein Torwart. */
 const SF_KOEPFE={funino:3,"3+1":4,"4+1":5,"5+1":6};
-function kaderGroesse(spielform,wechsler){
+/* v1022 (Charles 11.12.): je gemeldetem Team gleich – Kader = Teams × (größte Spielform + Wechsler). */
+function kaderGroesse(spielform,wechsler,teams){
   if(wechsler==null||wechsler==="")return null;
   const max=sfListe(spielform).reduce((a,x)=>Math.max(a,SF_KOEPFE[String(x).toLowerCase()]||0),0);
-  return max?max+Number(wechsler):null;
+  return max?(max+Number(wechsler))*Math.max(1,Number(teams)||1):null;
 }
-function tmKaderHinweis(spielform,wechsler){
+function tmKaderHinweis(spielform,wechsler,teams){
   if(wechsler==null||wechsler==="")return "Alle Zugesagten fahren mit – keine Einteilung, zählt nicht für die Verteilung.";
-  const n=typeof kaderGroesse==="function"?kaderGroesse(spielform,wechsler):null;
-  return n?`= ${n} Kinder (größte Spielform plus ${Number(wechsler)} Wechsler).`:"Bitte erst die Spielform wählen.";
+  const n=typeof kaderGroesse==="function"?kaderGroesse(spielform,wechsler,teams):null, tz=Math.max(1,Number(teams)||1);
+  return n?(tz>1?`= ${n} Kinder (${tz} Teams × größte Spielform plus ${Number(wechsler)} Wechsler).`:`= ${n} Kinder (größte Spielform plus ${Number(wechsler)} Wechsler).`):"Bitte erst die Spielform wählen.";
 }
 function tmKaderHinweisNeu(){
   const z=document.getElementById("te-kader-hinweis"); if(!z)return;
   const sf=[...document.querySelectorAll("#te-sf .te-sf-k.active")].map(b=>b.dataset.val).join(",");
-  const w=document.querySelector("#te-wechsler .te-we-k.active");
-  z.textContent=tmKaderHinweis(sf,w?w.dataset.val:"");
+  const w=document.querySelector("#te-wechsler .te-we-k.active"), tz=document.querySelector("#te-teams .te-tz-k.active");
+  z.textContent=tmKaderHinweis(sf,w?w.dataset.val:"",tz?tz.dataset.val:1);
 }
 /* v1004: Auswahl für den Ersatztermin – kommende Spiele und Turniere außer dem Termin selbst. */
 async function tmErsatzOptionen(t){
@@ -1432,7 +1452,7 @@ function rmdWann(iso){
    - „📣 Senden“ setzt termine.nominierung_gesendet_at und schickt den Familien je Kind „dabei“ oder „diesmal Pause“
      (push-send, art „nominierung“). Erst danach zeigt kind_nominierungsstatus den Eltern das Ergebnis. */
 function teIstFestival(t){ return /festival/i.test(String((t&&t.titel)||"")); }
-function teKaderPlaetze(t){ return typeof kaderGroesse==="function"?kaderGroesse(t.spielform,t.wechsler):null; }
+function teKaderPlaetze(t){ return typeof kaderGroesse==="function"?kaderGroesse(t.spielform,t.wechsler,t.teams):null; }
 /* Reiner Vorschlag – ohne DOM und Netz (Prüfung v1007): turniere chronologisch, kinder [{id,tw}], zusagen {tid:[ids]},
    einsaetze {id:Zahl} (Saison bis heute), fest {tid:{id:bool}} (gesendete Turniere bleiben, wie sie sind). */
 function teVorschlag(turniere,kinder,zusagen,einsaetze,fest){
@@ -1454,23 +1474,29 @@ function teVorschlag(turniere,kinder,zusagen,einsaetze,fest){
     const twKand=(zusagen[tid]||[]).filter(id=>zaehler[id]!=null&&istTwG(id))
       .sort((a,b)=>zaehler[a]-zaehler[b]||reihe(a,tid)-reihe(b,tid));
     if(!twKand.length)return;
-    let frei=twKand.filter(id=>!twDran.has(String(id)));
-    if(!frei.length){ twKand.forEach(id=>twDran.delete(String(id))); frei=twKand; }
-    const tw=frei[0]; twDran.add(String(tw)); twPlan[tid]=tw; zaehler[tw]=(zaehler[tw]||0)+1;   // Tor-Einsatz vorab gezählt
+    /* v1022: ein Torwart je gemeldetem Team (termine.teams) – bei zwei Teams also zwei aus dem Umlauf */
+    const n=Math.min(twKand.length,Math.max(1,Number(t.teams)||1)); twPlan[tid]=[];
+    for(let i=0;i<n;i++){
+      let frei=twKand.filter(id=>!twDran.has(String(id))&&!twPlan[tid].includes(id));
+      if(!frei.length){ twKand.forEach(id=>{ if(!twPlan[tid].includes(id))twDran.delete(String(id)); }); frei=twKand.filter(id=>!twPlan[tid].includes(id)); }
+      if(!frei.length)break;
+      const tw=frei[0]; twDran.add(String(tw)); twPlan[tid].push(tw); zaehler[tw]=(zaehler[tw]||0)+1;   // Tor-Einsatz vorab gezählt
+    }
   });
   (turniere||[]).forEach(t=>{
     const tid=t.id, kand=(zusagen[tid]||[]).filter(id=>zaehler[id]!=null);
     if(fest&&fest[tid]){ out[tid]={...fest[tid]}; return; }
-    const plaetze=teKaderPlaetze(t), wahl={}, tw=twPlan[tid];
+    const plaetze=teKaderPlaetze(t), wahl={}, tws=twPlan[tid]||[], tw=tws[0];
     if(!plaetze||kand.length<=plaetze) kand.forEach(id=>wahl[id]=true);
     else{
-      const istTw=istTwG, gewaehlt=tw!=null?[tw]:[];
-      kand.filter(id=>id!==tw).sort((a,b)=>zaehler[a]-zaehler[b]||(istTw(b)?1:0)-(istTw(a)?1:0)||reihe(a,tid)-reihe(b,tid))
+      const istTw=istTwG, gewaehlt=tws.slice(0,plaetze);
+      kand.filter(id=>!tws.includes(id)).sort((a,b)=>zaehler[a]-zaehler[b]||(istTw(b)?1:0)-(istTw(a)?1:0)||reihe(a,tid)-reihe(b,tid))
         .forEach(id=>{ if(gewaehlt.length<plaetze)gewaehlt.push(id); });
       kand.forEach(id=>wahl[id]=gewaehlt.includes(id));
     }
-    kand.forEach(id=>{ if(wahl[id]&&id!==tw)zaehler[id]=(zaehler[id]||0)+1; });
+    kand.forEach(id=>{ if(wahl[id]&&!tws.includes(id))zaehler[id]=(zaehler[id]||0)+1; });
     if(tw!=null)Object.defineProperty(wahl,"_tw",{value:tw,enumerable:false,writable:true});   // wer im Tor steht (Anzeige 🧤)
+    if(tws.length)Object.defineProperty(wahl,"_tws",{value:tws.slice(),enumerable:false,writable:true});   // v1022: je Team einer
     out[tid]=wahl;
   });
   return out;
@@ -1531,7 +1557,7 @@ function teZeichnen(){
       ${gesendet?`<div class="te-gesendet" style="color:#047857;font-weight:800">📣 gesendet</div>`
         :`<button type="button" class="btn btn-sm te-senden" onclick="teSenden(${t.id})" style="min-height:44px;width:100%;justify-content:center;margin-top:4px">📣 Senden</button>`}</th>`; }).join("");
   const zeilen=kinder.map(k=>{ const zellen=turniere.map(t=>{
-      const zu=(zusagen[t.id]||[]).includes(k.id), an=!!(wahl[t.id]&&wahl[t.id][k.id]), zu_fest=!!fest[t.id], imTor=an&&wahl[t.id]&&wahl[t.id]._tw===k.id;   // v1018
+      const zu=(zusagen[t.id]||[]).includes(k.id), an=!!(wahl[t.id]&&wahl[t.id][k.id]), zu_fest=!!fest[t.id], imTor=an&&wahl[t.id]&&(wahl[t.id]._tws||[wahl[t.id]._tw]).includes(k.id);   // v1018
       if(!zu)return `<td style="text-align:center;color:var(--text3)" title="keine Zusage">–</td>`;
       return `<td style="text-align:center;padding:2px"><button type="button" class="te-zelle" data-tid="${t.id}" data-kid="${k.id}" aria-pressed="${an}" ${zu_fest?"disabled":""}
         aria-label="${esc(k.name)}, ${esc(t.titel||"Turnier")} ${tag(t.datum)}: ${an?(imTor?"dabei im Tor":"dabei"):"diesmal Pause"}" onclick="teUmschalten(${t.id},${k.id})"

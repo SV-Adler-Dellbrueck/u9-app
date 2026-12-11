@@ -1443,7 +1443,7 @@ async function elternDashLoad(){
   elternThemeInit();          // Observer für Modals/Slots (einmalig)
   elternThemeSweep(body);     // Dashboard bei Dark-Theme einfärben
   if(termin&&termin.eltern_turnier&&document.getElementById("mitspieler-card"))mitspielerLoad(termin.id,"mitspieler-card");   // v825
-  if(termin&&!_elAbgesagt(termin)&&termin.datum)wetterInto("wetter-eltern",termin.datum,termin.ort,termin.uhrzeit,{spruch:true}); // Wetter am Termin-Ort + Uhrzeit
+  if(termin&&!_elAbgesagt(termin)&&termin.datum){ if(elternHalle(termin))elternHalleHinweis("wetter-eltern"); else wetterInto("wetter-eltern",termin.datum,termin.ort,termin.uhrzeit,{spruch:true}); } // Wetter am Termin-Ort + Uhrzeit; v1022: Halle statt Wetter
   if(termin&&termin.typ==="training")elternBetreuungLoad(termin.id,kids); // wer bleibt vor Ort
   if(termin&&!_elAbgesagt(termin))elternHelferKachelLoad(termin);                               // Helfer-Aufgaben kompakt
   if(termin&&document.getElementById("ht-spielplan-karte"))tdSpielplanLoad(termin,"ht-spielplan-karte");   // v920
@@ -2081,7 +2081,7 @@ function tdDetailUnten(t){
 function tdDetailLaden(t,kids){
   const istSpiel=_tdIstSpiel(t);
   if(istSpiel&&(t.gegner||t.titel))tdVorberichtLoad(t);
-  if(t.datum)wetterInto("td-wetter",t.datum,t.ort,t.uhrzeit);
+  if(t.datum){ if(elternHalle(t))elternHalleHinweis("td-wetter"); else wetterInto("td-wetter",t.datum,t.ort,t.uhrzeit); }   // v1022
   if(typeof taEltern==="function")taEltern(t.id);   // v789: Anhänge am Termin (z. B. Spielplan der Gastgeber)
   if(typeof tvEltern==="function")tvEltern(t.id);   // v1016: Video zum Termin (md-termin-anhang.js, Welle 2)
   tdNomLoad(t,kids);
@@ -2846,16 +2846,23 @@ async function notfallClear(spielerId){
   }catch(e){toast("Netzwerkfehler","err");}
 }
 
+/* v1022 · Charles 11.12.: Turnier in der Halle (termine.untergrund) – statt Wetter steht bei den Eltern der Schuh-Hinweis.
+   Ohne Eintrag gilt der Titel („Hallenturnier …“), damit bestehende Termine nicht erst bearbeitet werden müssen. */
+function elternHalle(t){ return !!t&&(t.untergrund==="halle"||(t.untergrund==null&&t.typ==="turnier"&&/halle/i.test(String(t.titel||t.gegner||"")))); }
+function elternHalleHinweis(elId){
+  const el=document.getElementById(elId); if(!el)return;
+  el.innerHTML=`<span class="halle-hinweis" style="display:inline-flex;align-items:center;gap:5px;font-size:var(--s-klein);color:var(--text);background:var(--surface2);border:var(--border);border-radius:20px;padding:3px 10px;margin-top:6px">🏟️ Halle – Hallenschuhe mit heller Sohle</span>`;
+}
 /* v637: „Was muss mit?“ – feste Grundausstattung je Termin-Art. Die Schuhe richten sich nach dem
    Platz, wenn der Trainer ihn eingetragen hat (Halle / Kunstrasen / Rasen). */
 function tdWasMussMit(t){
   if(!t||!["training","spiel","turnier"].includes(t.typ))return "";
-  const pl=String(t.platz||"").toLowerCase();
-  const schuhe=/halle/.test(pl)?"Hallenschuhe mit heller Sohle"
+  const pl=String(t.platz||"").toLowerCase(), halle=elternHalle(t);
+  const schuhe=(halle||/halle/.test(pl))?"Hallenschuhe mit heller Sohle"
     :/kunst/.test(pl)?"Fußballschuhe für Kunstrasen (Multinocken)"
     :/rasen/.test(pl)?"Fußballschuhe mit Nocken"
     :"Fußballschuhe (passend zum Platz)";
-  const liste=["Schienbeinschoner",schuhe,"Trinkflasche mit Wasser (mit Namen)","Wetterfeste Kleidung – bei Kälte lange Sachen drunter"];
+  const liste=["Schienbeinschoner",schuhe,"Trinkflasche mit Wasser (mit Namen)",halle?"Etwas Warmes zum Überziehen für die Pausen":"Wetterfeste Kleidung – bei Kälte lange Sachen drunter"];   // v1022: in der Halle kein Wetter
   if(t.typ==="turnier")liste.push("Etwas Kleines zu essen für die Pausen");
   return `<div style="border-top:var(--border);margin-top:12px;padding-top:10px">
     <div style="font-weight:700;font-size:var(--s-text);margin-bottom:4px">🎒 Was muss mit?</div>
