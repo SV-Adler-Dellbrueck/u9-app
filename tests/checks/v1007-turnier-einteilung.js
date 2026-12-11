@@ -7,7 +7,8 @@
    b) Fenster: nur kommende Turniere mit Wechslern (kein Festival, nicht „Alle“); Kinder mit Einsätzen aus vergangenen Turnieren pausieren zuerst;
       Zellen ≥ 44 px; Umschalten zählt mit („7 von 6“)
    c) Speichern schreibt „<datum>__nom“: dabei/nicht je zugesagtem Kind, „nicht“ ohne Zusage, alle aktiven Kinder in _ovr
-   d) Senden: Rückfrage, termine.nominierung_gesendet_at, push-send art „nominierung“; danach „📣 gesendet“ und keine Zelle mehr schaltbar
+   d) Senden: Rückfrage, termine.nominierung_gesendet_at, push-send art „nominierung“; danach ist das Turnier gesperrt (TE.fest) und
+      – seit v1026 (Charles 11.12.: „das Fenster nach Senden schließt sich nicht“) – die Einteilung geschlossen
    e) Orga-Kachel „Turnier-Einteilung“, Termin-Menü „Nominierung“, alle Kinder in _ovr (kein Auto-„dabei“ nach einer späteren Zusage),
       Migration sperrt die Eltern-Sicht bis zum Senden, push-send kennt „nominierung“ ohne Namen */
 "use strict";
@@ -64,8 +65,8 @@ module.exports = async function (h) {
     // d)
     window.frageJaNein = async () => true;
     await teSenden(901); await w(300);
-    o.gesendet = txt(document.querySelector("#te-modal .te-gesendet"));
-    o.schaltbar = [...document.querySelectorAll("#te-modal .te-zelle")].filter(z => !z.disabled).length;
+    o.gesendet = (typeof TE !== "undefined" && TE.fest && TE.fest[901]) ? "gesendet" : "";
+    o.schaltbar = document.getElementById("te-modal") ? -1 : 0;   // v1026: nach dem Senden geschlossen
     document.getElementById("te-modal")?.remove();
     return o;
   }).catch(x => ({ fehler: String(x) }));
@@ -86,7 +87,7 @@ module.exports = async function (h) {
   const patch = gesendet.find(g => /\/termine$/.test(g.pfad) && g.methode === "PATCH" && /id=eq\.901/.test(decodeURIComponent(g.suche)) && g.body && g.body.nominierung_gesendet_at);
   const push = gesendet.find(g => /push-send/.test(g.pfad) && g.body && g.body.art === "nominierung" && g.body.termin_id === 901);
   if (!patch || !push || !/gesendet/.test(r.gesendet || "") || r.schaltbar !== 0) probleme.push("d) " + JSON.stringify({ patch: !!patch, push: !!push, g: r.gesendet, s: r.schaltbar }));
-  else zeilen.push("d) Senden: nominierung_gesendet_at gesetzt, push-send „nominierung“, Spalte „📣 gesendet“ und gesperrt");
+  else zeilen.push("d) Senden: nominierung_gesendet_at gesetzt, push-send „nominierung“, Turnier gesperrt, Einteilung geschlossen");
   const views = fs.readFileSync(path.join(h.REPO, "views.js"), "utf8"), geg = fs.readFileSync(path.join(h.REPO, "md-gegner.js"), "utf8"),
     tp = fs.readFileSync(path.join(h.REPO, "md-turnierplan.js"), "utf8"), mig = fs.readFileSync(path.join(h.REPO, "supabase/migrations/20261206_v1007_turnier_einteilung.sql"), "utf8"),
     ps = fs.readFileSync(path.join(h.REPO, "supabase/functions/push-send/index.ts"), "utf8");
