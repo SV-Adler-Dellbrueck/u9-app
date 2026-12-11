@@ -1669,7 +1669,7 @@ const RF_LISTE_CSS=`#rufe-modal.rf-neu .rf-reiter{display:none!important}
 .rfu-grp{font-size:var(--s-klein);font-weight:800;color:var(--text2);text-transform:uppercase;letter-spacing:.04em;margin:14px 14px 4px}
 .rfu-zeile{display:flex;gap:12px;align-items:center;width:100%;min-height:64px;padding:10px 14px;background:var(--surface);border:0;border-bottom:1px solid var(--surface2);text-align:left;font:inherit;color:var(--text);cursor:pointer}
 .rfu-zeile[aria-current="true"]{background:var(--surface2)}
-.rfu-av{width:44px;height:44px;border-radius:50%;background:var(--surface2);display:flex;align-items:center;justify-content:center;font-size:21px;flex:none}
+.rfu-av{width:44px;height:44px;border-radius:50%;background:var(--surface2);display:flex;align-items:center;justify-content:center;font-size:var(--s-teil);flex:none}
 .rfu-txt{flex:1;min-width:0}.rfu-titel{display:block;font-weight:800;font-size:var(--s-text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rfu-vor{display:block;color:var(--text2);font-size:var(--s-klein);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
 .rfu-meta{text-align:right;font-size:var(--s-klein);color:var(--text2);flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
