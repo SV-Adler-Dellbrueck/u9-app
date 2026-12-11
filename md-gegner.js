@@ -303,7 +303,7 @@ function tmRow(t){
     <span style="font-size:var(--s-teil)">${m.icon}</span>
     <div style="flex:1;min-width:0">
       <div style="display:flex;align-items:center;gap:6px;min-width:0;font-size:var(--s-text);font-weight:700"><span style="min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:${faelltAus?"var(--text2)":"inherit"}">${esc(t.titel||m.label)}</span></div>
-      ${faelltAus?`<div class="tm-absage" style="margin:2px 0">${terminAbsageChip(t,true)}</div>`:""}
+      ${faelltAus?`<div class="tm-absage" style="margin:2px 0">${terminAbsageChip(t,true)}</div>`:""}${nomChip(t)}
       <div style="font-size:var(--s-klein);color:var(--text2)">${wtag} ${d.toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit",year:"2-digit"})}${zeit?" · "+zeit:""}${tmMeetingOffenZeile(t)}${(()=>{const o=typeof terminOrtKurz==="function"?terminOrtKurz(t):"";return o?" · "+esc(o):(hb?` · <span style="color:${t.heim?"#15803d":"#b45309"};font-weight:700">${esc(hb)}</span>`:"");})()}</div>
     </div>
     <span style="font-size:var(--s-karte);color:var(--text3)">›</span>
@@ -528,6 +528,8 @@ function _tmdKarte(t){
       kommt?{i:"ti-user-share",l:"Vertretung",u:"Termin übergeben",c:`handoverOpen(${Number(t.id)})`}:null,
       /* v1007: Turnier mit festgelegten Wechslern – Einteilung und „📣 Nominierung senden“ */
       (kommt&&t.typ==="turnier"&&t.wechsler!=null&&!teIstFestival(t))?{i:"ti-trophy",l:"Nominierung",u:t.nominierung_gesendet_at?"gesendet – ansehen":"einteilen und senden",c:`turnierEinteilungOpen(${Number(t.id)})`}:null,
+      /* v1023: auch „Alle“ wird gesendet – erst dann erfahren die Familien es und der Turnier-Chat öffnet */
+      (kommt&&t.typ==="turnier"&&t.wechsler==null&&!teIstFestival(t)&&!terminFaelltAus(t))?{i:"ti-trophy",l:"Nominierung",u:t.nominierung_gesendet_at?"gesendet":"alle Zugesagten – senden",c:`nomAlleSenden(${Number(t.id)})`}:null,
       {i:"ti-calendar-plus",l:"Kalender",u:"in meinen Kalender",c:`tmIcsOne(${Number(t.id)})`},
       {i:"ti-photo",l:"Fotos",u:"Galerie zum Termin",c:`galerieOpen(${Number(t.id)},'${(t.titel||m.label).replace(/'/g,"")}')`},
       /* v1019 (Charles 08.12., Bildschirmfoto): „Video zum Termin“ stand seit v1016 nur in elternRest – diese Ansicht
@@ -1609,7 +1611,7 @@ async function teSpeichern(still){
 async function teSenden(tid){
   const t=TE.turniere.find(x=>x.id===tid); if(!t)return;
   const w=TE.wahl[tid]||{}, dabei=Object.values(w).filter(Boolean).length, pause=Object.values(w).filter(x=>!x).length;
-  if(!await frageJaNein({emoji:"📣",titel:"Nominierung an die Eltern senden?",text:`${t.titel||"Turnier"}: ${dabei} Kinder dabei, ${pause} diesmal Pause. Die Familien bekommen eine Nachricht, danach steht die Einteilung in der Eltern-App. Ändern lässt sie sich dann nicht mehr hier.`,ja:"Senden",nein:"Abbrechen"}))return;
+  if(!await frageJaNein({emoji:"📣",titel:"Nominierung senden?",unter:`${t.titel||"Turnier"} · ${dabei} dabei · ${pause} diesmal Pause`,text:nomFolgenText(dabei,pause,t.teams)+"\n\nDanach lässt sich die Einteilung hier nicht mehr ändern.",ja:"Senden",nein:"Abbrechen"}))return;
   if(TE.ungespeichert.has(tid)&&!(await teSpeichern(true)))return;
   try{
     const p=await fetch(`${SB_URL}/rest/v1/termine?id=eq.${Number(tid)}`,{method:"PATCH",headers:{...sbAuthHeaders(),'Content-Type':'application/json','Prefer':'return=minimal'},body:JSON.stringify({nominierung_gesendet_at:new Date().toISOString()})});
@@ -1617,8 +1619,116 @@ async function teSenden(tid){
     const r=await fetch(`${SB_URL}/functions/v1/push-send`,{method:"POST",headers:{...sbAuthHeaders(),'Content-Type':'application/json'},body:JSON.stringify({art:"nominierung",termin_id:Number(tid)})});
     const v=r.ok?await r.json().catch(()=>({})):{};
     TE.fest[tid]={...w}; teZeichnen();
-    toast(`📣 Nominierung gesendet${v&&v.familien!=null?` – ${v.familien} Familien benachrichtigt`:""}`);
+    t.nominierung_gesendet_at=new Date().toISOString();
+    await nomGesendetMelden(t,v,dabei);
   }catch(e){ toast("Netzwerkfehler","err"); }
+}
+/* ═══ v1023 · Nominierung sichtbar machen (Charles 11.12.2026, Bild freigegeben „Ja, so bauen“) ═══
+   „Durch die neue Herangehensweise der Nominierung bei Turnieren ist das Thema wichtiger geworden … für den Trainer muss es
+   schnell ersichtlich sein und was die Funktion dann auch auslöst.“ Dazu: „der Chat wird automatisch geöffnet, sobald die
+   Nominierung festgelegt wird, nicht 7 Tage vorher“ (Migration v1023: Raum beim Senden). Kachel „Auch dort Senden“:
+   Turniere mit „Alle“ werden ebenfalls gesendet.
+   - nomChip: Status an der Terminzeile (⏳ offen / ✓ gesendet), nur echte kommende Turniere.
+   - homeNominierung: Karte je Turnier in „Für dich“ – offen ab 28 Tagen vorher, gesendet bis zum Turniertag.
+   - Vor dem Senden nennt der Dialog die vier Folgen; danach Bestätigung mit Sprung in den Turnier-Chat. */
+function nomRelevant(t){ return !!t&&t.typ==="turnier"&&!teIstFestival(t)&&!(typeof terminFaelltAus==="function"&&terminFaelltAus(t))&&String(t.datum||"")>=isoLokal(); }
+function nomChip(t){
+  if(!nomRelevant(t))return "";
+  const g=!!t.nominierung_gesendet_at;
+  return `<div style="margin:2px 0"><span class="nom-chip ${g?"nom-gesendet":"nom-offen"}" style="display:inline-flex;align-items:center;gap:4px;font-size:var(--s-klein);font-weight:700;color:var(--text);border:1.5px solid ${g?"#15803d":"#b45309"};border-radius:20px;padding:1px 9px">${g?"✓ Nominierung gesendet":"⏳ Nominierung offen"}</span></div>`;
+}
+function nomFolgenText(dabei,pause,teams){
+  const tz=Math.max(1,Number(teams)||1);
+  return [`1  Jede Familie bekommt einen Push: ${pause?"„dabei“ oder „diesmal Pause“":"„dabei“"}.`,
+    "2  Eltern sehen die Einteilung im Termin.",
+    `3  💬 Der Turnier-Chat öffnet – mit den Familien der ${dabei} Nominierten und dem Trainerteam.`,
+    `4  Der Spieltag übernimmt die ${dabei} Kinder in ${tz} Team${tz>1?"s":""}.`].join("\n");
+}
+async function nomRaumId(tid){
+  try{ const r=await fetch(`${SB_URL}/rest/v1/rufe_raum?termin_id=eq.${Number(tid)}&archiviert=eq.false&select=id`,{headers:sbAuthHeaders()}); if(r.ok){ const z=await r.json(); return z[0]?z[0].id:null; } }catch(e){}
+  return null;
+}
+async function nomGesendetMelden(t,v,dabei){
+  try{ await fetch(`${SB_URL}/rest/v1/rpc/turnier_raeume_pflegen`,{method:"POST",headers:{...sbAuthHeaders(),'Content-Type':'application/json'},body:"{}"}); }catch(e){}   // Rückfall, falls der Auslöser fehlt
+  const raum=await nomRaumId(t.id);
+  if(typeof homeNominierung==="function")homeNominierung();
+  const fam=v&&v.familien!=null?v.familien:null;
+  const zeilen=[`Push an ${fam!=null?fam+" Familien":"die Familien"} verschickt.`, raum?`💬 Turnier-Chat offen – ${dabei} Kinder, ihre Familien und das Trainerteam.`:"💬 Der Turnier-Chat öffnet, sobald die Datenbank nachzieht."];
+  if(await frageJaNein({emoji:"✅",titel:"Nominierung gesendet",unter:t.titel||"Turnier",text:zeilen.join("\n"),ja:raum?"Zum Turnier-Chat":"Fertig",nein:"Schließen"})&&raum&&typeof rufeOpen==="function"){
+    document.getElementById("te-modal")?.remove(); rufeOpen(raum);
+  }
+}
+/* „Alle“: wer zugesagt hat, ist dabei. Die Nominierung „<datum>__nom“ bekommt „dabei“ für jede Zusage, ohne _ovr – spätere
+   Zusagen kommen über den gewohnten Abgleich dazu (und über rufe_turnier_mitglied auch in den Chat). Wer vom Trainer
+   ausdrücklich auf „nicht“ oder „verletzt“ gesetzt ist, bleibt es. */
+async function nomAlleSenden(tid){
+  const t=(TM_TERMINE||[]).find(x=>Number(x.id)===Number(tid)); if(!t)return;
+  let zu=[], alt={};
+  try{
+    const [r1,r2]=await Promise.all([fetch(`${SB_URL}/rest/v1/rueckmeldungen?termin_id=eq.${Number(tid)}&status=eq.zugesagt&select=spieler_id`,{headers:sbAuthHeaders()}),
+      fetch(`${SB_URL}/rest/v1/nominierungen?datum=eq.${encodeURIComponent(t.datum+"__nom")}&select=data`,{headers:sbAuthHeaders()})]);
+    if(!r1.ok){ toast("Keine Verbindung","err"); return; }
+    zu=(await r1.json()).map(x=>x.spieler_id); const z=r2.ok?await r2.json():[]; alt=(z[0]&&z[0].data&&typeof z[0].data==="object")?{...z[0].data}:{};
+  }catch(e){ toast("Netzwerkfehler","err"); return; }
+  const ovr=new Set((Array.isArray(alt._ovr)?alt._ovr:[]).map(String));
+  const dabei=zu.filter(id=>!(ovr.has(String(id))&&["nicht","verletzt"].includes(alt[String(id)])));
+  if(!dabei.length){ toast("Noch keine Zusage – senden geht, sobald jemand zugesagt hat","err"); return; }
+  if(!await frageJaNein({emoji:"📣",titel:"Nominierung senden?",unter:`${t.titel||"Turnier"} · alle ${dabei.length} Zugesagten dabei`,text:nomFolgenText(dabei.length,0,t.teams)+"\n\nWer später noch zusagt, ist automatisch dabei und kommt in den Chat.",ja:"Senden",nein:"Abbrechen"}))return;
+  dabei.forEach(id=>alt[String(id)]="dabei");
+  try{
+    const n=await fetch(`${SB_URL}/rest/v1/nominierungen?on_conflict=datum`,{method:"POST",headers:{...sbAuthHeaders(),'Content-Type':'application/json','Prefer':'resolution=merge-duplicates'},body:JSON.stringify({datum:t.datum+"__nom",data:alt})});
+    if(!n.ok){ toast("Senden fehlgeschlagen","err"); return; }
+    const p=await fetch(`${SB_URL}/rest/v1/termine?id=eq.${Number(tid)}`,{method:"PATCH",headers:{...sbAuthHeaders(),'Content-Type':'application/json','Prefer':'return=minimal'},body:JSON.stringify({nominierung_gesendet_at:new Date().toISOString()})});
+    if(!p.ok){ toast("Senden fehlgeschlagen","err"); return; }
+    const r=await fetch(`${SB_URL}/functions/v1/push-send`,{method:"POST",headers:{...sbAuthHeaders(),'Content-Type':'application/json'},body:JSON.stringify({art:"nominierung",termin_id:Number(tid)})});
+    const v=r.ok?await r.json().catch(()=>({})):{};
+    t.nominierung_gesendet_at=new Date().toISOString();
+    document.getElementById("tmd-modal")?.remove();
+    if(typeof tmLoad==="function")try{ tmLoad(); }catch(e){}
+    await nomGesendetMelden(t,v,dabei.length);
+  }catch(e){ toast("Netzwerkfehler","err"); }
+}
+/* Karte in „Für dich“: je echtem Turnier eine – offen (bis 28 Tage vorher) mit Zusagen und dem Knopf, gesendet (grün) bis
+   zum Turniertag mit dem Weg in den Chat. */
+async function homeNominierung(){
+  const slot=document.getElementById("home-nominierung"); if(!slot)return;
+  if(typeof sbToken!=="function"||!sbToken()){ slot.innerHTML=""; return; }
+  const heute=isoLokal(), bis=isoLokal(new Date(Date.now()+28*864e5));
+  let tt=[], rm=[], kinder=0;
+  try{
+    const r=await fetch(`${SB_URL}/rest/v1/termine?typ=eq.turnier&datum=gte.${heute}&datum=lte.${bis}&select=*&order=datum.asc`,{headers:sbAuthHeaders()});
+    if(!r.ok){ slot.innerHTML=""; return; }
+    tt=(await r.json()).filter(nomRelevant);
+    if(tt.length){
+      const [a,b]=await Promise.all([fetch(`${SB_URL}/rest/v1/rueckmeldungen?termin_id=in.(${tt.map(t=>Number(t.id)).join(",")})&select=termin_id,status`,{headers:sbAuthHeaders()}),
+        fetch(`${SB_URL}/rest/v1/kader?select=id&or=(aktiv.is.null,aktiv.eq.true)`,{headers:sbAuthHeaders()})]);
+      rm=a.ok?await a.json():[]; kinder=b.ok?(await b.json()).length:0;
+    }
+  }catch(e){ slot.innerHTML=""; return; }
+  if(!tt.length){ slot.innerHTML=""; return; }
+  const wt=["So","Mo","Di","Mi","Do","Fr","Sa"], dat=d=>{ const x=new Date(d+"T00:00:00"); return wt[x.getDay()]+" "+x.toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit"}); };
+  slot.innerHTML=tt.map(t=>{
+    const g=!!t.nominierung_gesendet_at, zu=rm.filter(x=>x.termin_id===t.id&&x.status==="zugesagt").length, offen=Math.max(0,kinder-rm.filter(x=>x.termin_id===t.id).length);
+    const tz=Math.max(1,Number(t.teams)||1), pl=typeof kaderGroesse==="function"?kaderGroesse(t.spielform,t.wechsler,t.teams):null;
+    const kopf=[dat(t.datum),tz+(tz>1?" Teams":" Team"),pl?pl+" Plätze":"alle Zugesagten",t.untergrund==="halle"?"🏟️ Halle":t.untergrund==="platz"?"🌳 Platz":""].filter(Boolean).join(" · ");
+    const los=t.wechsler!=null?`turnierEinteilungOpen(${Number(t.id)})`:`nomAlleSenden(${Number(t.id)})`;
+    const chip=(txt,farbe)=>`<span style="display:inline-flex;font-size:var(--s-klein);font-weight:700;color:var(--text);border:1.5px solid ${farbe};border-radius:20px;padding:1px 9px;margin:6px 4px 0 0">${txt}</span>`;
+    return g?`<div class="card nom-karte nom-gesendet" style="padding:12px 14px;margin-bottom:10px;border-left:4px solid #15803d">
+        <div style="font-size:var(--s-karte);font-weight:900;color:var(--text);overflow-wrap:anywhere">🏆 ${esc(t.titel||"Turnier")}</div>
+        <div style="font-size:var(--s-text);color:var(--text2);margin-top:3px">${esc(kopf)}</div>
+        ${chip("✓ Nominierung gesendet am "+new Date(t.nominierung_gesendet_at).toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit"}),"#15803d")}
+        <button class="btn" type="button" onclick="nomZumChat(${Number(t.id)})" style="width:100%;min-height:48px;justify-content:center;margin-top:10px">💬 Zum Turnier-Chat</button></div>`
+      :`<div class="card nom-karte nom-offen" style="padding:12px 14px;margin-bottom:10px;border-left:4px solid #b45309">
+        <div style="font-size:var(--s-karte);font-weight:900;color:var(--text);overflow-wrap:anywhere">🏆 Nominierung offen · ${esc(t.titel||"Turnier")}</div>
+        <div style="font-size:var(--s-text);color:var(--text2);margin-top:3px">${esc(kopf)}</div>
+        ${chip("⏳ noch nicht gesendet","#b45309")}${chip(zu+" Zusagen"+(offen?" · "+offen+" offen":""),"#1d4ed8")}
+        <div style="font-size:var(--s-klein);color:var(--text2);margin-top:6px;line-height:1.45">Erst nach dem Senden erfahren die Eltern die Einteilung und der Turnier-Chat öffnet.</div>
+        <button class="btn btn-p" type="button" onclick="${los}" style="width:100%;min-height:48px;justify-content:center;margin-top:10px"><i class="ti ti-trophy" aria-hidden="true"></i>${t.wechsler!=null?"Einteilen und senden":"Senden – alle Zugesagten dabei"}</button></div>`;
+  }).join("");
+}
+async function nomZumChat(tid){
+  const raum=await nomRaumId(tid);
+  if(raum&&typeof rufeOpen==="function")rufeOpen(raum); else toast("Der Turnier-Chat ist noch nicht da – gleich noch einmal","err");
 }
 async function teSchliessen(){
   if(TE.geaendert&&!await frageJaNein({emoji:"💾",titel:"Ungespeicherte Einteilung",text:"Die Änderungen sind noch nicht gespeichert. Ohne Speichern schließen?",ja:"Ohne Speichern schließen",nein:"Zurück"}))return;

@@ -139,7 +139,7 @@ function rufeClose(){
 }
 /* v829: nur_eltern kennzeichnet den Raum ohne Trainerteam. Gibt es die Spalte noch nicht (Migration fehlt),
    antwortet die Datenbank mit 400 – dann gilt die alte Abfrage, damit die Rufe weiter öffnen. */
-/* v1017: Turnierräume entstehen 7 Tage vor dem Turnier und gehen 7 Tage danach ins Archiv – nachts per Cron und
+/* v1017: Turnierräume gehen 7 Tage nach dem Turnier ins Archiv; seit v1023 entstehen sie beim Senden der Nominierung (nicht mehr 7 Tage vorher) – nachts per Cron und
    einmal je Öffnen hier, damit ein frisch angelegtes Turnier nicht bis zum nächsten Morgen wartet. Fehlt die
    Funktion (Migration v1017 noch nicht eingespielt), bleibt alles wie vorher. */
 let _rfTurnierGepflegt=false;
