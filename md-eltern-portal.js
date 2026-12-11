@@ -1637,7 +1637,7 @@ function elternOffeneRsvpHtml(rows,kids,rsvpAll,ausserId){
   const bis=new Date(Date.now()+14*864e5).toISOString().slice(0,10);
   rsvpAll=rsvpAll||{};
   const offen=(rows||[])
-    .filter(t=>t.datum>=heute&&t.datum<=bis&&Number(t.id)!==Number(ausserId)&&!_elAbgesagt(t)&&!elternGiltZugesagt(t)&&!(t.typ==="turnier"&&!elternIstFestival(t)))   // v1004: Turniere stehen in „🏆 Turniere“; v1005: Kinderfestivals bleiben hier (14 Tage)
+    .filter(t=>t.datum>=heute&&t.datum<=bis&&Number(t.id)!==Number(ausserId)&&!_elAbgesagt(t)&&!t.platzhalter&&!elternGiltZugesagt(t)&&!(t.typ==="turnier"&&!elternIstFestival(t)))   // v1004: Turniere stehen in „🏆 Turniere“; v1005: Kinderfestivals bleiben hier (14 Tage)
     .map(t=>({t,kinder:(kids||[]).filter(k=>!((rsvpAll[t.id]||{})[k.spieler_id]))}))
     .filter(x=>x.kinder.length);
   if(!offen.length)return "";
@@ -2541,7 +2541,7 @@ const TEE_STANDARD=2;
    Reihenfolge, niemand wird eingeteilt. Gespeichert wird nichts Neues: die Eintragung bleibt event_helfer am Termin MIT Tee; der Termin davor zeigt
    sie nur an („Für den nächsten Tee“) und trägt von dort aus ein. Fehlt jemand, fragt push-cron am Vortag des Termins davor nach. */
 const TEE_AUFGABE="🫖 Tee mitbringen", TEE_TYPEN=["training","spiel","turnier"];
-function teeTermin(t){ return !!t&&TEE_TYPEN.includes(t.typ)&&!(typeof terminFaelltAus==="function"&&terminFaelltAus(t)); }
+function teeTermin(t){ return !!t&&!t.platzhalter&&TEE_TYPEN.includes(t.typ)&&!(typeof terminFaelltAus==="function"&&terminFaelltAus(t)); }
 function _teeKey(t){ return String((t&&t.datum)||"")+" "+String((t&&t.uhrzeit)||"99:99").slice(0,5); }
 function teeWann(t){
   const d=new Date(String(t.datum)+"T12:00:00");
@@ -4071,7 +4071,7 @@ async function elternTurniereObenLoad(kids){
   let turniere=[], antworten=[];
   try{
     const r=await fetch(`${SB_URL}/rest/v1/termine?typ=eq.turnier&datum=gte.${isoLokal()}&select=*&order=datum.asc,uhrzeit.asc.nullslast&limit=30`,{headers:sbAuthHeaders()});
-    if(r.ok)turniere=(await r.json()).filter(t=>t&&t.typ==="turnier"&&!elternIstFestival(t)&&!_elAbgesagt(t)&&!(typeof terminVorbei==="function"&&terminVorbei(t)));
+    if(r.ok)turniere=(await r.json()).filter(t=>t&&t.typ==="turnier"&&!t.platzhalter&&!elternIstFestival(t)&&!_elAbgesagt(t)&&!(typeof terminVorbei==="function"&&terminVorbei(t)));
     if(turniere.length){
       const r2=await fetch(`${SB_URL}/rest/v1/rueckmeldungen?termin_id=in.(${turniere.map(t=>Number(t.id)).join(",")})&spieler_id=in.(${kids.map(k=>Number(k.spieler_id)).join(",")})&select=termin_id,spieler_id,status`,{headers:sbAuthHeaders()});
       if(r2.ok)antworten=await r2.json();

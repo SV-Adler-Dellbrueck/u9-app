@@ -639,7 +639,7 @@ let _ghTr=null;
 async function ghTrainerDaten(){
   const heute=isoLokal();
   let termine=[], dienste=[], profile=[];
-  try{const r=await fetch(`${SB_URL}/rest/v1/termine?heim=is.true&typ=in.(spiel,turnier)&datum=gte.${heute}&select=id,datum,uhrzeit,gegner,titel,typ,grill_plaetze,grill_zeit,grill_beide&order=datum.asc`,{headers:sbAuthHeaders()});if(r.ok)termine=await r.json();}catch(e){}
+  try{const r=await fetch(`${SB_URL}/rest/v1/termine?heim=is.true&platzhalter=is.false&typ=in.(spiel,turnier)&datum=gte.${heute}&select=id,datum,uhrzeit,gegner,titel,typ,grill_plaetze,grill_zeit,grill_beide&order=datum.asc`,{headers:sbAuthHeaders()});if(r.ok)termine=await r.json();}catch(e){}
   try{const r=await fetch(`${SB_URL}/rest/v1/dienst_einteilung?dienst=eq.grillhuette&select=id,termin_id,kind_id,status,uebernommen_von,uebernommen_kind,geteilt_kind,platz&order=platz.asc`,{headers:sbAuthHeaders()});if(r.ok)dienste=await r.json();}catch(e){}
   /* v956: zurückliegende Heimspiele der letzten 14 Tage – dort trägt das Trainerteam nachträglich ein, wer sich den Dienst geteilt hat */
   let vorbei=[];
