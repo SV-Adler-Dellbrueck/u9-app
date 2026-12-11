@@ -45,7 +45,7 @@ Deno.serve(async (req) => {
       await geheimnis(admin, "adler_vapid_public"), await geheimnis(admin, "adler_vapid_private"));
     const t = new Date(); t.setDate(t.getDate() + 1);
     const morgen = t.toISOString().slice(0, 10);
-    const { data: termine } = await admin.from("termine").select("id,typ,titel,gegner,uhrzeit,platz_status").in("typ", ["training", "spiel", "turnier"]).eq("datum", morgen).order("uhrzeit", { ascending: true });
+    const { data: termine } = await admin.from("termine").select("id,typ,titel,gegner,uhrzeit,platz_status,platzhalter").in("typ", ["training", "spiel", "turnier"]).eq("datum", morgen).order("uhrzeit", { ascending: true });
     const { data: subs } = await admin.from("push_subscriptions").select("endpoint,p256dh,auth,user_id,rolle");
     const gone: string[] = [];
     /* v705: Wer gerade Ruhezeit hat (push_ruhezeit; Eltern ohne eigene Wahl 21:30–7), bekommt die
@@ -109,7 +109,7 @@ Deno.serve(async (req) => {
     let sent = 0, skipped = 0, helferSent = 0, teeSent = 0;
     /* v1003 (Charles 06.12.): Erinnerungen nur an aktive Termine – ein abgesagter Termin (platz_status „abgesagt“) bekommt weder
        „Morgen: … bitte zu- oder absagen“ noch „Morgen bist du dran“ (Helfer) noch die 48-Stunden-Erinnerungen (Teil 3). */
-    const aktiv = (x: any) => x && x.platz_status !== "abgesagt";
+    const aktiv = (x: any) => x && x.platz_status !== "abgesagt" && !x.platzhalter;   // v1025: Platzhalter (Termin noch offen) ohne Erinnerung
     const termineAktiv = (termine || []).filter(aktiv);
     if (termineAktiv.length) {
       // ── Teil 1: RSVP-Erinnerung fuer den ersten Termin morgen (+ Wetter-Warnung, L4) ──
@@ -198,12 +198,12 @@ Deno.serve(async (req) => {
     const in2 = new Date(); in2.setDate(in2.getDate() + 2);
     const uebermorgen = in2.toISOString().slice(0, 10);
     const cut48 = new Date(Date.now() - 48 * 3600 * 1000).toISOString();
-    const { data: kandV } = await admin.from("termine").select("id,typ,titel,gegner,uhrzeit,datum,platz_status").in("typ", ["spiel", "turnier"]).eq("datum", uebermorgen);   // v845: ohne Training – es gilt als zugesagt
+    const { data: kandV } = await admin.from("termine").select("id,typ,titel,gegner,uhrzeit,datum,platz_status,platzhalter").in("typ", ["spiel", "turnier"]).eq("datum", uebermorgen);   // v845: ohne Training – es gilt als zugesagt
     /* v926 (Charles 21.11.): „Bitte rückmelden“ nur für Termine der nächsten 14 Tage – wie „Rückmeldung fehlt“ in der App.
        Vorher ohne Grenze: die am 21.11. angelegte Rückrunde (ab 27.02.) hätte zwei Tage später Erinnerungen ausgelöst. */
     const in14 = new Date(); in14.setDate(in14.getDate() + 14);
     const bis14 = in14.toISOString().slice(0, 10);
-    const { data: kandN } = await admin.from("termine").select("id,typ,titel,gegner,uhrzeit,datum,created_at,platz_status").in("typ", ["spiel", "turnier"]).gt("datum", heute).lte("datum", bis14).lte("created_at", cut48).order("datum").limit(10);
+    const { data: kandN } = await admin.from("termine").select("id,typ,titel,gegner,uhrzeit,datum,created_at,platz_status,platzhalter").in("typ", ["spiel", "turnier"]).gt("datum", heute).lte("datum", bis14).lte("created_at", cut48).order("datum").limit(10);
     const { data: logRows } = await admin.from("rsvp_reminder_log").select("termin_id,art");
     const logged = new Set((logRows || []).map((r: any) => r.termin_id + "|" + r.art));
     const metaT: Record<string, string> = { training: "🏃 Training", spiel: "⚽ Spiel", turnier: "🏆 Turnier" };

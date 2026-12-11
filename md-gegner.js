@@ -303,7 +303,7 @@ function tmRow(t){
     <span style="font-size:var(--s-teil)">${m.icon}</span>
     <div style="flex:1;min-width:0">
       <div style="display:flex;align-items:center;gap:6px;min-width:0;font-size:var(--s-text);font-weight:700"><span style="min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:${faelltAus?"var(--text2)":"inherit"}">${esc(t.titel||m.label)}</span></div>
-      ${faelltAus?`<div class="tm-absage" style="margin:2px 0">${terminAbsageChip(t,true)}</div>`:""}${nomChip(t)}
+      ${faelltAus?`<div class="tm-absage" style="margin:2px 0">${terminAbsageChip(t,true)}</div>`:""}${nomChip(t)}${belastungChips(t)}
       <div style="font-size:var(--s-klein);color:var(--text2)">${wtag} ${d.toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit",year:"2-digit"})}${zeit?" · "+zeit:""}${tmMeetingOffenZeile(t)}${(()=>{const o=typeof terminOrtKurz==="function"?terminOrtKurz(t):"";return o?" · "+esc(o):(hb?` · <span style="color:${t.heim?"#15803d":"#b45309"};font-weight:700">${esc(hb)}</span>`:"");})()}</div>
     </div>
     <span style="font-size:var(--s-karte);color:var(--text3)">›</span>
@@ -512,7 +512,8 @@ function _tmdKarte(t){
       ${sec("Am Platz")}
       ${tmKabineHtml(t)}
       <div id="wx-tm-${t.id}"></div>
-      ${notizClean?`<div style="font-size:var(--s-text);color:var(--text2);margin-top:6px">${esc(notizClean)}</div>`:""}
+      ${belastungChips(t)}
+      ${notizClean?`<div class="tm-notiz" style="font-size:var(--s-text);color:var(--text2);margin-top:6px;white-space:pre-line;line-height:1.5">${esc(notizClean)}</div>`:""}
       ${ampelBlock}
       ${nachBlock}
       ${wechsel("orga","Termin verwalten (Orga)")}`;
@@ -1077,6 +1078,7 @@ function tmEdit(id){
       <div class="seg-ctrl" id="te-wechsler" role="group" aria-labelledby="te-we-lbl" style="flex-wrap:wrap">${[2,3,4,5,null].map(w=>`<button type="button" class="seg-btn te-we-k${(t.wechsler==null?null:Number(t.wechsler))===w?" active":""}" data-val="${w==null?"":w}" aria-pressed="${(t.wechsler==null?null:Number(t.wechsler))===w}" onclick="tmEditWechsler(this)">${w==null?"Alle":w}</button>`).join("")}</div>
       <div id="te-kader-hinweis" style="font-size:var(--s-klein);color:var(--text2);margin-top:4px">${tmKaderHinweis(t.spielform,t.wechsler,t.teams)}</div></div>`:''}
     ${t.typ==="turnier"?tmEditTurnierFelder(t):''}
+    ${["training","spiel","turnier","event"].includes(t.typ)?tmEditBelastungFelder(t):''}
     ${isSpiel&&t.platz_status==="abgesagt"?`<label style="font-size:var(--s-klein);color:var(--text2);display:block;margin-top:8px">Ersatztermin – Eltern sehen am abgesagten Termin den Weg zur Zusage<select id="te-ersatz" style="${fld}"><option value="">kein Ersatztermin</option>${t.ersatz_termin_id?`<option value="${Number(t.ersatz_termin_id)}" selected>Termin ${Number(t.ersatz_termin_id)}</option>`:""}</select></label>`:''}
     ${isSpiel?`<div style="margin-top:8px"><div style="font-size:var(--s-klein);color:var(--text2);margin-bottom:3px">Spieldauer</div>
       <div style="display:flex;gap:6px">
@@ -1185,6 +1187,9 @@ async function tmEditSave(id){
   if(g("te-ersatz"))body.ersatz_termin_id=Number(g("te-ersatz").value)||null;   // v1004
   if(g("te-untergrund")){ const u=document.querySelector("#te-untergrund .te-ug-k.active"); body.untergrund=u?u.dataset.val:null; }   // v1022
   if(g("te-teams")){ const tz=document.querySelector("#te-teams .te-tz-k.active"); body.teams=tz?Number(tz.dataset.val):1; }   // v1022
+  if(g("te-belastung")){ const b=document.querySelector("#te-belastung .te-bl-k.active"); body.belastung=b?b.dataset.val:null; }   // v1025
+  if(g("te-twpar"))body.tw_parallel=g("te-twpar").classList.contains("active");   // v1025
+  if(g("te-platzhalter"))body.platzhalter=g("te-platzhalter").classList.contains("active");   // v1025
   if(g("te-dauer"))body.spieldauer_min=parseInt(g("te-dauer").value)||10;
   if(g("te-hz"))body.halbzeiten=parseInt(g("te-hz").value)||2;
   /* Torzahlen: leer bleibt null (Aufgabe ohne Zahl), eine ausdrueckliche 0 bleibt 0
@@ -1225,6 +1230,28 @@ function tmEditTurnierFelder(t){
       <div class="seg-ctrl" id="te-untergrund" role="group" aria-labelledby="te-ug-lbl">${k("te-ug-k","te-untergrund","halle","🏟️ Halle",ug==="halle")}${k("te-ug-k","te-untergrund","platz","🌳 Platz",ug==="platz")}</div></div>
     <div style="margin-top:8px"><div id="te-tz-lbl" style="font-size:var(--s-klein);color:var(--text2);margin-bottom:3px">Wie viele Teams melden wir?</div>
       <div class="seg-ctrl" id="te-teams" role="group" aria-labelledby="te-tz-lbl">${[1,2,3].map(n=>k("te-tz-k","te-teams",n,n===1?"1 Team":n+" Teams",tz===n)).join("")}</div></div>`;
+}
+/* ═══ v1025 · Belastungsstufe (Charles 11.12.2026, C-Lizenz 6.0 Sommervorbereitung 2027) ═══
+   „Die Belastungsstufe jeder Einheit soll in den Terminen sichtbar sein: RT (leicht, grün), TT (mittel, gelb), FF (hoch, rot),
+   Spiel (rot), Zusatz „+TW“ = 30 Min. Torwart-Einheit parallel.“ Kacheln: eigenes Feld, nur für Trainer. Die Farbe steht nie
+   allein – Kürzel und Wort stehen im Chip. Platzhalter (Gegner/Tag offen): keine Rückmelde-Erinnerung, keine Elterndienste. */
+const BELASTUNG={RT:{t:"RT · leicht",f:"#15803d"},TT:{t:"TT · mittel",f:"#ca8a04"},FF:{t:"FF · hoch",f:"#b91c1c"},SPIEL:{t:"Spiel · hoch",f:"#b91c1c"}};
+function belastungChips(t){
+  if(!t)return "";
+  const chip=(txt,farbe,cls,titel)=>`<span class="${cls}" title="${titel}" style="display:inline-flex;align-items:center;gap:4px;font-size:var(--s-klein);font-weight:700;color:var(--text);border:1.5px solid ${farbe};border-radius:20px;padding:1px 9px;margin:2px 4px 0 0"><span aria-hidden="true" style="width:8px;height:8px;border-radius:50%;background:${farbe}"></span>${txt}</span>`;
+  const b=BELASTUNG[t.belastung], out=[];
+  if(b)out.push(chip(b.t,b.f,"bl-chip bl-"+String(t.belastung).toLowerCase(),"Belastungsstufe"));
+  if(t.tw_parallel)out.push(chip("+TW","#475569","bl-chip bl-tw","30 Min. Torwart-Einheit parallel"));
+  if(t.platzhalter)out.push(chip("⏳ noch offen","#64748b","bl-chip bl-offen","Platzhalter – keine Erinnerung, keine Elterndienste"));
+  return out.length?`<div class="bl-zeile" style="margin:2px 0">${out.join("")}</div>`:"";
+}
+function tmEditBelastungFelder(t){
+  const k=(cls,grp,val,txt,an,id)=>`<button type="button"${id?` id="${id}"`:""} class="seg-btn ${cls}${an?" active":""}" data-val="${val}" aria-pressed="${an}" onclick="tmEditSeg(this,'${grp}')">${txt}</button>`;
+  return `<div style="margin-top:8px"><div id="te-bl-lbl" style="font-size:var(--s-klein);color:var(--text2);margin-bottom:3px">Belastung (nur für Trainer sichtbar)</div>
+      <div class="seg-ctrl" id="te-belastung" role="group" aria-labelledby="te-bl-lbl" style="flex-wrap:wrap">${["RT","TT","FF","SPIEL"].map(v=>k("te-bl-k","te-belastung",v,BELASTUNG[v].t,t.belastung===v)).join("")}</div></div>
+    <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap">
+      ${t.typ==="training"?`<div class="seg-ctrl" id="te-twpar-grp" role="group" aria-label="Torwart-Einheit parallel">${k("te-tw-k","te-twpar-grp","1","+TW · Torwart parallel",!!t.tw_parallel,"te-twpar")}</div>`:""}
+      <div class="seg-ctrl" id="te-platzhalter-grp" role="group" aria-label="Platzhalter">${k("te-ph-k","te-platzhalter-grp","1","⏳ Platzhalter – noch offen",!!t.platzhalter,"te-platzhalter")}</div></div>`;
 }
 function tmEditSeg(btn,grp){
   const an=!btn.classList.contains("active")||grp==="te-teams";   // Teams: genau einer; Untergrund: abwählbar (offen)
@@ -1631,7 +1658,7 @@ async function teSenden(tid){
    - nomChip: Status an der Terminzeile (⏳ offen / ✓ gesendet), nur echte kommende Turniere.
    - homeNominierung: Karte je Turnier in „Für dich“ – offen ab 28 Tagen vorher, gesendet bis zum Turniertag.
    - Vor dem Senden nennt der Dialog die vier Folgen; danach Bestätigung mit Sprung in den Turnier-Chat. */
-function nomRelevant(t){ return !!t&&t.typ==="turnier"&&!teIstFestival(t)&&!(typeof terminFaelltAus==="function"&&terminFaelltAus(t))&&String(t.datum||"")>=isoLokal(); }
+function nomRelevant(t){ return !!t&&t.typ==="turnier"&&!t.platzhalter&&!teIstFestival(t)&&!(typeof terminFaelltAus==="function"&&terminFaelltAus(t))&&String(t.datum||"")>=isoLokal(); }
 function nomChip(t){
   if(!nomRelevant(t))return "";
   const g=!!t.nominierung_gesendet_at;
