@@ -1,4 +1,4 @@
-/* v981 · Tee-Kannen als Gegenstände (Charles 26.11.2026, Bild freigegeben; „nur der Hinweis wenn das Kind für den Termin zugesagt hat“)
+/* v981 · Tee-Kannen als Gegenstände (seit v1028 als „Tee-Staffel“ in eigener Box #td-tee/#tee-card, Texte „Kanne N + Becher“) (Charles 26.11.2026, Bild freigegeben; „nur der Hinweis wenn das Kind für den Termin zugesagt hat“)
    a) Training heute, hat begonnen, Kind kommt (Training ohne Rückmeldung = zugesagt): „Unsere zwei Tee-Kannen“, je Kanne „am Platz“/„unterwegs“
       (Wort, nicht nur Farbe), „Ich nehme Kanne 1 mit“ ruft tee_kanne_nehmen(1, Termin, Familienname); danach „Ihr habt Kanne 1 – danke!“
    b) Kind hat für heute abgesagt: kein Mitnehmen-Knopf; vor Beginn des Termins auch nicht
@@ -43,34 +43,34 @@ module.exports = async function (h) {
     const ctl = async (fn, arg) => s.page.evaluate(fn, arg);
     await ctl(async () => { for (let i = 0; i < 60 && typeof teeKannenHtml !== "function"; i++) await new Promise(x => setTimeout(x, 100));
       window._sbUid = () => "ich"; window._elternKids = [{ spieler_id: 1, kader: { name: "Kind A" } }];
-      for (const id of ["td-helfer", "helfer-card"]) { if (!document.getElementById(id)) { const b = document.createElement("div"); b.id = id; document.body.appendChild(b); } } });
+      for (const id of ["td-helfer", "helfer-card", "td-tee", "tee-card"]) { if (!document.getElementById(id)) { const b = document.createElement("div"); b.id = id; document.body.appendChild(b); } } });
     const zeig = async (id, karte) => ctl(async ({ id, karte, T }) => {
-      const t = T.find(x => x.id === id); await tdHelferLoad(t); if (karte) await elternHelferKachelLoad(t); await new Promise(x => setTimeout(x, 60));
-      const td = document.getElementById("td-helfer"), hk = document.getElementById("hk-tee");
+      const t = T.find(x => x.id === id); await teeKachelLoad(t, "td-tee"); if (karte) await teeKachelLoad(t, "tee-card"); await new Promise(x => setTimeout(x, 60));
+      const td = document.getElementById("td-tee"), hk = document.getElementById("hk-tee");   // v1028: eigene Box statt „Wer hilft mit?“
       const tk = td.querySelector(".tee-kannen");
       return { text: td.textContent.replace(/\s+/g, " "), tee: tk ? tk.textContent.replace(/\s+/g, " ") : "", knoepfe: [...td.querySelectorAll(".tee-kannen button")].map(b => b.textContent.trim()), zeilen: td.querySelectorAll(".tee-kanne").length,
         hoehe: Math.min(...[...td.querySelectorAll(".tee-kannen button")].map(b => b.getBoundingClientRect().height), 999),
         hk: hk ? { tag: hk.tagName, text: hk.textContent.replace(/\s+/g, " ") } : null };
     }, { id, karte, T });
-    const klick = async txt => ctl(async txt => { const b = [...document.querySelectorAll("#td-helfer .tee-kannen button")].find(x => x.textContent.trim().startsWith(txt)); if (b) b.click(); await new Promise(x => setTimeout(x, 500)); return !!b; }, txt);
+    const klick = async txt => ctl(async txt => { const b = [...document.querySelectorAll("#td-tee .tee-kannen button")].find(x => x.textContent.trim().startsWith(txt)); if (b) b.click(); await new Promise(x => setTimeout(x, 500)); return !!b; }, txt);
 
     // a)
     stand = [{ nr: 1, frei: true, mein: false }, { nr: 2, frei: false, mein: false }]; rueck = [];
     const a1 = await zeig(701, true);
-    const geklickt = await klick("Ich nehme Kanne 1 mit");
+    const geklickt = await klick("Ich nehme Kanne 1");
     const a2 = await zeig(701);
     const n = rpc.find(x => x.name === "tee_kanne_nehmen");
-    pruef(/Unsere zwei Tee-Kannen/.test(a1.text) && a1.zeilen === 2 && /am Platz/.test(a1.text) && /unterwegs/.test(a1.text) && a1.knoepfe.join() === "Ich nehme Kanne 1 mit" && a1.hoehe >= 44
-      && geklickt && n && n.b.p_nr === 1 && n.b.p_termin_id === 701 && /Familie/.test(n.b.p_name) && /Ihr habt Kanne 1/.test(a2.text) && /danke/.test(a2.text),
+    pruef(/Tee-Staffel/.test(a1.text) && a1.zeilen === 2 && /am Platz/.test(a1.text) && /unterwegs/.test(a1.text) && a1.knoepfe.join() === "Ich nehme Kanne 1 + Becher mit" && a1.hoehe >= 44
+      && geklickt && n && n.b.p_nr === 1 && n.b.p_termin_id === 701 && /Familie/.test(n.b.p_name) && /Ihr habt Kanne 1 \+ Becher/.test(a2.text) && /danke/i.test(a2.text),
       "a) heute, begonnen, Kind kommt: zwei Kannen („am Platz“/„unterwegs“), „Ich nehme Kanne 1 mit“ → tee_kanne_nehmen(1, 701); danach „Ihr habt Kanne 1 – danke!“",
       "a) " + JSON.stringify({ a1, a2, n }));
-    if (a1.hk && a1.hk.tag === "DIV" && /Ich nehme Kanne 1 mit/.test(a1.hk.text)) zeilen.push("f) Startkarte: „Ich nehme Kanne 1 mit“ steht offen"); else probleme.push("f) Startkarte am Termin: " + JSON.stringify(a1.hk));
+    if (a1.hk && a1.hk.tag === "DIV" && /Ich nehme Kanne 1 \+ Becher mit/.test(a1.hk.text)) zeilen.push("f) Startkarte: „Ich nehme Kanne 1 mit“ steht offen"); else probleme.push("f) Startkarte am Termin: " + JSON.stringify(a1.hk));
 
     // b)
     stand = leer(); rueck = [{ termin_id: 701, spieler_id: 1, status: "abgesagt" }];
     const b1 = await zeig(701); rueck = [];
     const b2 = await zeig(705, true);
-    pruef(!b1.knoepfe.length && /Ab Beginn des Termins/.test(b1.text) && !b2.knoepfe.length && b2.hk && b2.hk.tag === "DETAILS" && /Tee-Kannen: 1 unterwegs/.test(b2.hk.text),
+    pruef(!b1.knoepfe.length && /Ab Beginn des Termins/.test(b1.text) && !b2.knoepfe.length && b2.hk && b2.hk.tag === "DETAILS" && /Tee-Staffel: 1 unterwegs/.test(b2.hk.text),
       "b) Kind abgesagt oder Termin noch nicht begonnen: kein Mitnehmen-Knopf; Startkarte: „🫖 Tee-Kannen: 1 unterwegs“ zum Aufklappen",
       "b) " + JSON.stringify({ b1, b2 }));
 
@@ -81,9 +81,9 @@ module.exports = async function (h) {
     const c2 = await zeig(702);
     await klick("Doch nicht");
     const br = rpc.find(x => x.name === "tee_kanne_bringen"), nb = rpc.find(x => x.name === "tee_kanne_nicht_bringen");
-    pruef(/Ihr habt Kanne 1/.test(c1.text) && /Bringt ihr sie am .* mit warmem Tee mit\?/.test(c1.text) && c1.knoepfe.join("|") === "Ja, wir bringen Tee mit|Diesmal nicht"
-      && br && br.b.p_nr === 1 && br.b.p_termin_id === 702 && /Ihr bringt Kanne 1 mit warmem Tee mit/.test(c2.text) && c2.knoepfe.join() === "Doch nicht – austragen" && nb && nb.b.p_nr === 1
-      && c1.hk && c1.hk.tag === "DIV" && /Bringt ihr sie/.test(c1.hk.text),
+    pruef(/Ihr habt Kanne 1/.test(c1.text) && /bringt ihr sie zum Training am .* mit warmem Tee mit\?/.test(c1.text) && c1.knoepfe.join("|") === "Ja, wir bringen Tee mit|Diesmal nicht – nächstes Mal"
+      && br && br.b.p_nr === 1 && br.b.p_termin_id === 702 && /Ihr bringt Kanne 1 \+ Becher mit warmem Tee mit/.test(c2.text) && c2.knoepfe.join() === "Doch nicht – austragen" && nb && nb.b.p_nr === 1
+      && c1.hk && c1.hk.tag === "DIV" && /bringt ihr sie/.test(c1.hk.text),
       "c) Kanne 1 bei uns, Training in 3 Tagen, Kind kommt: „Bringt ihr sie … mit warmem Tee mit?“ → tee_kanne_bringen(1, 702), danach „Ihr bringt Kanne 1 …“ und austragen; Startkarte offen",
       "c) " + JSON.stringify({ c1, c2, br, nb }));
 
@@ -92,14 +92,14 @@ module.exports = async function (h) {
     const d1 = await zeig(703);
     rueck = [{ termin_id: 704, spieler_id: 1, status: "abgesagt" }]; const d2 = await zeig(704); rueck = [];
     const d3a = await zeig(704); await klick("Diesmal nicht"); const d3 = await zeig(704);
-    pruef(!d1.tee && !d2.tee && /Bringt ihr sie/.test(d3a.tee) && !d3.tee,
+    pruef(!d1.tee && !d2.tee && /bringt ihr sie/.test(d3a.tee) && !d3.tee,
       "d) kein Hinweis beim Spiel ohne Zusage, beim Training mit Absage und nach „Diesmal nicht“",
       "d) " + JSON.stringify({ d1: d1.tee, d2: d2.tee, d3a: d3a.tee, d3: d3.tee }));
 
     // e)
     stand = [{ nr: 1, frei: false, mein: false, seit: null, name: null }, { nr: 2, frei: true, mein: false }];
     const e1 = await zeig(702);
-    pruef(/Kanne 1 unterwegs/.test(e1.tee) && !/Kind \w+ Familie|Kind As/.test(e1.tee), "e) andere Eltern: „unterwegs“ ohne Familiennamen", "e) " + e1.tee.slice(0, 200));
+    pruef(/Kanne 1 \+ Becher\s*unterwegs/.test(e1.tee) && !/Kind \w+ Familie|Kind As/.test(e1.tee), "e) andere Eltern: „unterwegs“ ohne Familiennamen", "e) " + e1.tee.slice(0, 200));
     const fe = s.fehler(); await s.schliessen();
     if (fe.length) probleme.push("Konsole Eltern: " + fe.slice(0, 2).join(" | "));
   }
@@ -121,7 +121,7 @@ module.exports = async function (h) {
     }, { T });
     const fe = s.fehler(); await s.schliessen();
     const z = rpc.filter(x => x.name === "tee_kanne_zurueck");
-    pruef(/Tee-Kannen/.test(r.detail) && /bei Kind As Familie/.test(r.detail) && /2 am Platz/.test(r.detail) && /Kanne 1/.test(r.aw) && /seit 8 Tagen/.test(r.aw) && r.hoehe >= 44
+    pruef(/Tee-Staffel/.test(r.detail) && /bei Kind As Familie/.test(r.detail) && /2 am Platz/.test(r.detail) && /Kanne 1/.test(r.aw) && /seit 8 Tagen/.test(r.aw) && r.hoehe >= 44
       && /nochmal tippen/.test(r.nachEins || "") && z.length === 1 && z[0].b.p_nr === 1,
       "g) Trainer: Termindetail „bei Kind As Familie“, Anwesenheit „🫖 Tee-Kannen“ (seit 8 Tagen), „ist zurück“: erster Tipp fragt, zweiter → tee_kanne_zurueck(1)",
       "g) " + JSON.stringify({ r, z }));

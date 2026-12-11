@@ -1,6 +1,6 @@
 /* v809 · Eltern (Charles 08.11.2026)
-   a) „🫖 Tee mitbringen“ steht bei Training, Spiel und Turnier immer unter „Wer hilft mit?“ (ohne Freigabe, „0 von 2“),
-      nicht bei sonstigen Terminen; das Trainerteam hakt es nicht an (nicht in der Freigabe-Liste)
+   a) seit v1028 (Tee-Staffel als eigene Box oben im Termin): „🫖 Tee mitbringen“ steht bei keinem Termin mehr unter „Wer hilft mit?“,
+      es gibt keine feste Aufgabe ohne Freigabe mehr; die Trainer-Freigabe filtert feste Aufgaben weiter aus
    b) Nach dem Eintragen fliegt ein Herz herein: Satz aus ADLER_DANK, zweimal hintereinander nie derselbe, Klicks gehen durch,
       nach 2,6 s weg; mit reduzierter Bewegung nur eingeblendet
    c) Smiley-Abfrage im „Zu erledigen“-Fenster schließt nach dem Smiley NICHT mehr: Kommentarfeld hat den Fokus, „Fertig“
@@ -56,10 +56,10 @@ module.exports = async function (h) {
   else {
     for (const typ of ["training", "spiel", "turnier"]) {
       const x = r.a[typ];
-      if (!/Tee mitbringen/.test(x.k) || !/0 von 2/.test(x.k) || !/Tee mitbringen/.test(x.td) || x.frei) probleme.push(`a) ${typ}: ` + x.k.slice(0, 120));
+      if (/Tee mitbringen/.test(x.k + x.td) || x.frei) probleme.push(`a) ${typ}: ` + (x.k + x.td).slice(0, 120));
     }
     if (/Tee/.test(r.a.event.k + r.a.event.td)) probleme.push("a) Tee auch bei sonstigem Termin");
-    if (r.a.vorlage.join() !== "🫖 Tee mitbringen") probleme.push("a) feste Aufgaben: " + r.a.vorlage.join());
+    if (r.a.vorlage.length) probleme.push("a) feste Aufgaben: " + r.a.vorlage.join());
     if (!helferPost.some(p => p.aufgabe === "🫖 Tee mitbringen" && p.termin_id === 7)) probleme.push("b) Eintrag „Tee“ nicht gesendet: " + JSON.stringify(helferPost));
     if (!r.b.da || !r.b.herz || !r.b.saetze.includes(r.b.t1) || r.b.pe !== "none" || r.b.rolle !== "status" || r.b.anim !== "adFlug" || r.b.doppelt || !r.b.weg || r.b.saetze.length < 4) probleme.push("b) Herz: " + JSON.stringify(r.b));
     if (ruhig !== "adRuhig") probleme.push("b) reduzierte Bewegung: " + ruhig);
@@ -69,7 +69,7 @@ module.exports = async function (h) {
   }
   const gegner = fs.readFileSync(path.join(h.REPO, "md-gegner.js"), "utf8");
   if (!/alle\.filter\(a=>!a\.immer\)/.test(gegner)) probleme.push("a) Trainer-Freigabe bietet „Tee“ zum Abhaken an");
-  zeilen.push("Tee: Training, Spiel, Turnier immer („0 von 2“), sonst nicht; kein Freifeld ohne Freigabe; nicht in der Trainer-Freigabe");
+  zeilen.push("Tee: keine Helfer-Aufgabe mehr (v1028 Tee-Staffel), kein Freifeld ohne Freigabe");
   zeilen.push("Herz: Satz aus " + (r.b ? r.b.saetze.length : "?") + " Varianten, nie zweimal derselbe, Klicks gehen durch, nach 2,6 s weg, ruhig bei reduzierter Bewegung");
   zeilen.push("Smiley: Karte bleibt offen, Fokus im Kommentar, „Fertig“ speichert und schließt");
   if (fe.length) probleme.push("Konsole: " + fe.slice(0, 2).join(" | "));

@@ -1,5 +1,5 @@
 /* v980 · (Charles 26.11.2026)
-   a) Eltern-Startkarte „Nächster Termin“: Becher-Hinweis und Tee-Kannen stehen jetzt auch hier – vorher nur im
+   a) Eltern-Startkarte „Nächster Termin“ (seit v1028: Tee-Staffel als eigene Box, Becher reisen mit der Kanne): Tee-Kannen stehen jetzt auch hier – vorher nur im
       Termin-Fenster („Seh nichts davon“). Seit v981 sind es die Kannen-Bausteine (Einzelheiten in v981-tee-kannen.js)
    b) Kind: Beim Skill des Monats heißt der Knopf „Ich kann's – beim Training zeigen“, danach „Zeig es deinem Trainer …“;
       andere Abzeichen melden weiter „Ich hab's geschafft!“ an Mama oder Papa
@@ -45,7 +45,7 @@ module.exports = async function (h) {
       window._sbUid = () => "ich"; window.ELTERN_TERMINE = termine;
       const box = id => { let b = document.getElementById(id); if (!b) { b = document.createElement("div"); b.id = id; document.body.appendChild(b); } return b; };
       const o = {};
-      box("helfer-card"); await elternHelferKachelLoad(termine[0]); await w(50);
+      box("helfer-card"); box("tee-card"); await elternHelferKachelLoad(termine[0]); await teeKachelLoad(termine[0], "tee-card"); await w(50);   // v1028: eigene Box
       const hk = () => document.getElementById("hk-tee");
       o.a = { becher: (document.querySelector("#helfer-card .hk-becher") || {}).textContent || "", staffel: hk() ? hk().textContent.replace(/\s+/g, " ") : "", kannen: hk() ? hk().querySelectorAll(".tee-kanne").length : 0 };
       // b) Kind
@@ -64,8 +64,8 @@ module.exports = async function (h) {
       return o;
     }, { termine, K });
     const fe = s.fehler(); await s.schliessen();
-    pruef(/Becher bringen die Kinder selbst mit/.test(r.a.becher) && /Tee-Kannen/.test(r.a.staffel) && r.a.kannen === 2,
-      "a) Startkarte: Becher-Hinweis und „🫖 Tee-Kannen“ mit 2 Kannen", "a) " + JSON.stringify({ a: r.a }));
+    pruef(!r.a.becher && /Tee-Staffel/.test(r.a.staffel) && r.a.kannen === 2,
+      "a) Startkarte: „🫖 Tee-Staffel“ mit 2 Kannen (v1028: Becher reisen mit der Kanne, kein eigener Becher-Hinweis)", "a) " + JSON.stringify({ a: r.a }));
     pruef(/Ich kann's – beim Training zeigen/.test(r.b.skill) && /Trainer/.test(r.b.skill) && /Ich hab's geschafft!/.test(r.b.anders) && /Mama oder Papa/.test(r.b.anders),
       "b) Kind: Skill „Ich kann's – beim Training zeigen“; andere Abzeichen weiter „Ich hab's geschafft!“", "b) " + JSON.stringify(r.b));
     pruef(/möchte es beim nächsten Training zeigen/.test(r.c.skill) && r.c.skillKnoepfe === 0 && r.c.andereJa,

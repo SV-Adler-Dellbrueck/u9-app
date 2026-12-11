@@ -616,7 +616,7 @@ async function elternHelfenOpen(){
   }).join("")||`<div style="color:var(--text2);margin-bottom:8px">Kein Heimspiel in Sicht.</div>`;
   const fam=d.familien||[], zahl=n=>Number(n)?ghHalb(n):"–";
   const sum=k=>ghHalb(fam.reduce((a,f)=>a+(Number(f[k])||0),0));
-  const SP=[["grill","🔥","Grillhütte"],["tee","🫖","Tee mitgebracht"],["aufbau","🥅","Aufgebaut (Tore, Aufbau)"],["abbau","🧹","Abgebaut"],["betreuung","👀","Betreut (beim Training geblieben, am Spieltag)"]];
+  const SP=[["grill","🔥","Grillhütte"],["tee","🫖","Tee-Staffel (Tee mitgebracht)"],["aufbau","🥅","Aufgebaut (Tore, Aufbau)"],["abbau","🧹","Abgebaut"],["betreuung","👀","Betreut (beim Training geblieben, am Spieltag)"]];
   const ab=new Date(String(d.saison_ab||"").slice(0,10)+"T00:00:00");
   const saison=isNaN(ab)?"diese Saison":`Saison ${ab.getFullYear()}/${String(ab.getFullYear()+1).slice(2)}`;
   const tabelle=`<table class="hf-tabelle" style="width:100%;border-collapse:collapse;font-size:var(--s-text);background:var(--surface);border:1px solid var(--rand-bedien);border-radius:14px;overflow:hidden">
