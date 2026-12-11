@@ -1525,15 +1525,20 @@ async function elternPauseLoad(termin,kids){
       const s=await r.json();
       if(s&&s.ok&&s.eingeteilt&&!s.nominiert&&s.zugesagt)
         treffer.push({name:(k.kader&&k.kader.name)||"Dein Kind",grund:s.grund});
+      /* v1024 (Charles 11.12.): keine Zu- oder Absage bis zur Einteilung – ein eigener, freundlicher Hinweis */
+      else if(s&&s.ok&&s.eingeteilt&&!s.nominiert&&s.status!=="verletzt"&&typeof elternRueckmeldung==="function"&&termin.id!=null
+              &&(await elternRueckmeldung(termin.id,k.spieler_id))==="")
+        treffer.push({name:(k.kader&&k.kader.name)||"Dein Kind",grund:s.grund,ohne:true});
     }catch(e){}
   }
   if(!treffer.length){ box.innerHTML=""; return; }
   const m=(typeof TM_META!=="undefined"&&TM_META[termin.typ])||{label:termin.typ};
   box.innerHTML=treffer.map(t=>`<div style="background:#fffbeb;border:1.5px solid #fcd34d;border-radius:14px;padding:16px;margin-bottom:12px">
-    <div style="font-size:var(--s-karte);font-weight:800;color:#92400e">😌 Diesmal pausiert ${esc(t.name)}</div>
+    <div class="${t.ohne?"pause-ohne-rm":"pause-voll"}" style="font-size:var(--s-karte);font-weight:800;color:#92400e">${t.ohne?`😕 ${esc(t.name)} ist diesmal leider nicht dabei`:`😌 Diesmal pausiert ${esc(t.name)}`}</div>
     <div style="font-size:var(--s-text);color:#92400e;line-height:1.55;margin-top:6px">
-      Beim ${esc(m.label)} am ${new Date(termin.datum+"T00:00:00").toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit"})} ist der Kader voll –
-      ${esc(t.name)} ist diesmal nicht dabei. Beim nächsten Mal ist er wieder eingeplant.
+      ${t.ohne?`Für ${termin.typ==="turnier"?"das Turnier":termin.typ==="spiel"?"das Spiel":"den Termin"} am ${new Date(termin.datum+"T00:00:00").toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit"})} lag uns bis zur Einteilung leider keine Zu- oder Absage vor. Beim nächsten Mal bitte rechtzeitig Bescheid geben – dann planen wir ${esc(t.name)} gern mit ein.`
+      :`Beim ${esc(m.label)} am ${new Date(termin.datum+"T00:00:00").toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit"})} ist der Kader voll –
+      ${esc(t.name)} ist diesmal nicht dabei. Beim nächsten Mal ist ${esc(t.name)} wieder an der Reihe.`}
     </div>
     ${t.grund?`<div style="margin-top:8px;background:#fff;border-radius:8px;padding:8px 10px;font-size:var(--s-text);color:#334155">${esc(t.grund)}<div style="font-size:var(--s-klein);color:var(--text3);margin-top:3px">Nachricht vom Trainer</div></div>`:""}
   </div>`).join("");
