@@ -68,7 +68,7 @@ async function _rufeOpen(raumId){
   m.style.zIndex=_rfZ(10003);
   m.classList.add("rf-neu");
   m.innerHTML=`<div class="rf-kopf">
-      <button type="button" onclick="rufeClose()" aria-label="Schließen" class="rf-kopf-knopf rf-zurueck">←</button>
+      <button type="button" onclick="rufeZurueck()" aria-label="Zurück zur Chat-Liste" class="rf-kopf-knopf rf-zurueck">←</button>
       <span class="rf-kopf-bild" id="rufe-kopf-bild" aria-hidden="true">📣</span>
       <div style="flex:1;min-width:0"><div class="rf-kopf-titel">Adler-Rufe</div>
         <div id="rufe-unter" class="rf-kopf-unter">Eltern und Trainerteam</div></div>
@@ -106,6 +106,8 @@ async function _rufeOpen(raumId){
       </div>
       <div id="rufe-zaehler" aria-live="polite" style="display:none;font-size:var(--s-klein);color:var(--text2);margin-top:4px;text-align:right"></div>
     </div>`;
+  _rfListeCss();   // v1027
+  m.insertAdjacentHTML("beforeend",`<div id="rufe-uebersicht" role="region" aria-label="Chats"></div>`);
   document.body.appendChild(m);
   const [raeume,modR]=await Promise.all([
     _rfRaeumeHolen(),
@@ -117,6 +119,7 @@ async function _rufeOpen(raumId){
   await _rfFamilienLaden();
   if(!_rf.raum){ document.getElementById("rufe-liste").innerHTML=`<div style="color:var(--text2);padding:12px 0">Die Adler-Rufe sind für Eltern mit Zugang und das Trainerteam.</div>`; return; }
   rufeRaeumeRender();
+  _rfListeStart(raumId);   // v1027: ohne Raum öffnet die Liste (am Handy), mit Raum der Raum
   rufeGlockeLaden();
   _rfUngelesenLaden();
   rufeFuerMichLaden();   // v964
@@ -128,6 +131,7 @@ async function _rufeOpen(raumId){
   _rf.timer=setInterval(()=>{ if(!document.getElementById("rufe-modal")){ rufeClose(); return; } if(!document.hidden)rufeLaden(false); },RUFE_TAKT);
 }
 function rufeClose(){
+  _rfMarkeWeg();   // v1027
   if(_rf&&_rf.timer)clearInterval(_rf.timer);
   if(_rf){ try{ Object.values(_rf.blobs||{}).forEach(u=>URL.revokeObjectURL(u)); (_rf.dateien||[]).forEach(d=>d.vorschau&&URL.revokeObjectURL(d.vorschau)); }catch(e){} }
   if(_rfBeob){ try{_rfBeob.disconnect();}catch(e){} _rfBeob=null; }
@@ -216,6 +220,7 @@ function rufeRaeumeRender(){
     else if(_rf.zweiKonten)html+=chip(false,"🔒 Trainerteam · nur ich","rufePrivatIch()","Privat: nur ich und das Trainerteam");
   }
   box.innerHTML=html+(_rf.mod?chip(false,"＋ Raum","rufeRaumNeu()","Neuen Raum anlegen"):"");
+  rufeListeRender();   // v1027
   _rfKopfZeigen();
 }
 function _rfKopfZeigen(){
@@ -307,6 +312,7 @@ function rufeFamilienOpen(){
 }
 
 async function rufeRaumWechseln(id){
+  if(_rf&&_rf.listeAn)_rfInRaum();   // v1027: aus der Liste in den Raum
   if(_rf&&_rf.ansicht==="fuermich"){ _rf.ansicht=null; _rf.kennung=null; }
   if(!_rf||_rf.raum===id)return;
   _rf.raum=id; _rf.antwort=null; _rf.letzte=null; rufeAntwortRender();
@@ -1033,6 +1039,7 @@ async function rufeFuerMichLaden(){
 }
 function rufeFuerMich(){
   if(!_rf)return;
+  if(_rf.listeAn)_rfInRaum();   // v1027
   _rf.ansicht="fuermich"; rufeRaeumeRender();
   const box=document.getElementById("rufe-liste"); if(!box)return;
   document.getElementById("rufe-fix").innerHTML="";
@@ -1643,6 +1650,110 @@ async function blzPersonPlus(i){
   t.spieler=(t.spieler||[]).concat(n);
   if(typeof blzSave==="function")blzSave(); if(typeof blzRender==="function")blzRender();
   toast(roh+" ist jetzt in „"+t.name+"“");
+}
+/* ═══ v1027 · Chat-Liste statt Wischleiste (Charles 11.12.2026, Bild freigegeben „Ja, so bauen“) ═══
+   „Auf dem Handy ist es schwer, den richtigen Chat zu finden, weil viele nebeneinander dargestellt sind und man wischen muss.“
+   „💬 Chats“ öffnet eine Liste: alle Räume untereinander mit letzter Nachricht, Zeit und Zahl ungelesen. Oben „Aktuell“
+   (Turnier-Chats und Räume mit Ungelesenem), darunter „Team“; das Trainerteam sieht die Familien-Räume in einer Zeile.
+   Filter „Alle“, „@ Für mich“, „Ungelesen“. Ein Tipp öffnet den Raum, ← führt zurück zur Liste – auch die Zurück-Taste
+   (Android): beim Betreten legt die App ein unsichtbares Fenster „rufe-raum-ov“ an; der zentrale Zurück-Mechanismus
+   (core.js) entfernt es, und die Liste erscheint wieder. Am Desktop (ab 1280 px) stehen Liste und Raum nebeneinander.
+   Die Regeln stehen hier und nicht in styles.css (Größenbudget der Turnierseite). */
+const RF_LISTE_CSS=`#rufe-modal.rf-neu .rf-reiter{display:none!important}
+#rufe-uebersicht{position:absolute;inset:0;z-index:6;background:var(--bg,#f1f5f9);display:none;flex-direction:column;overflow:hidden}
+#rufe-modal.rf-liste-an #rufe-uebersicht{display:flex}
+.rfu-liste{flex:1;overflow-y:auto;padding-bottom:16px}
+.rfu-tabs{display:flex;gap:6px;padding:10px 14px 2px;flex-wrap:wrap}
+.rfu-tab{min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--rand-bedien,#94a3b8);background:var(--surface);color:var(--text);font:inherit;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.rfu-tab[aria-pressed="true"]{background:var(--text);color:var(--surface);border-color:var(--text)}
+.rfu-grp{font-size:var(--s-klein);font-weight:800;color:var(--text2);text-transform:uppercase;letter-spacing:.04em;margin:14px 14px 4px}
+.rfu-zeile{display:flex;gap:12px;align-items:center;width:100%;min-height:64px;padding:10px 14px;background:var(--surface);border:0;border-bottom:1px solid var(--surface2);text-align:left;font:inherit;color:var(--text);cursor:pointer}
+.rfu-zeile[aria-current="true"]{background:var(--surface2)}
+.rfu-av{width:44px;height:44px;border-radius:50%;background:var(--surface2);display:flex;align-items:center;justify-content:center;font-size:21px;flex:none}
+.rfu-txt{flex:1;min-width:0}.rfu-titel{display:block;font-weight:800;font-size:var(--s-text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rfu-vor{display:block;color:var(--text2);font-size:var(--s-klein);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.rfu-meta{text-align:right;font-size:var(--s-klein);color:var(--text2);flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.rfu-zahl{min-width:22px;padding:1px 7px;border-radius:12px;background:#1d4ed8;color:#fff;font-weight:800;text-align:center}
+.rfu-zahl.rfu-at{background:#b91c1c}
+.rfu-leer{color:var(--text2);padding:18px 14px}
+@media (min-width:1280px){#rufe-modal.rf-neu{padding-left:380px}#rufe-uebersicht{display:flex;right:auto;width:380px;border-right:1px solid var(--surface2)}#rufe-uebersicht .rfu-zu{visibility:hidden}#rufe-modal.rf-neu .rf-zurueck{display:none}}`;
+function _rfListeCss(){ if(document.getElementById("rf-liste-css"))return; const st=document.createElement("style"); st.id="rf-liste-css"; st.textContent=RF_LISTE_CSS; document.head.appendChild(st); }
+function _rfDesktop(){ try{ return matchMedia("(min-width:1280px)").matches; }catch(e){ return false; } }
+let _rfMarkeBeob=null;
+function _rfMarkeWeg(){ if(_rfMarkeBeob){ try{_rfMarkeBeob.disconnect();}catch(e){} _rfMarkeBeob=null; } document.getElementById("rufe-raum-ov")?.remove(); }
+/* Liste zeigen (an) oder in den Raum wechseln (aus) */
+function rufeUebersicht(an){
+  if(!_rf)return; const m=document.getElementById("rufe-modal"); if(!m)return;
+  _rf.listeAn=!!an; m.classList.toggle("rf-liste-an",!!an);
+  if(an){ _rfMarkeWeg(); rufeListeRender(); _rfVorschauLaden(); }
+}
+function _rfInRaum(){
+  rufeUebersicht(false);
+  if(_rfDesktop()||document.getElementById("rufe-raum-ov"))return;
+  const mk=document.createElement("div"); mk.id="rufe-raum-ov"; mk.setAttribute("aria-hidden","true"); mk.style.cssText="position:fixed;width:0;height:0;overflow:hidden";
+  document.body.appendChild(mk);
+  _rfMarkeBeob=new MutationObserver(()=>{ if(!document.getElementById("rufe-raum-ov")){ if(_rfMarkeBeob)_rfMarkeBeob.disconnect(); _rfMarkeBeob=null; if(_rf&&document.getElementById("rufe-modal"))rufeUebersicht(true); } });
+  _rfMarkeBeob.observe(document.body,{childList:true});
+}
+/* ← im Raum: am Handy zurück zur Liste, am Desktop (Liste steht daneben) schließen */
+function rufeZurueck(){ if(!_rf||_rfDesktop()){ rufeClose(); return; } rufeUebersicht(true); }
+function _rfListeStart(raumId){
+  if(!_rf)return;
+  if(raumId!=null||_rfDesktop()){ rufeListeRender(); _rfVorschauLaden(); if(raumId!=null&&!_rfDesktop())_rfInRaum(); return; }
+  rufeUebersicht(true);
+}
+/* letzte Nachricht je Raum – eine Abfrage für alle Räume */
+async function _rfVorschauLaden(){
+  if(!_rf||!_rf.raeume.length)return;
+  const ids=_rf.raeume.map(r=>Number(r.id));
+  let z=[]; try{ z=await _rfGet(`rufe_nachricht?raum_id=in.(${ids.join(",")})&archiviert_am=is.null&created_at=lte.${encodeURIComponent(new Date().toISOString())}&select=raum_id,autor_name,text,created_at&order=created_at.desc&limit=300`); }catch(e){}
+  if(!_rf)return; const v={}; (Array.isArray(z)?z:[]).forEach(n=>{ if(!v[n.raum_id])v[n.raum_id]=n; });
+  _rf.vorschau=v; rufeListeRender();
+}
+function _rfListeZeit(ts){
+  if(!ts)return ""; const d=new Date(ts), h=new Date(), tag=x=>new Date(x.getFullYear(),x.getMonth(),x.getDate()).getTime();
+  const diff=Math.round((tag(h)-tag(d))/864e5);
+  return diff<=0?_rfZeit(ts):diff===1?"gestern":diff<7?d.toLocaleDateString("de-DE",{weekday:"short"}):d.toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit"});
+}
+function rufeListeFilter(f){ if(!_rf)return; _rf.listeFilter=f; rufeListeRender(); }
+function rufeListeRender(){
+  const box=document.getElementById("rufe-uebersicht"); if(!box||!_rf)return;
+  const f=_rf.listeFilter||"alle", unge=id=>_rf.unge[id]||0, v=_rf.vorschau||{};
+  const fm=_rf.fuerMich||[], fmNeu=fm.filter(x=>new Date(x.created_at)>new Date(_rf.fuerMichGesehen||0)).length;
+  const av=r=>r.familie_kind?(r.eltern_email?"👤":"🔒"):(r.emoji||"💬");
+  const titel=r=>_rfRaumName(r).replace(/^\S+\s/,"");
+  const zeile=r=>{ const n=v[r.id], u=unge(r.id), akt=!_rf.listeAn&&_rf.ansicht!=="fuermich"&&r.id===_rf.raum;
+    return `<button type="button" class="rfu-zeile" data-raum="${Number(r.id)}" aria-current="${akt}" onclick="rufeRaumWechseln(${Number(r.id)})" aria-label="${esc(titel(r))}${u?`, ${u} ungelesen`:""}">
+      <span class="rfu-av" aria-hidden="true">${esc(av(r))}</span>
+      <span class="rfu-txt"><span class="rfu-titel">${esc(titel(r))}</span><span class="rfu-vor">${n?esc((n.autor_name?n.autor_name+": ":"")+String(n.text||"").replace(/\s+/g," ")):"Noch keine Rufe"}</span></span>
+      <span class="rfu-meta"><span>${n?esc(_rfListeZeit(n.created_at)):""}</span>${u?`<span class="rfu-zahl">${u>99?"99+":u}</span>`:""}</span></button>`; };
+  const offen=_rf.raeume.filter(r=>!r.familie_kind), privat=_rf.raeume.filter(r=>r.familie_kind);
+  const zeigen=r=>f!=="ungelesen"||unge(r.id)>0;
+  const aktuell=offen.filter(r=>(r.termin_id||unge(r.id)>0)&&zeigen(r)), team=offen.filter(r=>!(r.termin_id||unge(r.id)>0)&&zeigen(r));
+  const extra=(emo,t,u,on)=>`<button type="button" class="rfu-zeile" onclick="${on}"><span class="rfu-av" aria-hidden="true">${emo}</span><span class="rfu-txt"><span class="rfu-titel">${t}</span><span class="rfu-vor">${u}</span></span></button>`;
+  let html="";
+  if(aktuell.length)html+=`<div class="rfu-grp">Aktuell</div>`+aktuell.map(zeile).join("");
+  if(team.length)html+=`<div class="rfu-grp">Team</div>`+team.map(zeile).join("");
+  if(_rf.trainer){
+    const ungeP=privat.reduce((a,r)=>a+unge(r.id),0);
+    if(f!=="ungelesen"||ungeP)html+=`<div class="rfu-grp">Familien – nur Trainerteam</div><button type="button" class="rfu-zeile rfu-familien" onclick="rufeFamilienOpen()">
+      <span class="rfu-av" aria-hidden="true">🔒</span><span class="rfu-txt"><span class="rfu-titel">Familien-Chats</span><span class="rfu-vor">Private Nachricht an eine Familie${ungeP?` · ${ungeP} ungelesen`:""}</span></span>
+      <span class="rfu-meta">${ungeP?`<span class="rfu-zahl">${ungeP}</span>`:""}<span aria-hidden="true">›</span></span></button>`;
+  }else{
+    const eigen=privat.filter(zeigen);
+    if(eigen.length||f!=="ungelesen")html+=`<div class="rfu-grp">Privat mit dem Trainerteam</div>`+(eigen.length?eigen.map(zeile).join("")
+      :extra("🔒","Trainerteam","Private Nachricht – nur ihr und das Trainerteam","rufePrivat(null)"));
+    if(!privat.some(r=>r.eltern_email)&&_rf.zweiKonten&&f!=="ungelesen")html+=extra("👤","Trainerteam · nur ich","Privat: nur du und das Trainerteam","rufePrivatIch()");
+  }
+  if(_rf.mod&&f==="alle")html+=extra("＋","Neuer Raum","Für ein Thema oder eine Gruppe","rufeRaumNeu()");
+  if(!html)html=`<div class="rfu-leer">Alles gelesen. 👍</div>`;
+  const tab=(k,txt)=>`<button type="button" class="rfu-tab" aria-pressed="${f===k}" onclick="rufeListeFilter('${k}')">${txt}</button>`;
+  box.innerHTML=`<div class="rf-kopf">
+      <button type="button" onclick="rufeClose()" aria-label="Chats schließen" class="rf-kopf-knopf rfu-zu">←</button>
+      <span class="rf-kopf-bild" aria-hidden="true">💬</span>
+      <div style="flex:1;min-width:0"><div class="rf-kopf-titel">Chats</div><div class="rf-kopf-unter">${_rf.trainer?"Eltern und Trainerteam":"Team und Trainerteam"}</div></div></div>
+    <div class="rfu-tabs" role="group" aria-label="Filter">${tab("alle","Alle")}<button type="button" class="rfu-tab" aria-pressed="false" onclick="rufeFuerMich()">@ Für mich${fmNeu?` <span class="rfu-zahl rfu-at">${fmNeu}</span>`:""}</button>${tab("ungelesen","Ungelesen")}</div>
+    <div class="rfu-liste">${html}</div>`;
 }
 /* v1017: Kopfzeile im Turnierraum (Charles 08.12.) */
 const RUFE_TURNIER_MITLESER="Familien der nominierten Kinder und Trainerteam";
