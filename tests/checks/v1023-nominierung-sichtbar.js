@@ -56,10 +56,10 @@ module.exports = async function (h) {
   if (r.fehler) return h.ergebnis(titel, false, ["Ablauf: " + r.fehler]);
   // a)
   const k = r.karten || [];
-  if (k.length !== 3 || k.some(x => /Kinderfestival/.test(x))) probleme.push("a) Karten: " + k.join(" || "));
+  /* v1026 (Charles 11.12.): „Wenn die Nominierung gemacht ist, kann die Kachel von der Startseite weg.“ – gesendete Turniere fehlen */
+  if (k.length !== 2 || k.some(x => /Kinderfestival|Wintercup/.test(x))) probleme.push("a) Karten: " + k.join(" || "));
   else {
-    const g = k.find(x => x.startsWith("G:")), o1 = k.find(x => /Hallenturnier Ost/.test(x)), o2 = k.find(x => /Pokal West/.test(x));
-    if (!g || !/Wintercup/.test(g) || !/✓ Nominierung gesendet/.test(g) || !/Zum Turnier-Chat/.test(g)) probleme.push("a) gesendete Karte: " + g);
+    const o1 = k.find(x => /Hallenturnier Ost/.test(x)), o2 = k.find(x => /Pokal West/.test(x));
     if (!o1 || !/Nominierung offen/.test(o1) || !/noch nicht gesendet/.test(o1) || !/2 Zusagen/.test(o1) || !/1 Team · 8 Plätze · 🏟️ Halle/.test(o1) || !/Einteilen und senden/.test(o1) || !/Turnier-Chat öffnet/.test(o1)) probleme.push("a) offene Karte: " + o1);
     if (!o2 || !/Senden – alle Zugesagten dabei/.test(o2)) probleme.push("a) „Alle“-Karte: " + o2);
   }
@@ -84,6 +84,6 @@ module.exports = async function (h) {
   const m = fs.readFileSync(path.join(h.REPO, "supabase/migrations/20261211_v1023_turnierraum_beim_senden.sql"), "utf8");
   if (!/rufe_turnier_offen[\s\S]*nominierung_gesendet_at is not null/.test(m) || !/create trigger termin_nominierung_gesendet after update of nominierung_gesendet_at/.test(m) || /\+ 7\)/.test(m)) probleme.push("e) Migration: Raum nicht an das Senden gebunden");
   if (fe.length) probleme.push("Konsole: " + fe.slice(0, 2).join(" | "));
-  zeilen.push(`a) „Für dich“: ${k.length} Karten (offen, „Alle“, gesendet; Festival fehlt) · b) Status-Chip an der Terminzeile · c) vier Folgen vor dem Senden · d) „Alle“: Zusagen „dabei“, „nicht“ bleibt, Push, Raum, „Zum Turnier-Chat“ · e) Raum erst beim Senden`);
+  zeilen.push(`a) „Für dich“: ${k.length} Karten (offen, „Alle“; gesendet und Festival fehlen) · b) Status-Chip an der Terminzeile · c) vier Folgen vor dem Senden · d) „Alle“: Zusagen „dabei“, „nicht“ bleibt, Push, Raum, „Zum Turnier-Chat“ · e) Raum erst beim Senden`);
   return h.ergebnis(titel, !probleme.length, probleme.concat(zeilen));
 };

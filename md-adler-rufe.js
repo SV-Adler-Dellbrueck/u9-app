@@ -1290,8 +1290,14 @@ async function rufeKartenLaden(liste,umf){
   if(etids.length){ const ms=await _rfGet(`event_mitspieler?termin_id=in.(${etids.join(",")})&select=termin_id,created_by,selbst`);
     if(Array.isArray(ms))etids.forEach(id=>{ const r=ms.filter(x=>Number(x.termin_id)===id); _rf.tmit[id]={erw:r.length,ich:r.some(x=>x.selbst&&x.created_by===_rf.uid)}; }); }
   _rf.fehlend={}; fe.forEach(([id,x])=>{ if(x)_rf.fehlend[id]=x; });
+  /* v1026 (Charles 11.12., Bildschirmfoto): Im Turnier-Chat zeigt die Karte des Turniers die nominierten Kinder statt der
+     Rückmelde-Zahlen – „damit jeder sieht, wer dabei ist“. RPC turnier_nominierte: nur Raum-Mitglieder und Trainer, nur nach
+     dem Senden. Fehlt sie (Migration noch nicht da), bleibt die bisherige Karte. */
+  _rf.tnom={};
+  { const r=_rfAktRaum(), tid=r&&r.termin_id?Number(r.termin_id):null;
+    if(tid&&tids.includes(tid)){ const z=await _rfGet(`rpc/turnier_nominierte?p_termin=${tid}`).catch(()=>null); if(Array.isArray(z))_rf.tnom[tid]=z.map(x=>x&&x.name).filter(Boolean); } }
   const auf=await rufeAufgabenLaden(liste);   // v994
-  _rf.kartenKennung=JSON.stringify([ter,st,mein,fe,auf]);
+  _rf.kartenKennung=JSON.stringify([ter,st,mein,fe,auf,_rf.tnom]);
 }
 function _rfTerminTitel(t){
   const emo=t.typ==="training"?"🏃":t.typ==="turnier"?"🏆":t.typ==="event"?"🎉":"⚽";
@@ -1327,14 +1333,15 @@ function rufeTerminKarteHtml(tid){
         <button type="button" class="btn" onclick="rufeTerminOeffnen(${Number(tid)})">Weitere eintragen ›</button></div></div>`:"";
   /* v993 (Charles 28.11.): Nicht jeder Termin ist eine Fahrfrage – die Autos stehen nur bei Auswärtsterminen da,
      oder wenn schon jemand ein Auto angeboten hat. */
+  const nom=(_rf.tnom||{})[tid];   // v1026: Turnier-Chat – Liste der Nominierten statt Zusage und Zahlen
   const k0=kids[0], mitfahrt=!vorbei&&(st.autos>0||(!training&&t.heim===false))
     ?`<div class="rf-t-zeile">🚗 <b>${st.autos} ${st.autos===1?"Auto":"Autos"} · ${st.frei} ${st.frei===1?"Platz":"Plätze"} frei</b>${!_rf.trainer&&k0&&typeof elternCarpoolOpen==="function"?`<div class="rf-t-knoepfe">
         <button type="button" class="btn" onclick="rufeTerminMitfahrt(${Number(tid)},${Number(k0.spieler_id)},'fahren')">🚙 Ich fahre</button>
         <button type="button" class="btn" onclick="rufeTerminMitfahrt(${Number(tid)},${Number(k0.spieler_id)},'mit')">🙋 Mitfahren</button></div>`:""}</div>`:"";
   return `<div class="rf-termin" role="group" aria-label="Termin: ${esc(_rfTerminTitel(t))}">
     <button type="button" class="rf-t-kopf${training?" rf-t-training":""}" onclick="rufeTerminOeffnen(${Number(tid)})" aria-label="Termin öffnen: ${esc(_rfTerminTitel(t))}" style="width:100%;border:0;text-align:left;cursor:pointer;font:inherit"><b>${esc(_rfTerminTitel(t))}</b><span>${esc(_rfTerminWann(t))}${t.ort?" · "+esc(t.ort):""}</span><span style="font-weight:700">Zum Termin ›</span></button>
-    ${zusage}${eltern}
-    ${training?"":`<div class="rf-t-zeile rf-t-zahl">✓ ${st.dabei} ${mit?"Kinder ":""}dabei · ✗ ${st.abgesagt} abgesagt · ${st.offen} offen${mit?` · ⚽&nbsp;${mit.erw}&nbsp;${mit.erw===1?"Erwachsener":"Erwachsene"}`:""}</div>`}
+    ${nom?`<div class="rf-t-zeile rf-t-nom"><b>🏆 Nominiert (${nom.length})</b><div style="margin-top:2px;line-height:1.5">${nom.length?nom.map(esc).join(" · "):"–"}</div></div>`:`${zusage}${eltern}
+    ${training?"":`<div class="rf-t-zeile rf-t-zahl">✓ ${st.dabei} ${mit?"Kinder ":""}dabei · ✗ ${st.abgesagt} abgesagt · ${st.offen} offen${mit?` · ⚽&nbsp;${mit.erw}&nbsp;${mit.erw===1?"Erwachsener":"Erwachsene"}`:""}</div>`}`}
     ${mitfahrt}</div>`;
 }
 /* v993 (Charles 28.11.): Ein Tipp auf den Kopf der Termin-Karte öffnet den Termin ÜBER dem Chat – Trainer „Termin verwalten“,

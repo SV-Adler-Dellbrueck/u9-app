@@ -1638,8 +1638,8 @@ async function teSpeichern(still){
 async function teSenden(tid){
   const t=TE.turniere.find(x=>x.id===tid); if(!t)return;
   const w=TE.wahl[tid]||{}, dabei=Object.values(w).filter(Boolean).length, pause=Object.values(w).filter(x=>!x).length;
-  if(!await frageJaNein({emoji:"📣",titel:"Nominierung senden?",unter:`${t.titel||"Turnier"} · ${dabei} dabei · ${pause} diesmal Pause`,text:nomFolgenText(dabei,pause,t.teams)+"\n\nDanach lässt sich die Einteilung hier nicht mehr ändern.",ja:"Senden",nein:"Abbrechen"}))return;
-  if(TE.ungespeichert.has(tid)&&!(await teSpeichern(true)))return;
+  if(!await teFrage({emoji:"📣",titel:"Nominierung senden?",unter:`${t.titel||"Turnier"} · ${dabei} dabei · ${pause} diesmal Pause`,text:nomFolgenText(dabei,pause,t.teams)+"\n\nDanach lässt sich die Einteilung hier nicht mehr ändern.",ja:"Senden",nein:"Abbrechen"}))return;
+  if(TE.ungespeichert.size&&!(await teSpeichern(true)))return;   // v1026: alles Ungespeicherte mit – danach schließt das Fenster
   try{
     const p=await fetch(`${SB_URL}/rest/v1/termine?id=eq.${Number(tid)}`,{method:"PATCH",headers:{...sbAuthHeaders(),'Content-Type':'application/json','Prefer':'return=minimal'},body:JSON.stringify({nominierung_gesendet_at:new Date().toISOString()})});
     if(!p.ok){ toast("Senden fehlgeschlagen","err"); return; }
@@ -1664,6 +1664,10 @@ function nomChip(t){
   const g=!!t.nominierung_gesendet_at;
   return `<div style="margin:2px 0"><span class="nom-chip ${g?"nom-gesendet":"nom-offen"}" style="display:inline-flex;align-items:center;gap:4px;font-size:var(--s-klein);font-weight:700;color:var(--text);border:1.5px solid ${g?"#15803d":"#b45309"};border-radius:20px;padding:1px 9px">${g?"✓ Nominierung gesendet":"⏳ Nominierung offen"}</span></div>`;
 }
+/* v1026 (Charles 11.12.): „Das Fenster schließt sich nach dem Senden nicht, und dahinter erscheint das neue Fenster.“ Die
+   Turnier-Einteilung liegt auf Ebene 10090 – über der Grenze, bis zu der zOben (core.js) Fenster berücksichtigt; Rückfragen
+   landeten dahinter. teFrage legt die Rückfrage darüber (core.js bleibt unberührt: Größenbudget der Turnierseite). */
+function teFrage(o){ const p=frageJaNein(o), m=document.getElementById("frage-modal"); if(m)m.style.zIndex="10095"; return p; }
 function nomFolgenText(dabei,pause,teams){
   const tz=Math.max(1,Number(teams)||1);
   return [`1  Jede Familie bekommt einen Push: ${pause?"„dabei“ oder „diesmal Pause“":"„dabei“"}.`,
@@ -1681,7 +1685,9 @@ async function nomGesendetMelden(t,v,dabei){
   if(typeof homeNominierung==="function")homeNominierung();
   const fam=v&&v.familien!=null?v.familien:null;
   const zeilen=[`Push an ${fam!=null?fam+" Familien":"die Familien"} verschickt.`, raum?`💬 Turnier-Chat offen – ${dabei} Kinder, ihre Familien und das Trainerteam.`:"💬 Der Turnier-Chat öffnet, sobald die Datenbank nachzieht."];
-  if(await frageJaNein({emoji:"✅",titel:"Nominierung gesendet",unter:t.titel||"Turnier",text:zeilen.join("\n"),ja:raum?"Zum Turnier-Chat":"Fertig",nein:"Schließen"})&&raum&&typeof rufeOpen==="function"){
+  /* v1026: nach dem Senden schließt die Einteilung; die Bestätigung steht vorn */
+  if(TE&&TE.ungespeichert&&!TE.ungespeichert.size)document.getElementById("te-modal")?.remove();
+  if(await teFrage({emoji:"✅",titel:"Nominierung gesendet",unter:t.titel||"Turnier",text:zeilen.join("\n"),ja:raum?"Zum Turnier-Chat":"Fertig",nein:"Schließen"})&&raum&&typeof rufeOpen==="function"){
     document.getElementById("te-modal")?.remove(); rufeOpen(raum);
   }
 }
@@ -1700,7 +1706,7 @@ async function nomAlleSenden(tid){
   const ovr=new Set((Array.isArray(alt._ovr)?alt._ovr:[]).map(String));
   const dabei=zu.filter(id=>!(ovr.has(String(id))&&["nicht","verletzt"].includes(alt[String(id)])));
   if(!dabei.length){ toast("Noch keine Zusage – senden geht, sobald jemand zugesagt hat","err"); return; }
-  if(!await frageJaNein({emoji:"📣",titel:"Nominierung senden?",unter:`${t.titel||"Turnier"} · alle ${dabei.length} Zugesagten dabei`,text:nomFolgenText(dabei.length,0,t.teams)+"\n\nWer später noch zusagt, ist automatisch dabei und kommt in den Chat.",ja:"Senden",nein:"Abbrechen"}))return;
+  if(!await teFrage({emoji:"📣",titel:"Nominierung senden?",unter:`${t.titel||"Turnier"} · alle ${dabei.length} Zugesagten dabei`,text:nomFolgenText(dabei.length,0,t.teams)+"\n\nWer später noch zusagt, ist automatisch dabei und kommt in den Chat.",ja:"Senden",nein:"Abbrechen"}))return;
   dabei.forEach(id=>alt[String(id)]="dabei");
   try{
     const n=await fetch(`${SB_URL}/rest/v1/nominierungen?on_conflict=datum`,{method:"POST",headers:{...sbAuthHeaders(),'Content-Type':'application/json','Prefer':'resolution=merge-duplicates'},body:JSON.stringify({datum:t.datum+"__nom",data:alt})});
@@ -1725,7 +1731,7 @@ async function homeNominierung(){
   try{
     const r=await fetch(`${SB_URL}/rest/v1/termine?typ=eq.turnier&datum=gte.${heute}&datum=lte.${bis}&select=*&order=datum.asc`,{headers:sbAuthHeaders()});
     if(!r.ok){ slot.innerHTML=""; return; }
-    tt=(await r.json()).filter(nomRelevant);
+    tt=(await r.json()).filter(t=>nomRelevant(t)&&!t.nominierung_gesendet_at);   // v1026 (Charles 11.12.): ist die Nominierung gesendet, verlässt die Karte „Für dich“
     if(tt.length){
       const [a,b]=await Promise.all([fetch(`${SB_URL}/rest/v1/rueckmeldungen?termin_id=in.(${tt.map(t=>Number(t.id)).join(",")})&select=termin_id,status`,{headers:sbAuthHeaders()}),
         fetch(`${SB_URL}/rest/v1/kader?select=id&or=(aktiv.is.null,aktiv.eq.true)`,{headers:sbAuthHeaders()})]);
@@ -1758,7 +1764,7 @@ async function nomZumChat(tid){
   if(raum&&typeof rufeOpen==="function")rufeOpen(raum); else toast("Der Turnier-Chat ist noch nicht da – gleich noch einmal","err");
 }
 async function teSchliessen(){
-  if(TE.geaendert&&!await frageJaNein({emoji:"💾",titel:"Ungespeicherte Einteilung",text:"Die Änderungen sind noch nicht gespeichert. Ohne Speichern schließen?",ja:"Ohne Speichern schließen",nein:"Zurück"}))return;
+  if(TE.geaendert&&!await teFrage({emoji:"💾",titel:"Ungespeicherte Einteilung",text:"Die Änderungen sind noch nicht gespeichert. Ohne Speichern schließen?",ja:"Ohne Speichern schließen",nein:"Zurück"}))return;
   document.getElementById("te-modal")?.remove();
 }
 const RMD_STATUS={zugesagt:["✅","Zusage"],abgesagt:["❌","Absage"],krank:["🤒","Krank"]};
