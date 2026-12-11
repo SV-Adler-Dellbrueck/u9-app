@@ -619,28 +619,58 @@ async function helferTrainerFill(t){
   let tee="";
   if(typeof teeTermin==="function"&&teeTermin(t)&&typeof teeKannenStand==="function"){
     const st=await teeKannenStand();
-    if(st&&st.length)tee=`<div class="tm-tee-kannen" style="margin-top:4px">🫖 <b>Tee-Kannen</b>: ${st.map(k=>`${Number(k.nr)} ${k.frei?"am Platz":"bei "+esc(k.name||"einer Familie")+(Number(k.tee_termin_id)===Number(t.id)?" (bringt Tee mit)":"")}`).join(" · ")}</div>`;
+    if(st&&st.length)tee=`<div class="tm-tee-kannen" style="margin-top:4px">🫖 <b>Tee-Staffel</b>: ${st.map(k=>`Kanne ${Number(k.nr)} ${k.frei?"am Platz":"bei "+esc(k.name||"einer Familie")+(Number(k.tee_termin_id)===Number(t.id)?" (kommt mit Tee)":"")}`).join(" · ")}</div>`;
   }
   if(!rows.length){box.innerHTML='🙌 Helfer: noch niemand eingetragen'+tee;return;}
   box.innerHTML='🙌 <b>Helfer</b>: '+rows.map(x=>`${esc(x.aufgabe)} (${esc(x.name)})`).join(" · ")+tee;
 }
 /* v981 · Tee-Kannen in der Anwesenheit: wo sind sie, seit wann, wer bringt sie mit Tee mit – und „ist zurück“, falls eine hängen
-   bleibt (erster Tipp fragt, zweiter setzt zurück). Ohne Datenbank-Antwort bleibt der Bereich leer. */
+   bleibt (erster Tipp fragt, zweiter setzt zurück). Ohne Datenbank-Antwort bleibt der Bereich leer.
+   v1028 · Tee-Staffel (Charles 11.12.: „Ich finde heraus, wo die beiden aktuell sind, damit wir das schon mal zuweisen können“):
+   Eine Kanne am Platz lässt sich einer Familie zuweisen (tee_kanne_zuweisen). Darunter die Saison: wie oft jede Familie Tee
+   mitgebracht hat (helfer_uebersicht, Spalte tee – alte Helfer-Einträge und jedes Mal Tee-Staffel). */
 async function teeAnwesenheitRender(){
   const box=document.getElementById("aw-tee"); if(!box)return;
   if(typeof teeKannenStand!=="function"){ box.innerHTML=""; return; }
   const st=await teeKannenStand(); if(!st||!st.length){ box.innerHTML=""; return; }
   const tage=iso=>{ const d=Math.floor((Date.now()-new Date(iso).getTime())/86400000); return d>=1?d:0; };
+  const fam=n=>esc(typeof familieVon==="function"?familieVon(n):n);
+  const kinder=(typeof KADER!=="undefined"?KADER:[]).filter(k=>k&&k.name&&k.aktiv!==false).slice().sort((a,b)=>String(a.name).localeCompare(String(b.name),"de"));
+  const kid=k=>(typeof kaderId==="function")?kaderId(k):k.id;
   const zeile=k=>{
-    if(k.frei)return `<div class="tee-aw-zeile" style="display:flex;justify-content:space-between;align-items:center;min-height:44px;border-top:1px solid var(--rand,#e2e8f0)"><span><b>Kanne ${Number(k.nr)}</b> · am Platz</span></div>`;
+    if(k.frei){
+      const opt=kinder.map(x=>`<option value="${esc(String(kid(x)))}">${fam(x.name)}</option>`).join("");
+      return `<div class="tee-aw-zeile" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;min-height:52px;border-top:1px solid var(--rand,#e2e8f0);padding:4px 0"><span><b>Kanne ${Number(k.nr)} + Becher</b> · am Platz</span>
+        ${opt?`<span style="display:flex;gap:6px;align-items:center"><select id="tee-zuweisen-${Number(k.nr)}" aria-label="Kanne ${Number(k.nr)} ist bei Familie" style="min-height:44px;max-width:190px;border:1.5px solid var(--rand-bedien);border-radius:10px;padding:6px;font-family:inherit;font-size:var(--s-text);background:var(--surface);color:var(--text)"><option value="">Ist bei Familie …</option>${opt}</select>
+        <button type="button" class="btn btn-sm" style="min-height:44px" onclick="teeKanneZuweisen(${Number(k.nr)})">zuweisen</button></span>`:""}</div>`;
+    }
     const seit=k.seit?new Date(k.seit).toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit"}):"", n=k.seit?tage(k.seit):0;
-    const unter=k.tee_termin_id?`<span style="font-size:var(--s-klein);color:var(--text2)">bringt Tee mit ✓</span>`
+    const unter=k.tee_termin_id?`<span style="font-size:var(--s-klein);color:var(--text2)">kommt mit Tee ✓</span>`
       :(n>=7?`<span style="font-size:var(--s-klein);color:#9a3412">seit ${n} Tagen – noch kein Tee-Termin</span>`:"");
     return `<div class="tee-aw-zeile" style="display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:52px;border-top:1px solid var(--rand,#e2e8f0)">
-      <span><b>Kanne ${Number(k.nr)}</b> · ${esc(k.name||"eine Familie")}${seit?" · seit "+esc(seit):""}${unter?"<br>"+unter:""}</span>
+      <span><b>Kanne ${Number(k.nr)} + Becher</b> · ${esc(k.name||"eine Familie")}${seit?" · seit "+esc(seit):""}${unter?"<br>"+unter:""}</span>
       <button type="button" class="btn btn-sm" style="min-height:44px" data-nr="${Number(k.nr)}" onclick="teeKanneZurueck(${Number(k.nr)},this)">ist zurück</button></div>`;
   };
-  box.innerHTML=`<section id="tee-aw" style="margin-top:14px"><div style="font-weight:700">🫖 Tee-Kannen</div>${st.map(zeile).join("")}</section>`;
+  let saison="";
+  try{
+    const r=await fetch(`${SB_URL}/rest/v1/rpc/helfer_uebersicht`,{method:"POST",headers:{...sbAuthHeaders(),'Content-Type':'application/json'},body:"{}"});
+    const d=r.ok?await r.json():null;
+    const fs=((d&&d.familien)||[]).filter(f=>Number(f.tee)>0).sort((a,b)=>Number(b.tee)-Number(a.tee)||String(a.familie).localeCompare(String(b.familie),"de"));
+    const ab=d&&d.saison_ab?new Date(String(d.saison_ab).slice(0,10)+"T00:00:00"):null;
+    const titel=ab&&!isNaN(ab)?`Saison ${ab.getFullYear()}/${String(ab.getFullYear()+1).slice(2)}`:"diese Saison";
+    if(d)saison=`<div id="tee-aw-saison" style="margin-top:10px"><div style="font-weight:700">🫖 Tee-Staffel – ${esc(titel)}</div>
+      <div style="font-size:var(--s-klein);color:var(--text2)">Wie oft eine Familie Tee mitgebracht hat</div>
+      ${fs.length?fs.map(f=>`<div class="tee-aw-fam" style="display:flex;justify-content:space-between;min-height:36px;align-items:center;border-top:1px solid var(--rand,#e2e8f0)"><span>${fam(f.familie)}</span><b class="zahl">${Number(f.tee)}×</b></div>`).join("")
+        :`<div style="color:var(--text2);padding:4px 0">Noch kein Tee mitgebracht.</div>`}</div>`;
+  }catch(e){}
+  box.innerHTML=`<section id="tee-aw" style="margin-top:14px"><div style="font-weight:700">🫖 Tee-Staffel · Kannen</div>${st.map(zeile).join("")}${saison}</section>`;
+}
+async function teeKanneZuweisen(nr){
+  const sel=document.getElementById("tee-zuweisen-"+Number(nr)); const kind=sel&&sel.value;
+  if(!kind){ toast("Erst die Familie wählen"); return; }
+  try{ const r=await fetch(`${SB_URL}/rest/v1/rpc/tee_kanne_zuweisen`,{method:"POST",headers:{...sbAuthHeaders(),'Content-Type':'application/json'},body:JSON.stringify({p_nr:Number(nr),p_kind_id:Number(kind)})});
+    if(!r.ok){ toast("Konnte nicht zuweisen","err"); return; } toast(`Kanne ${Number(nr)} zugewiesen`); }catch(e){ toast("Kein Netz","err"); return; }
+  teeAnwesenheitRender();
 }
 async function teeKanneZurueck(nr,btn){
   if(!btn)return;

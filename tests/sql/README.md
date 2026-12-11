@@ -317,3 +317,19 @@ Eltern B (Kind „nicht“) sehen ihn nicht und können nicht hineinschreiben; E
 Zusage; das Trainerteam sieht beide; Mitglieder des Raums sind Trainer und Eltern A; den Push bekommt nur Eltern A;
 nach Verschieben auf in 9 Tagen ist der Raum für Eltern A wieder zu.
 
+
+## v1028 · Tee-Staffel
+
+```bash
+psql -d t -f tests/sql/supabase-attrappe.sql && psql -d t -f tests/sql/v981-vorher.sql \
+  && psql -d t -f supabase/migrations/20261127_v981_tee_kannen.sql && psql -d t -f tests/sql/v1028-vorher.sql \
+  && psql -d t -f supabase/migrations/20261211_v1028_tee_staffel.sql && psql -d t -f tests/sql/v1028-tee-staffel.sql
+```
+
+Erwartet: Eltern A nehmen Kanne 1; das zweite Elternkonto derselben Familie sieht sie als „mein“, bekommt keine zweite Kanne und
+bringt Kanne 1 zum Training übermorgen – dabei entsteht kein Helfer-Eintrag mehr, aber ein Staffel-Eintrag. Eltern C sehen
+„kommt mit Tee“ (Termin-ID) ohne Namen und lesen das Log nicht. Umtragen aufs Spiel lässt genau einen Eintrag (Termin 12),
+Austragen löscht ihn. Eltern dürfen nicht zuweisen; der Trainer weist Kanne 2 der Familie von Kind B zu (Eltern B sehen „mein“),
+auch einem Kind ohne Elternkonto (Kanne bleibt belegt); ein unbekanntes Kind scheitert; „ist zurück“ macht sie frei. Hat das
+Training begonnen, ist Kanne 1 frei und `helfer_uebersicht` zählt Kind A 1× Tee; fällt der Termin aus, 0. Drei Fehlermeldungen
+im Lauf sind gewollt.

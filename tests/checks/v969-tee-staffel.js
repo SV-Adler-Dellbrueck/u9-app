@@ -2,8 +2,10 @@
    Seit v981 (Beschluss 26.11.2026, Bild freigegeben) sind die Kannen Gegenstände: Familien tragen sich fürs Mitnehmen ein, die App
    merkt sich, wer welche Kanne hat. Die Ableitung „Eintrag am nächsten Termin ⇒ Kanne am Termin davor“ (a, b, c, e, f dieser Datei)
    gibt es nicht mehr; geprüft wird das Neue in v981-tee-kannen.js. Hier bleibt, was weiter gilt:
-   d) Becher-Hinweis bei Training/Spiel/Turnier, nicht bei sonstigen Terminen und nicht bei ausgefallenen
-   c) Die Tee-Aufgabe beschreibt die Kanne ohne festen Termin davor und nennt die Becher */
+   Seit v1028 (Tee-Staffel, Bild freigegeben 11.12.2026): je Kanne ein Satz Becher – der Hinweis „eigenen Becher mitgeben“ und die
+   Helfer-Aufgabe „Tee mitbringen“ entfallen; an ihrer Stelle steht #td-tee weit oben im Termin (Einzelheiten in v1028-tee-staffel.js).
+   d) kein Becher-Hinweis mehr, dafür der Platz #td-tee
+   c) teeBeschreibung gibt es nicht mehr */
 "use strict";
 module.exports = async function (h) {
   const probleme = [], zeilen = [];
@@ -18,14 +20,14 @@ module.exports = async function (h) {
     const w = ms => new Promise(x => setTimeout(x, ms));
     for (let i = 0; i < 60 && typeof tdDetailOben !== "function"; i++) await w(100);
     const T = id => termine.find(x => x.id === id);
-    return { d: ["training", "spiel", "turnier", "event"].map(typ => /eigenen Becher/.test(tdDetailOben(Object.assign({}, T(501), { typ })))),
-      d2: /eigenen Becher/.test(tdDetailOben(T(502))), c: typeof teeBeschreibung === "function" ? teeBeschreibung(T(501)) : "" };
+    return { d: ["training", "spiel", "turnier", "event"].map(typ => { const h = tdDetailOben(Object.assign({}, T(501), { typ })); return !/eigenen Becher/.test(h) && /id="td-tee"/.test(h); }),
+      d2: /eigenen Becher/.test(tdDetailOben(T(502))), c: typeof teeBeschreibung };
   }, { termine });
   const fe = s.fehler(); await s.schliessen();
-  if (r.d.join() !== "true,true,true,false" || r.d2) probleme.push("d) Becher: " + JSON.stringify([r.d, r.d2]));
-  else zeilen.push("d) Becher-Hinweis bei Training, Spiel, Turnier – nicht bei sonstigen und ausgefallenen Terminen");
-  if (!/Pumpkannen/.test(r.c) || !/Becher bringen die Kinder selbst mit/.test(r.c) || /Am Dienstag|beim Trainerteam/.test(r.c)) probleme.push("c) Beschreibung: " + r.c);
-  else zeilen.push("c) Tee-Aufgabe: Kanne ohne festen Termin davor, mit Becher-Hinweis (seit v981)");
+  if (r.d.join() !== "true,true,true,true" || r.d2) probleme.push("d) Becher: " + JSON.stringify([r.d, r.d2]));
+  else zeilen.push("d) kein Becher-Hinweis mehr (v1028), dafür #td-tee im Termin");
+  if (r.c !== "undefined") probleme.push("c) teeBeschreibung gibt es noch: " + r.c);
+  else zeilen.push("c) keine Tee-Helferaufgabe mehr (v1028)");
   if (fe.length) probleme.push("Konsole: " + fe.slice(0, 2).join(" | "));
-  return h.ergebnis("v969 Tee-Staffel: eigene Becher (Kannen seit v981 in v981-tee-kannen.js)", !probleme.length, zeilen.concat(probleme));
+  return h.ergebnis("v969 Tee-Staffel: Becher-Hinweis entfällt (seit v1028 in v1028-tee-staffel.js)", !probleme.length, zeilen.concat(probleme));
 };

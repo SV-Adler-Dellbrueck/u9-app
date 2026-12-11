@@ -49,7 +49,8 @@ module.exports = async function (h) {
     if (!/Alle Details/.test(r.knopf.text) || r.knopf.exp !== "false" || r.knopf.h < 44) probleme.push("a) Knopf " + JSON.stringify(r.knopf));
     /* v1000 (Charles 04.12.): die Zeile „Adresse“ steht in der aufgeklappten Karte nicht mehr – der Kopf der Karte zeigt sie schon
        (geprüft in v1000-eltern-termin-ort-spielplan.js). */
-    const soll = [/Sonnig/, /vorne links/, /Was muss mit\?/, /Betreuung beim Training/, /Wer hilft mit\?/];
+    /* v1028: „Wer hilft mit?“ steht beim Training nur noch mit Freigabe – „Tee mitbringen“ ist die Tee-Staffel-Box (v1028-tee-staffel.js). */
+    const soll = [/Sonnig/, /vorne links/, /Was muss mit\?/, /Betreuung beim Training/];
     const fehlt = soll.filter(x => !x.test(r.auf.text)).map(String);
     if (!r.auf.offen || r.auf.modal || r.auf.exp !== "true" || fehlt.length) probleme.push(`a) aufgeklappt ${r.auf.offen}, Fenster ${r.auf.modal}, fehlt ${fehlt.join(" ")}`);
     if (!r.zweite.ersteZu || !r.zweite.zweiteAuf || !r.zu) probleme.push("b) " + JSON.stringify([r.zweite, r.zu]));
