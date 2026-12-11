@@ -2969,6 +2969,13 @@ async function tdRsvp(terminId,spielerId,status){
   /* Die Federn kommen erst nach dem Neuzeichnen: scheitert die Gutschrift, bleibt die gespeicherte Antwort trotzdem sichtbar. */
   if(status==="zugesagt"){ try{ const dd=await xpAward(spielerId,"rsvp","t"+terminId); if(dd>0)setTimeout(()=>toast(`${XP_ICON} +${dd} ${XP_LABEL} gesammelt!`),900); }catch(e){} }
 }
+/* v1024 · Charles 11.12.2026: „bei den Eltern, wo keine Zu- oder Absage vorlag, in der Terminkachel ein Hinweis: dein Kind
+   ist diesmal leider nicht dabei, weil uns leider keine Rückmeldung vorlag.“ Antwort des Kindes zu einem Termin:
+   "zugesagt" / "abgesagt" / "krank" / … oder "" (keine Rückmeldung); null, wenn sie sich nicht lesen ließ. */
+async function elternRueckmeldung(terminId,spielerId){
+  try{ const r=await fetch(`${SB_URL}/rest/v1/rueckmeldungen?termin_id=eq.${Number(terminId)}&spieler_id=eq.${Number(spielerId)}&select=status`,{headers:sbAuthHeaders()});
+    if(!r.ok)return null; const z=await r.json(); return (z[0]&&z[0].status)||""; }catch(e){ return null; }
+}
 async function tdNomLoad(t,kids){
   const box=document.getElementById("td-nom"); if(!box)return;
   if(t.typ!=="spiel"&&t.typ!=="turnier"){box.innerHTML="";return;}
@@ -2982,8 +2989,11 @@ async function tdNomLoad(t,kids){
       let html;
       if(s.eingeteilt){
         // Trainer hat final entschieden.
+        const rm=s.nominiert||s.status==="verletzt"?null:await elternRueckmeldung(t.id,k.spieler_id);   // v1024
         if(s.nominiert)          html=`<b style="color:#047857">✅ nominiert – dabei!</b>`;
         else if(s.status==="verletzt") html=`<b style="color:#dc2626">🩹 verletzt – diesmal Pause</b>`;
+        else if(rm==="")         html=`<b style="color:#b45309">😕 diesmal leider nicht dabei – uns lag keine Rückmeldung vor</b>`;
+        else if(rm==="abgesagt"||rm==="krank") html=`<b style="color:#64748b">❌ abgesagt – diesmal nicht dabei</b>`;
         else                     html=`<b style="color:#b45309">😌 diesmal pausiert</b>`;
         if(!s.nominiert&&s.grund) html+=`<div style="font-size:var(--s-klein);color:#64748b">${esc(s.grund)}</div>`;
       }else{

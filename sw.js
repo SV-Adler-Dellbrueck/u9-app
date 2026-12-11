@@ -1,4 +1,4 @@
-const CACHE="u9i-adler-v1023";
+const CACHE="u9i-adler-v1024";
 const PRECACHE=[
   "./",
   "./index.html",
