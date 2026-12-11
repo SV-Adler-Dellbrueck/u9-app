@@ -245,6 +245,10 @@ function teamPlatzProTeam(n,zusagen){
   return Math.max(1,Math.min(kd.gesamt+1,Math.ceil(z/n)));
 }
 function teamAnzahlVorschlag(){
+  /* v1022 (Charles 11.12.): Bei Turnieren gilt die gemeldete Teamzahl aus dem Termin (termine.teams) – „Wenn wir nur
+     1 Team stellen, brauche ich nicht zwei Teams aufstellen.“ Ohne Eintrag wie bisher nach den Zusagen. */
+  { const d=typeof spieltagRawDate==="function"?spieltagRawDate():"", t=(typeof TM_TERMINE!=="undefined"?TM_TERMINE:[]).find(x=>x&&x.datum===d&&x.typ==="turnier");
+    if(t&&Number(t.teams)>=1)return Math.min(typeof TEAM_MAX!=="undefined"?TEAM_MAX:4,Number(t.teams)); }
   const kd=teamKader(), z=teamZusagen().length;
   if(!z)return 1;
   let n=Math.min(TEAM_MAX,Math.ceil(z/(kd.gesamt+1)));   // so wenige Teams wie möglich, ohne jemanden auszuschließen
