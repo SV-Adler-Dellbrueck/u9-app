@@ -8,7 +8,10 @@
       keiner für A (dabei) und C (abgesagt).
    b) Terminfenster (td-nom): A „nominiert“, B „keine Rückmeldung“, C „abgesagt“ statt „pausiert“.
    c) Kader voll bei Zusage bleibt wie bisher („Diesmal pausiert“), jetzt ohne „er“.
-   d) Alle Elternteile: Push (familienKonten) und Turnier-Chat (rufe_turnier_mitglied) gehen über eltern_kinder je Kind. */
+   d) Alle Elternteile: Push (familienKonten) und Turnier-Chat (rufe_turnier_mitglied) gehen über eltern_kinder je Kind.
+   e) Charles 11.12.: „Wollte die Einteilung senden, ist aber fehlgeschlagen.“ Der Raumname kam auf 41 Zeichen (Regel: 40) und der
+      Fehler im Auslöser brach das Senden ab. Migration v1024: Titel höchstens 31 Zeichen, Fehler beim Raum bricht das Senden nie ab,
+      Begrüßung im neuen Raum (still, mit Termin-Karte). Probelauf: tests/sql/v1024-turnierraum-begruessung.sql. */
 "use strict";
 const fs = require("fs"), path = require("path");
 module.exports = async function (h) {
@@ -48,6 +51,8 @@ module.exports = async function (h) {
   if (!/familienKonten[\s\S]{0,400}from\("eltern_kinder"\)\.select\("email,spieler_id"\)\.in\("spieler_id"/.test(ps)) probleme.push("d) push-send liest nicht alle Konten je Kind");
   const mig = fs.readFileSync(path.join(h.REPO, "supabase/migrations/20261208_v1017_turnier_raum.sql"), "utf8");
   if (!/rufe_turnier_mitglied[\s\S]{0,600}join public\.eltern_kinder e on lower\(e\.email\) = lower\(coalesce\(p_mail,''\)\)/.test(mig)) probleme.push("d) Turnier-Chat nicht über eltern_kinder je Konto");
+  const m24 = fs.readFileSync(path.join(h.REPO, "supabase/migrations/20261211_v1024_turnierraum_begruessung.sql"), "utf8");
+  if (!/left\(v_titel, 31\)/.test(m24) || !/exception when others then/.test(m24) || !/Wir freuen uns sehr, mit euren Kids zum/.test(m24) || !/Termin-Kachel/.test(m24) || !/r\.id, true\)/.test(m24)) probleme.push("e) Migration v1024: Namenslänge, Absicherung oder Begrüßung fehlt");
   if (fe.length) probleme.push("Konsole: " + fe.slice(0, 2).join(" | "));
-  return h.ergebnis(titel, !probleme.length, probleme.length ? probleme : ["a) Kachel nur für das Kind ohne Rückmeldung · b) Fenster: dabei / keine Rückmeldung / abgesagt · c) Kader voll unverändert, ohne „er“ · d) alle Elternteile über eltern_kinder"]);
+  return h.ergebnis(titel, !probleme.length, probleme.length ? probleme : ["a) Kachel nur für das Kind ohne Rückmeldung · b) Fenster: dabei / keine Rückmeldung / abgesagt · c) Kader voll unverändert, ohne „er“ · d) alle Elternteile über eltern_kinder · e) Senden bricht nicht mehr am Raumnamen ab, Begrüßung im neuen Raum"]);
 };
