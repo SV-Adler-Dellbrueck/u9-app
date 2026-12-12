@@ -27,6 +27,7 @@ module.exports = async function (h) {
   const r = await s.page.evaluate(async () => {
     const warte = ms => new Promise(r => setTimeout(r, ms));
     const out = {};
+    try { localStorage.setItem("adler_kabine_hash", "0".repeat(64)); } catch (e) {}   // v1029: ohne geladenen Code geht die Kabine nicht mehr zu
     if (typeof kabineOpen === "function") kabineOpen();
     for (let i = 0; i < 40 && !document.getElementById("kabine-body"); i++) await warte(50);
     async function lauf(fn, id) {

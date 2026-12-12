@@ -3619,12 +3619,13 @@ async function elternTeamEditSave(btn){
   toast("Elternbeirat & Kasse gespeichert ✓");
 }
 async function tdVorberichtLoad(t){
-  if(typeof elternHeaders!=="function"||typeof elternEsc!=="function")return;   // v707: beide aus md-matchcard.js (Welle 2)
+  if(typeof elternEsc!=="function")return;   // v707: elternEsc aus md-matchcard.js (Welle 2); v1029: gelesen wird mit der Anmeldung – termine ist ohne Anmeldung leer
   const box=document.getElementById("td-vorbericht"); if(!box)return;
   const gegner=(t.gegner||t.titel||"").trim(); if(!gegner)return;
   let rows=[];
   try{
-    const r=await fetch(`${SB_URL}/rest/v1/termine?or=(gegner.eq.${encodeURIComponent(gegner)},titel.eq.${encodeURIComponent(gegner)})&typ=in.(spiel,turnier)&datum=lt.${t.datum}&ergebnis=not.is.null&select=datum,ergebnis,heim&order=datum.desc&limit=5`,{headers:elternHeaders()});
+    if(typeof sbTokenFrisch==="function")await sbTokenFrisch();   // abgelaufen: sonst anon-Schlüssel und leere Karte
+    const r=await fetch(`${SB_URL}/rest/v1/termine?or=(gegner.eq.${encodeURIComponent(gegner)},titel.eq.${encodeURIComponent(gegner)})&typ=in.(spiel,turnier)&datum=lt.${t.datum}&ergebnis=not.is.null&select=datum,ergebnis,heim&order=datum.desc&limit=5`,{headers:sbAuthHeaders()});
     if(r.ok)rows=await r.json();
   }catch(e){}
   rows=rows.filter(x=>/^\d+\s*:\s*\d+/.test(String(x.ergebnis||"")));

@@ -1072,8 +1072,13 @@ function kontakteEditOpen(spielerId){
    (is_email_whitelisted + Einmal-Code). Der Trainer sieht den Text und sendet selbst.
    v604: Der Regelweg ist die Einladungskarte (einladungskartenOpen) – ohne Mailversand. */
 /* Für Werte in onclick="fn('${jsq(x)}')": neben \ und ' muss auch " maskiert werden –
-   sonst bricht ein Anführungszeichen im Namen aus dem HTML-Attribut aus. */
-function jsq(s){ return String(s==null?"":s).replace(/\\/g,"\\\\").replace(/'/g,"\\'").replace(/"/g,"&quot;"); }
+   sonst bricht ein Anführungszeichen im Namen aus dem HTML-Attribut aus.
+   v1029 (Tiefenprüfung S5): Der Browser wandelt Entitäten im Attribut zurück, BEVOR das Skript
+   läuft. „&#39;“ im Text wurde so zu einem ' und beendete die Zeichenkette – darum zuerst die
+   JavaScript-Stufe (\ ' Zeilenumbruch), dann die HTML-Stufe (& zuerst, dann " und <).
+   Nur für on…-Attribute in HTML-Text gedacht, nicht für setAttribute oder el.onclick=…. */
+function jsq(s){ return String(s==null?"":s).replace(/\\/g,"\\\\").replace(/'/g,"\\'").replace(/\r/g,"\\r").replace(/\n/g,"\\n")
+  .replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;"); }
 function elternPortalUrl(){ return appRoot()+"?portal"; }
 /* v778 (PO 04.11.): Trainer, die selbst Eltern sind, brauchen einen sichtbaren Weg in die Eltern-Ansicht ihres Kindes – und zurück.
    Trainer-App: unter Orga steht „Als Elternteil ansehen“, aber nur, wenn zur eigenen E-Mail ein Kind gehört (eltern_kinder, wie in der
@@ -5485,7 +5490,7 @@ async function adlerWeltOpen(){
     <div style="font-size:var(--s-text);font-weight:800;color:var(--text);margin:16px 0 4px">🔒 Kabinen-Code</div>
     <div style="font-size:var(--s-klein);color:var(--text2);margin-bottom:6px">Mit diesem Code verlassen die Eltern die Kabine. Er bremst ein Kind – ein Schutz ist er nicht.</div>
     <div style="display:flex;gap:6px;flex-wrap:wrap">
-      <input id="aw-kabinencode" type="text" inputmode="numeric" autocomplete="off" placeholder="Neuer Code (min. 4 Zeichen)" style="flex:1;min-width:150px;padding:8px;border:1px solid var(--rand-bedien);border-radius:8px;font-family:inherit;font-size:var(--s-text);background:var(--surface2);color:var(--text)">
+      <input id="aw-kabinencode" type="text" inputmode="numeric" autocomplete="off" maxlength="4" pattern="[0-9]{4}" placeholder="Neuer Code (4 Ziffern)" style="flex:1;min-width:150px;padding:8px;border:1px solid var(--rand-bedien);border-radius:8px;font-family:inherit;font-size:var(--s-text);background:var(--surface2);color:var(--text)">
       <button class="btn btn-sm" onclick="kabineCodeSave(this)"><i class="ti ti-device-floppy"></i>Code ändern</button>
     </div>
     <div style="font-size:var(--s-text);font-weight:800;color:var(--text);margin:16px 0 4px">🤝 Unsere Vereinbarung</div>
@@ -5737,7 +5742,7 @@ async function spotifySave(btn){
 async function kabineCodeSave(btn){
   const el=document.getElementById("aw-kabinencode");
   const code=(el?.value||"").trim();
-  if(code.length<4){toast("Mindestens 4 Zeichen","err");return;}
+  if(!/^[0-9]{4}$/.test(code)){toast("Genau vier Ziffern – der Ausgang der Kabine hat nur ein Ziffernfeld","err");return;}   // v1029: sonst sperrt ein längerer Code alle aus
   const hash=await hashPin(code);
   // Trainer-PIN und Kabinen-Code sind ab Werk derselbe Wert. Wer den einen kennt, kennt den anderen.
   if(typeof PIN_HASH!=="undefined"&&hash===PIN_HASH){

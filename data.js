@@ -5488,12 +5488,13 @@ function skzSpecSaeubern(spec){
   if(hoch)aus.hoch=true;
   if(spec.wurf===true)aus.wurf=true;   // v700: Wurfspiel – Pass und Schuss heißen Zuwurf und Torwurf
   aus.h=liste(spec.h,e=>punkt(e,e=>[farbe(e[2],F,"y")]),24);
-  aus.s=liste(spec.s,e=>punkt(e,e=>{ const k=text(e[3],3).replace(/[^0-9A-Za-zÄÖÜäöüß]/g,"");
-                                     return k?[farbe(e[2],F,"g"),k]:[farbe(e[2],F,"g")]; }),16);
+  /* v1029: Das fünfte Feld „b“ (Spieler mit Ball, v598) fiel hier weg – 10 Skizzen in der Datenbank tragen es. */
+  aus.s=liste(spec.s,e=>punkt(e,e=>{ const k=text(e[3],3).replace(/[^0-9A-Za-zÄÖÜäöüß?]/g,""), ball=e[4]==="b";   // v1029: „?“ (tf027/tf028)
+                                     return ball?[farbe(e[2],F,"g"),k,"b"]:k?[farbe(e[2],F,"g"),k]:[farbe(e[2],F,"g")]; }),16);
   aus.b=liste(spec.b,e=>punkt(e),12);
-  aus.tx=liste(spec.tx,e=>{ const t=text(e&&e[2],45); return t?punkt(e,()=>[t]):null; },4);
+  aus.tx=liste(spec.tx,e=>{ const t=text(e&&e[2],80); return t?punkt(e,()=>[t]):null; },8);   // v1029: 45 → 80 Zeichen (v968, Bestand bis 55), 4 → 8 Texte (Bestand bis 7)
   aus.ger=liste(spec.ger,e=>{ const a=String((e&&e[2])||"stange");
-                              return GER.includes(a)?punkt(e,e=>[a,farbe(e[3],F,"y")]):null; },12);
+                              return GER.includes(a)?punkt(e,e=>[a,farbe(e[3],F,"y")]):null; },20);   // v1029: 12 → 20 (Bestand bis 13)
   aus.kr=liste(spec.kr,e=>{ const r=zahl(e&&e[2],6,Math.min(B,H)/2); return r===null?null:punkt(e,()=>[r]); },3);
   aus.z=liste(spec.z,e=>{ const a=x(e&&e[0]), b=y(e&&e[1]);
                           if(a===null||b===null)return null;
@@ -5626,8 +5627,33 @@ function _skzWelle(x1,y1,x2,y2){
   }
   return d+' L'+r(x2)+' '+r(y2);
 }
+/* v1029 (Tiefenprüfung S6) – ZAHLEN, WO DAS BILD ZAHLEN BRAUCHT.
+   `_skz` setzt Koordinaten und Maße ohne Rückfrage in SVG-Attribute. Eine Skizze kann aus der Datenbank kommen
+   (eigene Übungen, Bibliotheks-Abgleich); ein Text an einer dieser Stellen stand bisher roh im Bild und konnte
+   aus dem Attribut ausbrechen. Hier wird jede solche Stelle zur Zahl; was keine endliche Zahl ist, fällt mit
+   seinem Eintrag weg. Optionale Stellen (Torbreite, Dribbeltor-Breite) dürfen fehlen. Gültige Skizzen ergeben
+   Zeichen für Zeichen dasselbe Bild wie vorher. Texte (Kürzel, Bildtext) maskiert `E` weiter unten. */
+function _skzZahlen(o){
+  if(!o||typeof o!=="object")return {};
+  const PFLICHT={z:[0,1,2,3],kr:[0,1,2],li:[0,1,2,3],tor:[0,1],leiter:[0,1,2],dtor:[0,1],ger:[0,1],wand:[0,1,2,3],p:[0,1,2,3],h:[0,1],s:[0,1],b:[0,1],tx:[0,1]};
+  const KANN={tor:[3],dtor:[2]};
+  const aus=Object.assign({},o);
+  Object.keys(PFLICHT).forEach(k=>{
+    if(o[k]==null)return;
+    if(!Array.isArray(o[k])){ delete aus[k]; return; }
+    aus[k]=o[k].map(e=>{
+      if(!Array.isArray(e))return null;
+      const n=e.slice();
+      for(const i of PFLICHT[k]){ const z=Number(n[i]); if(n[i]==null||n[i]===""||!isFinite(z))return null; n[i]=z; }
+      for(const i of (KANN[k]||[])){ if(n[i]==null)continue; const z=Number(n[i]); n[i]=isFinite(z)?z:undefined; }
+      return n;
+    }).filter(Boolean);
+  });
+  return aus;
+}
 function _skz(o,opt){
   if(opt&&opt.bild)o=_skzBild(o,opt.bild);
+  o=_skzZahlen(o);
   /* v578 – HOCHKANT ODER QUER (PO 19.09.): „Es wäre super, wenn ich wählen könnte, dass das
      Feld hochkant oder im Querformat als Grundlage ist."
 
