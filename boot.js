@@ -57,7 +57,11 @@ async function _loadCustomForms(){
        bietet stattdessen an, eine zu zeichnen. */
     CUSTOM_FORMS.forEach(f=>{
       if(f.svg&&f.svg.length>10)return;
-      f.svg=(f.skizze&&typeof f.skizze==="object")?_skz(f.skizze):"";
+      /* v1029 (Tiefenprüfung S6): Die Skizze kommt aus der Datenbank – vor dem Zeichnen durch die Grenze in
+         data.js (skzSpecSaeubern). f.skizze selbst bleibt, wie sie ist, damit ein Speichern aus dem Editor nichts
+         verliert; gezeichnet wird nur die gesäuberte Fassung (am Bestand vom 12.12. Zeichen für Zeichen dasselbe Bild). */
+      const sp=(f.skizze&&typeof f.skizze==="object")?skzSpecSaeubern(f.skizze):null;
+      f.svg=sp?_skz(sp):"";
     });
   }catch(e){}
   renderTraining();

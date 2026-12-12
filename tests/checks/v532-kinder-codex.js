@@ -32,6 +32,7 @@ module.exports = async function (h) {
       out.max = (typeof KINDER_CODEX_MAX !== "undefined") ? KINDER_CODEX_MAX : null;
 
       // a) Kachel in der Kabine
+      try { localStorage.setItem("adler_kabine_hash", "0".repeat(64)); } catch (e) {}   // v1029: ohne geladenen Code geht die Kabine nicht mehr zu
       if (typeof kabineOpen === "function") kabineOpen();
       for (let i = 0; i < 40 && !document.getElementById("kabine-body"); i++) await new Promise(r => setTimeout(r, 50));
       const wrap = document.getElementById("kabine-body");

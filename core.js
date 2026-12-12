@@ -271,6 +271,8 @@ function sbSitzungVorhanden(){
   const s=sbRead();
   return !!(s&&s.t&&(s.t.refresh_token||(s.t.expires_at*1000)>Date.now()));
 }
+/* v1029: termine ist ohne Anmeldung leer – vor dem Merken einer Antwort erneuern; null: nicht fragen, nichts merken. */
+async function sbTokenFrisch(){ if(!sbToken()&&sbSitzungVorhanden()&&Date.now()>_sbRefreshFehlerAb)await sbRefreshToken(); return sbToken(); }
 // Proaktiv: läuft der Token in < 10 Min ab, still erneuern (Netz vorhanden vorausgesetzt).
 async function sbMaybeRefresh(){
   const s=sbSession();
@@ -357,9 +359,7 @@ async function ensureLogin(){
   }catch(e){/* Netzfehler: nichts kaputtmachen */}
 }
 
-/* ═══════════════════════════════════
-   SUPABASE
-═══════════════════════════════════ */
+/* ═══ SUPABASE ═══ */
 let DB={};
 let lastSyncTs=null; // L4
 // Offline-Queue für savePlayer: Bewertung geht nicht verloren, wenn der Trainer auf dem
@@ -1176,7 +1176,7 @@ async function pushSubscribe(rolle){
     const reg=await navigator.serviceWorker.ready;
     let sub=await reg.pushManager.getSubscription();
     if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:_urlB64ToU8(VAPID_PUBLIC)});
-    const j=sub.toJSON();
+    const j=sub.toJSON();   // v1029: rolle setzt der Trigger push_abo_rolle; bleibt für den Stand vor der Migration
     const r=await fetch(`${SB_URL}/rest/v1/push_subscriptions?on_conflict=endpoint,user_id`,{method:"POST",headers:{...sbAuthHeaders(),'Prefer':'resolution=merge-duplicates'},body:JSON.stringify({endpoint:sub.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth,rolle:rolle||"parent",user_id:sbUid()})});
     if(sbCheck401(r))return false;
     if(!r.ok){toast(sbDeniedMsg(r,"Konnte nicht aktivieren"),"err");return false;}
@@ -1534,17 +1534,15 @@ document.addEventListener("keydown",e=>{
   if(modals.length){ modals[modals.length-1].remove(); }
 });
 
-/* ═══════════════════════════════════
-   HOTFIX 3-Frontend: datum -> termin_id (gecacht). Damit anwesenheit &
-   match_actions die echte FK-Kopplung fuellen und der ON DELETE CASCADE
-   real greift. Kein Termin am Datum -> null (FK erlaubt null, kein Cascade nötig).
-═══════════════════════════════════ */
+/* HOTFIX 3-Frontend: datum -> termin_id (gecacht), damit anwesenheit & match_actions per FK am Termin hängen und
+   ON DELETE CASCADE greift. Kein Termin -> null (FK erlaubt null). v1029: ohne Anmeldung nicht fragen, nichts merken. */
 let _terminIdCache={};
 function terminIdCacheClear(){ _terminIdCache={}; try{ if(typeof _termineSel==="object"&&_termineSel)_termineSel.at=0; }catch(e){} } // auch die Termin-Dropdown-Liste neu laden
 async function terminIdForDatum(datum){
   if(!datum)return null;
   if(Object.prototype.hasOwnProperty.call(_terminIdCache,datum))return _terminIdCache[datum];
   try{
+    if(!(await sbTokenFrisch()))return null;
     const r=await fetch(`${SB_URL}/rest/v1/termine?datum=eq.${encodeURIComponent(datum)}&select=id&limit=1`,{headers:sbAuthHeaders()});
     if(r.ok){const rows=await r.json();return (_terminIdCache[datum]=(rows[0]&&rows[0].id)||null);}
   }catch(e){}

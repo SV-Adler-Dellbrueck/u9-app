@@ -20,7 +20,7 @@ const BRETT_FORMEN=[["funino","FUNiño"],["3+1","3+1"],["4+1","4+1"],["5+1","5+1
 const BRETT_KURZ={TW:"TW",Aufpasser:"A","Flitzer L":"FL","Flitzer R":"FR","Jäger":"J","Abwehr L":"AL","Abwehr R":"AR"};
 /* Stiftfarben: hell auf dem dunklen Rasen (alle über 3:1). Der Name steht am Knopf, damit
    die Farbe nie allein trägt. */
-const BRETT_STIFTE=[["w","Weiß","#ffffff"],["y","Gelb","#fbbf24"],["b","Blau","#93c5fd"]];
+const BRETT_STIFTE=[["w","Weiß","#ffffff"],["y","Gelb","#fbbf24"],["b","Blau","#93c5fd"]];   // v1029: neue Farbe auch in kind_brett_ok (Migration v1029)
 const BRETT_MODI={
   trainer:{schluessel:"adler-brett-trainer", r:8,  strich:2.5, formen:BRETT_FORMEN,           stifte:BRETT_STIFTE},
   kind:   {schluessel:"adler-brett-kind",    r:11, strich:4,   formen:BRETT_FORMEN.filter(f=>f[0]!=="5+1"), stifte:BRETT_STIFTE.slice(0,2)}
@@ -33,7 +33,7 @@ let _br=null;   // {modus,wurzel,stand,werk,stift,verlauf,zieh,strich}
    Torwart, Gegner, Ball und Geräte dazu. „Radieren“ nimmt auch Steine wieder weg. Die Namen
    bleiben wie alles hier nur auf diesem Gerät – kein Textfeld, kein Netzaufruf. */
 const BRETT_DINGE=[["wir","🟢","Mitspieler"],["tw","🧤","Torwart"],["gegner","🔴","Gegner"],["ball","⚽","Ball"],
-  ["huetchen","🔶","Hütchen"],["stange","📍","Stange"],["minitor","🥅","Minitor"]];
+  ["huetchen","🔶","Hütchen"],["stange","📍","Stange"],["minitor","🥅","Minitor"]];   // v1029: neue Art auch in kind_brett_ok
 const BRETT_MAX=40;
 
 /* ── Stand ─────────────────────────────────────────────────────────────────────────── */
@@ -60,10 +60,36 @@ function _brGrundstellung(form){
   toks.push({t:"ball", x:90, y:140, k:""});
   return {form, toks, striche:[]};
 }
+/* v1029 (Tiefenprüfung S6): Ein Brett-Stand kann von außen kommen – „Trainingsideen der Kinder“ lädt ihn aus
+   kind_training, und dort kann jedes Elternkonto und jedes Kindergerät per REST schreiben. _brSteineHtml setzte
+   Koordinaten und Kürzel roh ins SVG. Hier wird jeder Stand auf das zurückgeschnitten, was das Brett selbst
+   erzeugt: bekannte Steinarten, Zahlen auf dem Brett, Kürzel bis 3 und Name bis 12 Zeichen, Striche als
+   Zahlenpaare. Die Datenbank prüft dasselbe (kind_brett_ok in kind_training_ok). */
+function _brSauber(s){
+  if(!s||typeof s!=="object"||!Array.isArray(s.toks))return null;
+  // Spielraum ±20 wie in der Datenbank: gezogene Steine (Trefferkreis r+6) und Tipp-Striche (+0,5) liegen knapp außerhalb
+  const zahl=(v,max)=>{ const n=(typeof v==="number")?v:NaN; return Number.isFinite(n)?Math.max(-20,Math.min(max+20,n)):null; };
+  const arten=BRETT_DINGE.map(d=>d[0]);
+  const toks=s.toks.slice(0,BRETT_MAX).map(t=>{
+    if(!t||typeof t!=="object"||!arten.includes(t.t))return null;
+    const x=zahl(t.x,BRETT_B), y=zahl(t.y,BRETT_H); if(x===null||y===null)return null;
+    const o={t:t.t, x, y, k:(typeof t.k==="string")?t.k.slice(0,3):""};
+    if(typeof t.sid==="number"&&Number.isFinite(t.sid))o.sid=t.sid;
+    if(typeof t.n==="string"&&t.n)o.n=t.n.slice(0,12);
+    return o;
+  }).filter(Boolean);
+  const striche=(Array.isArray(s.striche)?s.striche:[]).slice(0,200).map(st=>{
+    if(!st||!BRETT_STIFTE.some(f=>f[0]===st.c)||!Array.isArray(st.pts))return null;
+    const pts=st.pts.slice(0,2000).map(p=>{ const a=Array.isArray(p)?zahl(p[0],BRETT_B):null, b=Array.isArray(p)?zahl(p[1],BRETT_H):null;
+      return (a===null||b===null)?null:[a,b]; }).filter(Boolean);
+    return pts.length?{c:st.c, pts}:null;
+  }).filter(Boolean);
+  return {form:BRETT_FORMEN.some(f=>f[0]===s.form)?s.form:"leer", toks, striche};
+}
 function _brLaden(modus){
   try{
-    const s=JSON.parse(localStorage.getItem((_br&&_br.schluessel)||BRETT_MODI[modus].schluessel)||"null");
-    if(s&&Array.isArray(s.toks)&&Array.isArray(s.striche)&&s.form)return s;
+    const s=_brSauber(JSON.parse(localStorage.getItem((_br&&_br.schluessel)||BRETT_MODI[modus].schluessel)||"null"));
+    if(s)return s;
   }catch(e){}
   return _brGrundstellung("4+1");
 }
@@ -92,7 +118,7 @@ function _brSteineHtml(){
     if(t.t==="stange")return `<g data-stein="${i}"><rect x="${t.x-1.6}" y="${t.y-r}" width="3.2" height="${r*2}" rx="1.4" fill="#fde047" stroke="rgba(0,0,0,.45)" stroke-width=".8"/></g>`;
     if(t.t==="minitor")return `<g data-stein="${i}"><rect x="${t.x-r*1.3}" y="${t.y-r*.35}" width="${r*2.6}" height="${r*.7}" fill="none" stroke="#fff" stroke-width="2"/></g>`;
     const name=t.n?`<text x="${t.x}" y="${t.y+r+r*.75}" text-anchor="middle" font-size="${Math.round(r*.75)}" font-weight="700" fill="#fff" stroke="rgba(0,0,0,.65)" stroke-width="2" paint-order="stroke" font-family="Inter,system-ui,sans-serif">${esc(t.n)}</text>`:"";
-    const k=t.k?`<text x="${t.x}" y="${t.y+r*.35}" text-anchor="middle" font-size="${Math.round(r*.9)}" font-weight="700" fill="rgba(0,0,0,.7)" font-family="Inter,system-ui,sans-serif">${t.k}</text>`:"";
+    const k=t.k?`<text x="${t.x}" y="${t.y+r*.35}" text-anchor="middle" font-size="${Math.round(r*.9)}" font-weight="700" fill="rgba(0,0,0,.7)" font-family="Inter,system-ui,sans-serif">${esc(t.k)}</text>`:"";
     return `<g data-stein="${i}"><circle cx="${t.x}" cy="${t.y}" r="${r}" fill="${F[t.t]||F.wir}" stroke="rgba(0,0,0,.35)" stroke-width="1.2"/>${k}${name}</g>`;
   }).join("");
 }
@@ -266,7 +292,7 @@ function brettNeu(t,sid){
 }
 function _brStart(modus,wurzel,opt){
   const schluessel=opt?"adler-brett-kind-uebung":null;
-  if(opt){ try{ localStorage.setItem(schluessel, JSON.stringify(opt.stand&&Array.isArray(opt.stand.toks)?opt.stand:_brGrundstellung("leer"))); }catch(e){} }
+  if(opt){ try{ localStorage.setItem(schluessel, JSON.stringify(_brSauber(opt.stand)||_brGrundstellung("leer"))); }catch(e){} }
   _br={schluessel};
   _br={modus, wurzel, opt:opt||null, schluessel, stand:_brLaden(modus), werk:"ziehen", stift:BRETT_MODI[modus].stifte[0][0], verlauf:[], zieh:null, strich:null, radiert:false};
   if(!BRETT_MODI[modus].formen.some(f=>f[0]===_br.stand.form))_br.stand=_brGrundstellung("4+1");
@@ -316,10 +342,10 @@ function brettKabineFertig(){
 /* v751: Ein Brett-Stand als fertiges Bild (SVG-Text) – für die Karten in „Mein Training“ und die
    Trainer-Ansicht. Zeichnet mit denselben Funktionen wie das Brett, ohne es zu öffnen. */
 function brettBild(stand,opt){
-  if(!stand||!Array.isArray(stand.toks))return "";
+  const sauber=_brSauber(stand); if(!sauber)return "";
   const alt=_br;
   try{
-    _br={modus:(opt&&opt.modus)||"kind", stand:{form:stand.form||"leer", toks:stand.toks, striche:Array.isArray(stand.striche)?stand.striche:[]}};
+    _br={modus:(opt&&opt.modus)==="trainer"?"trainer":"kind", stand:sauber};
     return `<svg viewBox="0 0 ${BRETT_B} ${BRETT_H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${esc((opt&&opt.label)||"Eigene Skizze")}">${_brPlatz()}${_brStricheHtml()}${_brSteineHtml()}</svg>`;
   }catch(e){ return ""; }
   finally{ _br=alt; }

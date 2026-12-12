@@ -19,7 +19,10 @@ module.exports = async function (h) {
   const tok = sub => "x." + Buffer.from(JSON.stringify({ sub })).toString("base64") + ".y";
   const tag = d => { const x = new Date(Date.now() + d * 864e5); return x.getFullYear() + "-" + String(x.getMonth() + 1).padStart(2, "0") + "-" + String(x.getDate()).padStart(2, "0"); };
   const ADR = "Musterstraße 12, 51069 Köln";
-  const liste = () => ({
+  /* v1029: Die Attrappe merkt sich ein „Nein“ wie der echte Server. Nach „Ja“ lädt die App die Liste im Hintergrund neu
+     (mfFuellen ohne await); kam diese Antwort auf einem langsamen Rechner erst nach dem „Nein“ an, stand die Karte wieder da. */
+  const liste = neinIds => () => {
+    const l = {
     anfragen: [
       { id: 11, termin_id: 201, spieler_id: 2, kind: "Kind B", ort_kurz: "51069 Köln", hinweis: "ab 7:40", offen: true, eigene: false, ich_fahrer: false, nein: false, kann: true, adresse: null },
       { id: 12, termin_id: 201, spieler_id: 4, kind: "Kind D", ort_kurz: null, offen: true, eigene: false, ich_fahrer: false, nein: true, kann: true, adresse: null },
@@ -27,11 +30,20 @@ module.exports = async function (h) {
       { id: 14, termin_id: 203, spieler_id: 1, kind: "Kind A", offen: true, eigene: true, ich_fahrer: false, nein: false, kann: false, adresse: ADR }
     ],
     stand: [{ termin_id: 201, autos: 2, frei: 3, sucht: 2 }, { termin_id: 202, autos: 1, frei: 0, sucht: 0 }, { termin_id: 203, autos: 0, frei: 0, sucht: 1 }]
-  });
+    };
+    l.anfragen.forEach(a => { if (neinIds.has(a.id)) a.nein = true; });
+    return l;
+  };
+  const neinTabelle = neinIds => (u, req) => {
+    if (req.method() === "POST") { try { const b = JSON.parse(req.postData() || "{}"); if (b.anfrage_id) neinIds.add(Number(b.anfrage_id)); } catch (e) {} return { status: 201, body: "[]" }; }
+    if (req.method() === "DELETE") { const m = /anfrage_id=eq\.(\d+)/.exec(u.search); if (m) neinIds.delete(Number(m[1])); return { status: 204, body: "" }; }
+    return [];
+  };
   const lauf = async profil => {
+    const neinIds = new Set();
     const s = await h.starten({ start: "/eltern/index.html", warten: 1000, breite: 390, hoehe: 900, supabase: h.supabaseAttrappe({ kader: h.kaderZeilen(),
-      eltern_angaben: profil ? [{ vorname: "V", nachname: "N", handy: null, geburtstag: null, abholadresse: profil }] : [], mitfahrt_nein: [],
-      rpc: { mitfahrt_liste: liste, mitfahrt_annehmen: { adresse: ADR, hinweis: "ab 7:40" }, mitfahrt_suchen: 15 } }) });
+      eltern_angaben: profil ? [{ vorname: "V", nachname: "N", handy: null, geburtstag: null, abholadresse: profil }] : [], mitfahrt_nein: neinTabelle(neinIds),
+      rpc: { mitfahrt_liste: liste(neinIds), mitfahrt_annehmen: { adresse: ADR, hinweis: "ab 7:40" }, mitfahrt_suchen: 15 } }) });
     const r = await s.page.evaluate(async t => {
       const w = ms => new Promise(x => setTimeout(x, ms)), txt = e => e ? e.textContent.replace(/\s+/g, " ").trim() : "";
       for (let i = 0; i < 60 && (typeof mfFuellen !== "function" || typeof elternTerminKarteKlein !== "function"); i++) await w(100);
@@ -60,14 +72,19 @@ module.exports = async function (h) {
       o.obenH = [...document.querySelectorAll("#mitfahrt-slot .mf-oben button")].map(b => Math.round(b.getBoundingClientRect().height));
       o.fahrer = txt(karte(202).querySelector(".mf-fahre")); o.route = (karte(202).querySelector(".mf-route") || {}).href || "";
       o.eigene = txt(karte(203).querySelector(".mf-eigene"));
-      // c) Ja
+      // c) Ja – mfJa lädt danach im Hintergrund neu; d) wartet, bis dieses Nachladen angekommen ist (v1029)
+      let listeOffen = 0; const f0 = window.fetch;
+      window.fetch = function (u) { const l = /rpc\/mitfahrt_liste/.test(String(u)); if (l) listeOffen++; const p = f0.apply(this, arguments); if (l) p.then(x => x.clone().text()).catch(() => {}).then(() => { listeOffen--; }); return p; };
       document.querySelector("#mitfahrt-slot .mf-oben-ja").click(); await w(400);
+      for (let i = 0; i < 50 && listeOffen > 0; i++) await w(100);
+      await w(100);
       const dlg = document.getElementById("mf-ja-modal");
       o.ja = { text: txt(dlg), route: ((dlg && dlg.querySelector("a")) || {}).href || "", rolle: dlg && dlg.getAttribute("role") };
       dlg && dlg.remove();
       // d) Nein
       await mfObenRender();
       document.querySelector("#mitfahrt-slot .mf-oben-nein") && document.querySelector("#mitfahrt-slot .mf-oben-nein").click(); await w(300);
+      for (let i = 0; i < 20 && document.querySelectorAll("#mitfahrt-slot .mf-oben").length; i++) await w(100);
       o.nachNein = document.querySelectorAll("#mitfahrt-slot .mf-oben").length;
       // e) Wir suchen
       await mfSuchenOpen(201); await w(200);

@@ -295,7 +295,7 @@ module.exports = async function (h) {
       await ev(() => document.getElementById("gal-modal")?.remove());
       await nehmen("Mitfahrt", `elternCarpoolOpen(1,70);`, "[id^=carpool]", { warte: 900 });
       await ev(() => document.querySelectorAll("[id^=carpool]").forEach(d => d.remove()));
-      await nehmen("Kabine-Start", `await kabineOpen(); await new Promise(x=>setTimeout(x,600)); const m=document.getElementById("kab-mehr"); if(m)m.open=true;`, "#kabine", { warte: 600, kind: true });
+      await nehmen("Kabine-Start", `try{localStorage.setItem("adler_kabine_hash","0".repeat(64));}catch(e){} await kabineOpen(); await new Promise(x=>setTimeout(x,600)); const m=document.getElementById("kab-mehr"); if(m)m.open=true;`, "#kabine", { warte: 600, kind: true });
       const fe = e.fehler(); await e.schliessen();
       if (fe.length) befunde.push(scheme + " Eltern-Konsole: " + fe.slice(0, 2).join(" | "));
     }

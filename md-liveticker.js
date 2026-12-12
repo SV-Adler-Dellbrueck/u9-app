@@ -5,7 +5,7 @@
    nie gepusht. Zusätzlich: Tor/Gegentor-Buttons + Wolff-Fuss-Toggle + Delegate-Link.
 ═══════════════════════════════════ */
 const TICKER_POSITIVE_KEYS=["pass","dribbling","gewinn","parade","aufbau","heraus"]; // verlust/fehler bewusst NICHT enthalten
-const TICKER_PHRASES={
+const TICKER_PHRASES={   // v1029: Helfer-Link – Arten und Zeichen prüft ticker_post (Migration v1029), kein < > & " ` \ in den Sätzen
   pass:["{name} mit einem Zuckerpass!","{name} findet den freien Mann – starkes Auge!","Sauberer Pass von {name}!"],
   dribbling:["{name} tanzt durch die Abwehr!","{name} zeigt eine starke Dribbling-Einlage!","Mutiges 1-gegen-1 von {name}!"],
   gewinn:["{name} erobert den Ball zurück!","Ballgewinn durch {name} – stark gemacht!"],
@@ -221,6 +221,9 @@ async function tickerHelferWeg(email){
   try{ await fetch(`${SB_URL}/rest/v1/ticker_helfer?datum=eq.${datum}&team=eq.${team}&email=eq.${encodeURIComponent(email)}`,{method:"DELETE",headers:sbAuthHeaders()}); }catch(e){}
   tickerHelferListe();
 }
+/* v1029 (Tiefenprüfung S5b): Texte der zuletzt gezeigten Einträge, je Nummer. Der Löschknopf übergibt nur
+   die Nummer; ein Eintrag über den Helfer-Link mit „&#39;);…“ lief vorher im onclick als Skript. */
+let _tkFeedTexte={};
 async function tickerRenderFeed(){
   const box=document.getElementById("ticker-feed");
   if(!box)return;
@@ -229,9 +232,10 @@ async function tickerRenderFeed(){
     const r=await fetch(`${SB_URL}/rest/v1/ticker_events?datum=eq.${encodeURIComponent(datum)}&select=id,text,typ,minute,source,runde,created_at&order=created_at.desc&limit=12`,{headers:sbAuthHeaders()});
     if(!r.ok){box.innerHTML="";return;}
     const rows=await r.json();
+    _tkFeedTexte={}; rows.forEach(e=>{ _tkFeedTexte[Number(e.id)]=String(e.text||""); });
     const zeile=e=>`<div style="display:flex;align-items:center;gap:6px;padding:4px 0;border-bottom:1px solid var(--surface2)">
       <span style="flex:1">${e.minute?`<strong>${esc(e.minute)}</strong> `:""}${esc(e.text)}${e.source==="delegate"?' <span style="opacity:.6">(Eltern-Helfer)</span>':""}</span>
-      <button class="btn btn-sm btn-d" onclick="tickerDelete(${Number(e.id)},'${jsq(e.text||"")}')" title="Ticker-Eintrag löschen" aria-label="Löschen" style="font-size:var(--s-text);line-height:1;min-width:44px;min-height:44px;margin:-8px 0;justify-content:center">✕</button>
+      <button class="btn btn-sm btn-d" onclick="tickerDelete(${Number(e.id)})" title="Ticker-Eintrag löschen" aria-label="Löschen" style="font-size:var(--s-text);line-height:1;min-width:44px;min-height:44px;margin:-8px 0;justify-content:center">✕</button>
     </div>`;
     /* v504: am Festivaltag ein Absatz je Spiel – Runde, Gegner, Feld und Stand als Kopfzeile. */
     const t=(typeof spieltagTeam!=="undefined")?spieltagTeam:1;
@@ -247,7 +251,9 @@ async function tickerRenderFeed(){
 // Ticker-Eintrag korrigieren = löschen (auch von Eltern-Helfern gesendete); der Eltern-Feed
 // zeigt danach beim nächsten Poll den bereinigten Stand.
 async function tickerDelete(id,text){
-  if(!await frageJaNein({emoji:"🗑️",titel:"Ticker-Eintrag löschen?",text:`„${text||""}“\n\nEltern, die gerade mitlesen, sehen ihn dann nicht mehr.`,ja:"Löschen",ton:"rot"}))return;
+  id=Number(id); if(!Number.isFinite(id))return;
+  if(text==null)text=_tkFeedTexte[id]||"";
+  if(!await frageJaNein({emoji:"🗑️",titel:"Ticker-Eintrag löschen?",text:`„${text}“\n\nEltern, die gerade mitlesen, sehen ihn dann nicht mehr.`,ja:"Löschen",ton:"rot"}))return;
   try{const r=await fetch(`${SB_URL}/rest/v1/ticker_events?id=eq.${id}`,{method:"DELETE",headers:sbAuthHeaders()});if(sbCheck401(r))return;}catch(e){}
   if(typeof teamErgebnisNachziehen==="function")teamErgebnisNachziehen();   // v504: ein gelöschtes Gegentor ändert den Stand
   tickerRenderFeed();

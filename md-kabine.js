@@ -123,6 +123,13 @@ function kabineZeitAnzeige(){
     : "";
 }
 async function kabineOpen(){
+  /* v1029: Ohne Code auf dem Gerät käme das Kind nicht wieder heraus (kein Ersatzwert mehr). Eine offene Kabine
+     (Neuladen) bleibt offen – sie hatte den Code beim Öffnen. Das Kindergerät hat keinen Erwachsenen-Ausgang
+     (kgKabine setzt _kindGeraetModus) und braucht den Code deshalb nicht. */
+  if(!kabineAktiv()&&!kabineKindModus()){
+    let da=false; try{ da=!!localStorage.getItem(KABINE_HASH_KEY); }catch(e){}
+    if(!da){ const h=await kabineCodeHash().catch(()=>null); if(!h){ if(typeof toast==="function")toast("Die Kabine braucht einmal Internet – dann kennt dieses Gerät den Ausgangs-Code.","err"); return; } }
+  }
   window._nutzungRolle="kind";   // Nutzungslog: die Kabine ist der Kinderbereich
   isKidsMode=true;
   kabineAktivSet(true);
@@ -2284,9 +2291,13 @@ function galleryCardData(g){
    sich in Millisekunden durchprobieren. Die echte Zugriffskontrolle macht die RLS.
    Der Hash wird zwischengespeichert, damit die Kabine auch ohne Netz aufgeht. */
 const KABINE_HASH_KEY="adler_kabine_hash";
-const KABINE_HASH_FALLBACK="2c1f3f5f6523af84fde4af934caa1126ae6bcebacd36e397fbddcb8a620c1d73"; // Vorgabe, nur bis zum ersten Laden (v636: Klartext aus dem Kommentar entfernt)
+/* v1029 (Tiefenprüfung, KIDS-02): Der frühere Ersatzwert im Quelltext war zugleich der gespeicherte Code und der
+   Trainer-PIN – öffentlich und in Millisekunden umkehrbar. Ohne geladenen Code gibt es jetzt keinen Ersatz: die Kabine
+   geht auf einem Gerät erst zu, wenn der Code einmal geladen wurde (kabineOpen), und der Ausgang meldet sich ehrlich. */
 async function kabineCodeHash(){
-  if(sbToken()){
+  // Frischer Token: nach über einer Stunde im Hintergrund lieferte sbToken() null, und die Kabine meldete „braucht Internet“
+  const tok=(typeof sbTokenFrisch==="function")?await sbTokenFrisch().catch(()=>null):sbToken();
+  if(tok){
     try{
       const r=await fetch(`${SB_URL}/rest/v1/kabine_config?id=eq.1&select=code_hash`,{headers:sbAuthHeaders()});
       if(r.ok){
@@ -2296,7 +2307,7 @@ async function kabineCodeHash(){
     }catch(e){/* offline: gleich der Zwischenspeicher */}
   }
   try{ const c=localStorage.getItem(KABINE_HASH_KEY); if(c)return c; }catch(e){}
-  return KABINE_HASH_FALLBACK;
+  return null;
 }
 /* Code-Eingabe direkt in der App statt per System-Dialog (PO): eigenes grosses Zahlenfeld,
    damit es auf jedem Geraet gleich aussieht und die Tasten kindersicher gross sind - die
@@ -2352,6 +2363,7 @@ async function kabineCodeTip(t){
   let eingabe,soll;
   try{ [eingabe,soll]=await Promise.all([hashPin(_kabCode),kabineCodeHash()]); }
   catch(e){ _kabCode=""; kabineCodeDots(); if(err)err.textContent="Der Code lässt sich gerade nicht prüfen. Bitte die Seite neu laden."; return; }
+  if(!soll){ _kabCode=""; kabineCodeDots(); if(err)err.textContent="Der Code ist auf diesem Gerät noch nicht geladen – bitte kurz mit dem Internet verbinden und noch einmal."; return; }
   if(eingabe===soll){
     try{localStorage.removeItem(KABCODE_FEHL_KEY);}catch(e){}
     isKidsMode=false; kabineAktivSet(false); kabSubConsume();

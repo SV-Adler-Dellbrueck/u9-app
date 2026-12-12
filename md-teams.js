@@ -297,6 +297,7 @@ function spieleAb(){ return STATS_AB_SPIEL; }
 async function trainingstageLaden(){
   if(TEAM_TRAININGSTAGE)return TEAM_TRAININGSTAGE;
   try{
+    if(typeof sbTokenFrisch==="function"&&!(await sbTokenFrisch()))return TEAM_TRAININGSTAGE;   // v1029: ohne Anmeldung kein leeres Set merken
     const r=await fetch(`${SB_URL}/rest/v1/termine?typ=eq.training&datum=gte.${STATS_AB_TRAINING}&select=datum`,{headers:sbAuthHeaders()});
     if(r.ok)TEAM_TRAININGSTAGE=new Set(((await r.json())||[]).map(x=>x.datum));
   }catch(e){}

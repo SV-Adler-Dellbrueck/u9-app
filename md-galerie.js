@@ -116,7 +116,7 @@ async function galerieRender(terminId){
   body.innerHTML=`<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px">
     ${items.map((f,i)=>`<div style="position:relative">
       <img id="gal-img-${f.id}" alt="Foto ${i+1} von ${items.length} – groß ansehen" role="button" tabindex="0" draggable="false" oncontextmenu="return false" onclick="galerieGross(${terminId},${i})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();galerieGross(${terminId},${i})}" style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;background:#f1f5f9;cursor:zoom-in;-webkit-touch-callout:none;user-select:none">
-      ${istTrainer?`<button class="btn btn-sm btn-d" onclick="galerieDelete(${f.id},'${esc(f.foto_path)}',${terminId})" title="Löschen" style="position:absolute;top:4px;right:4px;min-width:44px;justify-content:center">🗑</button>`:""}
+      ${istTrainer?`<button class="btn btn-sm btn-d" onclick="galerieDeleteNr(${Number(f.id)},${Number(terminId)})" title="Löschen" style="position:absolute;top:4px;right:4px;min-width:44px;justify-content:center">🗑</button>`:""}
       ${istTrainer?`<span id="gal-eltern-${f.id}" class="gal-eltern-marke" ${eltern[f.id]?"":"hidden"} style="position:absolute;left:4px;bottom:8px;background:#D4A64A;color:#1e293b;border-radius:8px;padding:2px 7px;font-size:var(--s-klein);font-weight:800">🎬 Elternvideo</span>`:""}
     </div>`).join("")}
   </div>`;
@@ -347,6 +347,10 @@ async function elternvideoPaket(){
     toast(`🎬 ${liste.eltern.length} Galerie-Fotos, ${liste.profil.length} Profilfotos geladen`);
   }finally{ if(k){ k.disabled=false; k.textContent="🎬 Fotos fürs Elternvideo laden"; } }
 }
+/* v1029 (Gegenprüfung S5d): foto_path schreibt jedes Mitgliedskonto selbst (termin_media_insert prüft nur uploader_uid) –
+   nie als Text ins onclick. Der Knopf übergibt Nummern, der Pfad kommt aus der geladenen Liste. galerieDelete bleibt die
+   letzte Funktion (MODUL_WACHE). */
+function galerieDeleteNr(id,terminId){ const f=(_galListe[terminId]||[]).find(x=>Number(x.id)===Number(id)); if(f)return galerieDelete(f.id,f.foto_path,terminId); }
 async function galerieDelete(id,path,terminId){
   if(!await frageJaNein({emoji:"🖼️",titel:"Foto löschen?",
     text:"Das Foto verschwindet für alle aus der Galerie.",
