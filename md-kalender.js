@@ -12,9 +12,10 @@ function tmNextTrainingDate(){
 }
 /* v527: Das Trainermeeting ist eine eigene Terminart – und die einzige, die Eltern und
    Oeffentlichkeit NICHT sehen. Das erzwingt die Leseregel auf `termine`
-   (`typ <> 'trainermeeting' or is_trainer()`), nicht ein Filter hier; ein Filter im
-   JavaScript waere bei einer Tabelle, die jeder ohne Anmeldung lesen darf, keine Zusage,
-   sondern eine Bitte. Graphit als Farbe, weil es kein Ereignis fuer die Mannschaft ist. */
+   (`typ <> 'trainermeeting' or is_trainer()`, seit v1029 nur fuer Angemeldete – ohne
+   Anmeldung liefert `termine` keine Zeile), nicht ein Filter hier; ein Filter im
+   JavaScript waere keine Zusage, sondern eine Bitte. Graphit als Farbe, weil es kein
+   Ereignis fuer die Mannschaft ist. */
 const TM_META={training:{icon:"🏃",label:"Training",col:"#1a56db"},spiel:{icon:"⚽",label:"Spiel",col:"#059669"},turnier:{icon:"🏆",label:"Turnier",col:"#c2410c"},event:{icon:"🎉",label:"Event",col:"#7c3aed"},trainermeeting:{icon:"🗓️",label:"Trainermeeting",col:"#334155"}}; // UX 7: Event mit Freitext-Titel (Saisonabschluss etc.)
 // Saison-Zuordnung aus einem Datum (Saison läuft Jul–Jun)
 function saisonForDate(datum){

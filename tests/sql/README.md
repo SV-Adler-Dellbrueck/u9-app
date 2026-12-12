@@ -333,3 +333,98 @@ Austragen löscht ihn. Eltern dürfen nicht zuweisen; der Trainer weist Kanne 2 
 auch einem Kind ohne Elternkonto (Kanne bleibt belegt); ein unbekanntes Kind scheitert; „ist zurück“ macht sie frei. Hat das
 Training begonnen, ist Kanne 1 frei und `helfer_uebersicht` zählt Kind A 1× Tee; fällt der Termin aus, 0. Drei Fehlermeldungen
 im Lauf sind gewollt.
+
+## v1029 · Einschleusung (Helfer-Ticker, Kinder-Skizzen, Galerie-Pfad, Kabinen-Code)
+
+```bash
+psql -d t -f tests/sql/supabase-attrappe.sql && psql -d t -f tests/sql/v1029-einschleusung-vorher.sql \
+  && psql -d t -f supabase/migrations/20261004_v751_kind_training.sql \
+  && psql -d t -f supabase/migrations/20261212_v1029_einschleusung.sql \
+  && psql -d t -f supabase/migrations/20261212_v1029_einschleusung.sql && psql -d t -f tests/sql/v1029-einschleusung.sql
+```
+
+(Die Migration läuft absichtlich zweimal – sie muss wiederholbar sein. `v1029-einschleusung-vorher.sql` legt `matchday`,
+`ticker_events`, `kind_zeit_uebrig`, die alte `ticker_post`, die in keiner früheren Migration steht, und `kabine_config` mit den
+Regeln vom 12.12.2026 an. Laufzeit etwa
+15 s wegen der Pausen gegen die 2-Sekunden-Sperre.) Erwartet: vier gültige Kinder-Skizzen `t`, acht bösartige `f` (Text statt
+Zahl, Markup im Kürzel, außerhalb des Bretts, fremde Steinart, fremde Form, Text im Strich, ein Teil ohne „art“, `toks` kein
+Array); das Kindergerät schreibt die gültige Zeile, die bösartige scheitert an `kind_training_teile_ok` (`zeilen_kind` 1). Über
+den Helfer-Link (`anon`) gehen Tor, Gegentor mit Apostroph und Minute „-1.“ (`t`); Entität, Markup, fremde Art und Markup in
+der Minute werden abgelehnt (`f`), der geschlossene Ticker auch; am Ende 3 Zeilen, 0 gefährlich, 0 fremde Minute. In der
+Galerie gehen zwei Pfade in der Form der App hinein, ein Pfad mit `');…` und einer im fremden Ordner scheitern an
+`termin_media_pfad_ok` (2 Zeilen, 0, 0). Die Galerie schreibt ein Elternteil mit Kind und E-Mail im Ausweis – so gilt Abschnitt 5
+auch im gemeinsamen Lauf mit der Speicher-Migration, deren `termin_media_insert` ein Mitglied verlangt. Den Kabinen-Code
+(`kabine_config`) lesen Trainer 1 und Eltern 1, das gekoppelte Kindergerät, ein anonymes Konto ohne Kopplung und `anon` je 0.
+Drei Fehlermeldungen im Lauf sind gewollt.
+
+Gegenprobe ohne die v1029-Migration (die beiden Zeilen mit `20261212_v1029_einschleusung.sql` weglassen): alle acht bösartigen
+Skizzen `t`, `zeilen_kind` 2, die vier Ablehnungen am Ticker `t` (7 Zeilen, 2 gefährlich, 1 fremde Minute), die Galerie nimmt
+alle vier Pfade (4 Zeilen, 1 gefährlich, 1 fremder Ordner), das Kindergerät liest den Kabinen-Code (`kc_kindergeraet` 1); keine
+Fehlermeldung. Die Migration steht in einer Transaktion: Verletzt eine Bestandszeile `termin_media_pfad_ok`, bleibt auch
+`ticker_post` unverändert.
+
+## v1029 · Rollen (Push-Rolle, Rufe-Moderation, termine nur für Mitglieder)
+
+```bash
+psql -d t -f tests/sql/supabase-attrappe.sql && psql -d t -f tests/sql/v1029-rollen-vorher.sql \
+  && psql -d t -f supabase/migrations/20261212_v1029_rollen.sql && psql -d t -f supabase/migrations/20261212_v1029_rollen.sql \
+  && psql -d t -f supabase/migrations/20261212_v1029_termine_angemeldet.sql \
+  && psql -d t -f supabase/migrations/20261212_v1029_termine_angemeldet.sql && psql -d t -f tests/sql/v1029-rollen.sql
+```
+
+Reihenfolge wie in Produktion: zuerst `20261212_v1029_rollen.sql` (M10, M9 – sofort einspielbar), dann
+`20261212_v1029_termine_angemeldet.sql` (M8 – live erst nach Merge und Auslieferung des Clients v1029). Beide laufen absichtlich
+zweimal, jede steht in einer eigenen Transaktion. `v1029-rollen-vorher.sql` baut push_subscriptions, Rufe-Räume/-Stumm und termine
+mit den Regeln nach, die am 12.12.2026 live standen (zugleich der Rückweg). Die Prüfdatei entscheidet selbst und bricht mit Exit 3
+ab, sobald eine Zeile „FEHLER“ trägt.
+
+Erwartet: 39 Zeilen „ok“ und „v1029: alle 39 Prüfungen grün“ (Exit 0). M10: Eltern und Trainer legen Abos an, die Rolle kommt aus
+dem Profil (auch beim Upsert, beim Ändern und ohne user_id im Körper), Kindergerät, Konto ohne Kind und anon legen keins an, ein
+Rollenwechsel zieht nach. M9: Moderator legt Räume an (auch mit Rückgabe), löscht und archiviert keine, schaltet keinen Trainer stumm
+und höchstens 7 Tage; der Trainer ändert, legt an und löscht allgemeine Räume, Familienräume nicht, und schaltet länger stumm, nur
+keine Trainerin. M8: anon liest 0 Termine ohne Fehler und hat keine Schreibrechte; Eltern und Kindergerät lesen 2, der Trainer 3;
+ein anonymes Konto ohne Kopplung und ein Konto ohne Kind lesen 0 (termine_read prüft `sitzung_gueltig()`).
+
+Gegenprobe ohne beide Migrationen: 19 rot (M10 8, M9 6, M8 5). Nur mit `20261212_v1029_rollen.sql`: genau die fünf M8-Zeilen rot.
+Mit der Regel ohne `sitzung_gueltig()` (nur „to authenticated“): die beiden letzten M8-Zeilen rot, beide lesen 2.
+
+## v1029 · Speicher-Regeln (S1, M11)
+
+```bash
+createdb s && psql -d s -f tests/sql/supabase-attrappe.sql && psql -d s -f tests/sql/v1029-speicher-vorher.sql \
+  && psql -d s -f supabase/migrations/20261212_v1029_speicher.sql && psql -d s -f supabase/migrations/20261212_v1029_speicher.sql \
+  && psql -d s -f tests/sql/v1029-speicher.sql
+```
+
+(Die Migration läuft absichtlich zweimal. `v1029-speicher-vorher.sql` schreibt die Regeln für termin_media, fundbuero und wappen
+ab, die bis v1028 nur live standen, dazu die RPCs von Fundbüro, Börse und Galerie samt `*_roh`, und spielt v789 und v1016 ein.)
+Erwartet: 128 Fälle, 0 FEHLER, keine Fehlermeldung im Lauf. Der Trainer sieht 3 Fotos, 2 Fundstücke, 2 Anhänge (samt
+Trainermeeting), 2 Wappen und 1 Video und schreibt Wappen. Eltern A sehen dasselbe ohne den Anhang des Trainermeetings, laden in
+Galerie und Fundbüro hoch und schreiben keine Wappen. Über die RPC-Wege sehen beide 1 Fundstück, 2 Galeriepfade und 1 Börse-Stück,
+klären das Fundstück und reservieren das Börse-Stück – für Eltern unverändert gegenüber vorher. Das gekoppelte Kindergerät sieht
+nur das Foto aus der veröffentlichten Nest-Ausgabe und das Video, kein Fundbüro, keine Börse, keinen Anhang, bekommt aus den RPCs
+nichts und schreibt nichts. Ein entkoppeltes Kindergerät, ein anonymes Konto ohne Kopplung, ein fremdes Konto ohne Kind und `anon`
+sehen nur die 2 Wappen und schreiben nichts. Der Bucket wappen nimmt kein SVG an und bleibt öffentlich.
+
+Gegenprobe ohne die Migration (die beiden Zeilen mit `20261212_v1029_speicher.sql` weglassen): 57 FEHLER, davon 5 beim gekoppelten
+Kindergerät auf den RPC-Wegen (Fundbüro-Liste 1, Galerie-Liste 2, Börse 1, klärt 1, reserviert 1). Mit
+`20261212_v1029_termine_angemeldet.sql` (M8) davor oder danach eingespielt: ebenfalls 128 Fälle, 0 FEHLER – `ta_lesen` erbt
+`termine_read` über die Unterabfrage, und M8 verlangt dort dieselbe Sitzung (`sitzung_gueltig()`), die `ta_lesen` selbst prüft.
+
+## v1029 · Gemeinsamer Lauf (alle vier Migrationen in einer Datenbank)
+
+```bash
+createdb g && for f in tests/sql/supabase-attrappe.sql tests/sql/v1029-einschleusung-vorher.sql \
+    supabase/migrations/20261004_v751_kind_training.sql tests/sql/v1029-rollen-vorher.sql tests/sql/v1029-speicher-vorher.sql \
+    supabase/migrations/20261212_v1029_{einschleusung,einschleusung,rollen,rollen,speicher,speicher,termine_angemeldet,termine_angemeldet}.sql; do
+  psql -X -q -v ON_ERROR_STOP=1 -d g -f $f || break; done
+psql -X -d g -v ON_ERROR_ROLLBACK=on -c begin -f tests/sql/v1029-rollen.sql -c rollback
+psql -X -d g -v ON_ERROR_ROLLBACK=on -c begin -f tests/sql/v1029-speicher.sql -c rollback
+psql -X -d g -f tests/sql/v1029-einschleusung.sql
+```
+
+Reihenfolge der Migrationen wie live (Einschleusung, Rollen, Speicher, M8 – jede zweimal); die beiden `-vorher`-Dateien von
+Rollen und Speicher dürfen in beliebiger Reihenfolge laufen. Rollen und Speicher laufen in einer Transaktion, die zurückgerollt
+wird, weil sie dieselben Prüfkonten anlegen; die Einschleusung zuletzt ohne Transaktion (die 2-Sekunden-Sperre am Ticker braucht
+eine laufende Uhr, `now()` steht in einer Transaktion still). Erwartet: alle Migrationen ohne Fehler; „alle 39 Prüfungen grün“;
+128 Fälle, 0 FEHLER; Einschleusung wie oben (drei gewollte Fehlermeldungen, Galerie 2/0/0, Kabinen-Code 1/1/0/0/0).

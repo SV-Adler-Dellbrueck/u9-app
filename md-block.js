@@ -52,6 +52,7 @@ async function _tbTrainings(von,bis){
   if(_tbTrainingsCache[k])return _tbTrainingsCache[k];
   let z=[];
   try{
+    if(typeof sbTokenFrisch==="function"&&!(await sbTokenFrisch()))return [];   // v1029: ohne Anmeldung nichts merken
     const r=await fetch(`${SB_URL}/rest/v1/termine?typ=eq.training&datum=gte.${encodeURIComponent(von)}&datum=lte.${encodeURIComponent(bis)}&select=id,datum,uhrzeit&order=datum.asc,uhrzeit.asc.nullslast`,{headers:sbAuthHeaders()});
     if(r.ok)z=(await r.json())||[];
   }catch(e){}

@@ -541,8 +541,9 @@ async function rufeErwPruefen(f){
   const treffer=alle.filter(x=>!q||x.name.toLowerCase().includes(q)).slice(0,8);
   const r=_rfAktRaum(), alleOk=_rf.mod&&!(r&&r.familie_kind)&&(!q||"alle".startsWith(q));
   if(!treffer.length&&!alleOk){ l.setAttribute("hidden",""); return; }
+  _rf.erwTreffer=treffer;   // v1029: der Knopf übergibt nur die Nummer (rufeErwWahlNr)
   l.innerHTML=(alleOk?`<button type="button" role="option" onclick="rufeErwWahl('alle',null)"><span class="rf-ava rf-f0" aria-hidden="true">@</span><span><b>@alle</b><small>Alle im Raum, auch wer stumm geschaltet hat</small></span></button>`:"")
-    +treffer.map(x=>`<button type="button" role="option" onclick="rufeErwWahl('${jsq(_rfKurzname(x.name))}','${esc(x.user_id)}')"><span class="rf-ava rf-f${_rfFarbe(x.user_id)}" aria-hidden="true">${esc(_rfInitialen(x.name))}</span><span><b>${esc(x.name)}</b>${x.trainer?`<small>Trainerteam</small>`:""}</span></button>`).join("");
+    +treffer.map((x,i)=>`<button type="button" role="option" onclick="rufeErwWahlNr(${i})"><span class="rf-ava rf-f${_rfFarbe(x.user_id)}" aria-hidden="true">${esc(_rfInitialen(x.name))}</span><span><b>${esc(x.name)}</b>${x.trainer?`<small>Trainerteam</small>`:""}</span></button>`).join("");
   l.removeAttribute("hidden");
 }
 function rufeErwWahl(kurz,uid){
@@ -553,6 +554,9 @@ function rufeErwWahl(kurz,uid){
   document.getElementById("rufe-erw-liste")?.setAttribute("hidden","");
   rufeTextWachsen(f);
 }
+/* v1029 (Gegenprüfung S5a): Den Vornamen pflegt das Elternteil selbst (eltern_angaben.vorname) – er stand als Text im
+   onclick und lief mit „&#39;);…“ bei jedem, der @ tippt und ihn wählt, als Skript. Jetzt geht nur die Nummer hinein. */
+function rufeErwWahlNr(i){ const x=_rf&&_rf.erwTreffer&&_rf.erwTreffer[Number(i)]; if(x)rufeErwWahl(_rfKurzname(x.name),x.user_id); }
 /* Wer steht noch als „@Name“ im Text? Nur diese Konten gehen als erwähnt mit (die Datenbank prüft noch einmal den Raum). */
 function rufeErwaehntAus(text){
   if(!_rf||!_rf.erw)return [];
@@ -643,12 +647,12 @@ async function rufeGesehenOpen(id){
 function _rfBlatt(id,titel,inhalt){
   document.getElementById(id)?.remove();
   const m=document.createElement("div"); m.id=id;
-  m.setAttribute("role","dialog"); m.setAttribute("aria-modal","true"); m.setAttribute("aria-label",titel);
+  m.setAttribute("role","dialog"); m.setAttribute("aria-modal","true"); m.setAttribute("aria-label",titel);   // v1029: titel ist Klartext
   m.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center";
   m.style.zIndex=_rfZ(10005);
   m.onclick=e=>{ if(e.target===m)m.remove(); };
   m.innerHTML=`<div style="background:var(--surface);color:var(--text);width:100%;max-width:520px;border-radius:18px 18px 0 0;max-height:92vh;overflow-y:auto;box-sizing:border-box;padding:14px 14px calc(14px + env(safe-area-inset-bottom))">
-    <div style="font-size:var(--s-karte);font-weight:800;margin-bottom:10px">${titel}</div>${inhalt}</div>`;
+    <div style="font-size:var(--s-karte);font-weight:800;margin-bottom:10px">${esc(titel)}</div>${inhalt}</div>`;
   document.body.appendChild(m);
   return m;
 }
@@ -661,7 +665,7 @@ function rufeMenue(id){
   const u=_rf.umf[id], uOffen=u&&!_rfUmfrageZu(u);
   const darfModerieren=_rf.mod&&(!privat||_rf.trainer);
   const zeile=(emo,txt,on)=>`<button type="button" class="btn btn-zeile" style="margin-top:6px" onclick="${on}"><span aria-hidden="true">${emo}</span>${txt}</button>`;
-  _rfBlatt("rufe-menue","Ruf von "+esc(eigen?"dir":n.autor_name||""),
+  _rfBlatt("rufe-menue","Ruf von "+(eigen?"dir":n.autor_name||""),
     `<div class="rf-emo-leiste">${RUFE_EMOJI.map(e=>`<button type="button" class="rf-emo" onclick="rufeReagieren(${id},'${e}')" aria-label="Mit ${e} reagieren">${e}</button>`).join("")}</div>`
     +zeile("↩️","Antworten <small class=\"rf-tipp\">oder nach rechts wischen</small>",`rufeAntworten(${id})`)
     +zeile("📋","Text kopieren",`rufeKopieren(${id})`)
@@ -674,7 +678,7 @@ function rufeMenue(id){
     +(eigen?zeile("🗄️","Zurückziehen",`rufeArchivieren(${id},true)`):(darfModerieren?zeile("🗄️","Archivieren (nur Trainer sehen ihn noch)",`rufeArchivieren(${id},false)`):""))
     +(_rf.trainer&&(n.rufe_anhang||[]).length?zeile("🗑️","Anhänge endgültig löschen",`rufeAnhaengeLoeschen(${id})`):"")
     +(!eigen&&!privat?zeile("🚩","Melden",`rufeMelden(${id})`):"")
-    +(darfModerieren&&!privat&&!eigen&&n.autor_rolle!=="trainer"?zeile("🔇","Stummschalten …",`rufeStummMenue('${esc(n.autor)}','${esc(n.autor_name||"")}')`):"")
+    +(darfModerieren&&!privat&&!eigen&&n.autor_rolle!=="trainer"?zeile("🔇","Stummschalten …",`rufeStummMenue(${Number(n.id)})`):"")
     +`<button type="button" onclick="document.getElementById('rufe-menue')?.remove()" class="btn" style="width:100%;justify-content:center;margin-top:6px">Abbrechen</button>`);
 }
 function rufeKopieren(id){
@@ -732,13 +736,22 @@ async function rufeMelden(id){
   try{ const r=await fetch(`${SB_URL}/rest/v1/rufe_meldung`,{method:"POST",headers:sbAuthHeaders({'Prefer':'return=minimal'}),body:JSON.stringify({nachricht_id:id})}); if(!r.ok){ toast("Nicht gemeldet","err"); return; } }catch(e){ toast("Kein Netz","err"); return; }
   toast("Gemeldet – danke");
 }
-function rufeStummMenue(uid,name){
-  const z=(txt,h)=>`<button type="button" class="btn btn-zeile" style="margin-top:6px" onclick="rufeStumm('${uid}',${h})">${txt}</button>`;
-  _rfBlatt("rufe-menue",`${name} stummschalten?`,`<div style="font-size:var(--s-text);color:var(--text2)">Lesen geht weiter, schreiben nicht.</div>`+z("24 Stunden",24)+z("7 Tage",168));
+/* v1029 (Tiefenprüfung S5a): Name und Konto des Autors standen als Text im onclick. esc() macht aus ' ein &#39;,
+   das der Browser im Attribut zurückwandelt – ein Elternname wie „X');…“ lief beim Moderator als Skript, ein
+   harmloser Apostroph legte den Knopf lahm, und der Titel stand ungeschützt im innerHTML. Jetzt geht nur die
+   Nummer des Rufs hinein; Konto und Name kommen aus der geladenen Liste, _rfBlatt maskiert den Titel. */
+function _rfStummZiel(nid){ const n=_rf&&_rf.liste.find(x=>x.id===Number(nid)); return (n&&n.autor&&n.autor_rolle!=="trainer")?n:null; }
+function rufeStummMenue(nid){
+  const n=_rfStummZiel(nid); if(!n)return;
+  const z=(txt,h)=>`<button type="button" class="btn btn-zeile" style="margin-top:6px" onclick="rufeStumm(${Number(n.id)},${h})">${txt}</button>`;
+  _rfBlatt("rufe-menue",`${n.autor_name||"Elternteil"} stummschalten?`,`<div style="font-size:var(--s-text);color:var(--text2)">Lesen geht weiter, schreiben nicht.</div>`+z("24 Stunden",24)+z("7 Tage",168));
 }
-async function rufeStumm(uid,stunden){
+async function rufeStumm(nid,stunden){
   document.getElementById("rufe-menue")?.remove();
-  try{ const r=await fetch(`${SB_URL}/rest/v1/rufe_stumm?on_conflict=user_id`,{method:"POST",headers:sbAuthHeaders({'Prefer':'resolution=merge-duplicates,return=minimal'}),body:JSON.stringify({user_id:uid,bis:new Date(Date.now()+stunden*3600e3).toISOString()})}); if(!r.ok){ toast("Nicht stummgeschaltet","err"); return; } }catch(e){ toast("Kein Netz","err"); return; }
+  const n=_rfStummZiel(nid), h=Number(stunden); if(!n||!(h===24||h===168))return;
+  try{ const r=await fetch(`${SB_URL}/rest/v1/rufe_stumm?on_conflict=user_id`,{method:"POST",headers:sbAuthHeaders({'Prefer':'resolution=merge-duplicates,return=minimal'}),body:JSON.stringify({user_id:n.autor,bis:new Date(Date.now()+h*3600e3).toISOString()})});
+    /* v1029: 403 = Regel rs_mod_setzen – das Konto ist inzwischen Trainer (alte Rufe tragen noch „eltern“). Mehr als 7 Tage kappt die Datenbank still. */
+    if(!r.ok){ toast(r.status===403?"Nicht stummgeschaltet – Trainer lassen sich nicht stummschalten":"Nicht stummgeschaltet","err"); return; } }catch(e){ toast("Kein Netz","err"); return; }
   toast("Stummgeschaltet");
 }
 function rufeRaumNeu(){
