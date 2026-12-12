@@ -610,7 +610,7 @@ function tagebuchBearbeiten(id){
    darüber (doku/auftrag-tagebuch-alltag): Einträge · Wiedervorlage · Je Kind. Das Tagebuch ist eine
    persönliche Unterlage: die Ansicht zeigt die eigenen Einträge (prozess-nacherfassung: „ein Vorschlag
    je Autor, nur in dessen Tagebuch“); To-dos sehen alle Trainer, sie sind Team-Arbeit. */
-let _TB_PUNKTE = [], _TB_KINDER = [], _TB_VERZICHT = [], _TB_SICHT = "eintraege", _TB_KIND = null, _TB_ICH = "";
+let _TB_PUNKTE = [], _TB_KINDER = [], _TB_VERZICHT = [], _TB_AUSFALL = [], _TB_SICHT = "eintraege", _TB_KIND = null, _TB_ICH = "";
 async function tagebuchListe(){
   const box = document.getElementById("tb-liste"); if(!box) return;
   if(typeof sbToken==="function" && !sbToken()){ box.innerHTML = tbLeer("Nicht angemeldet.","Melde dich als Trainer an, dann steht das Tagebuch hier."); return; }
@@ -627,10 +627,14 @@ async function tagebuchListe(){
   }catch(e){ box.innerHTML = tbLeer("Offline.","Sobald du wieder online bist, stehen die Einträge hier."); return; }
   /* Punkte und Kinder: fehlen sie (etwa vor der Migration), bleibt die Ansicht wie bisher. */
   const holen = async pfad => { try{ const r = await fetch(`${SB_URL}/rest/v1/${pfad}`,{headers:sbAuthHeaders()}); return r.ok ? ((await r.json())||[]) : []; }catch(e){ return []; } };
-  [_TB_PUNKTE, _TB_KINDER, _TB_VERZICHT] = await Promise.all([ holen("tagebuch_punkt?select=*&order=bis.asc.nullslast,id.asc&limit=500"),
+  /* v1030 · Charles 12.12.: „Wenn ein Spiel, Turnier oder Training ausgefallen ist, das im Tagebuch hinterlegen mit Grund und nicht mehr
+     nachfragen.“ Abgesagte Termine (platz_status) der letzten 90 Tage stehen mit dem Absagegrund unter „Nicht nachbereitet“ – für jeden Trainer. */
+  const ausfallAb = isoLokal(new Date(Date.now()-90*864e5));
+  [_TB_PUNKTE, _TB_KINDER, _TB_VERZICHT, _TB_AUSFALL] = await Promise.all([ holen("tagebuch_punkt?select=*&order=bis.asc.nullslast,id.asc&limit=500"),
                                                  holen("tagebuch_kind?select=eintrag_id,kader_id&limit=2000"),
-                                                 holen("nachbereitung_verzicht?select=*"+(_TB_ICH ? `&autor=eq.${encodeURIComponent(_TB_ICH)}` : "")+"&order=datum.desc,id.desc&limit=100") ]);
-  if(!Array.isArray(_TB_PUNKTE)) _TB_PUNKTE = []; if(!Array.isArray(_TB_KINDER)) _TB_KINDER = []; if(!Array.isArray(_TB_VERZICHT)) _TB_VERZICHT = [];
+                                                 holen("nachbereitung_verzicht?select=*"+(_TB_ICH ? `&autor=eq.${encodeURIComponent(_TB_ICH)}` : "")+"&order=datum.desc,id.desc&limit=100"),
+                                                 holen(`termine?select=id,typ,datum,titel,gegner,platz_status,platz_status_note&platz_status=eq.abgesagt&typ=in.(training,spiel,turnier)&datum=gte.${ausfallAb}&datum=lte.${isoLokal()}&order=datum.desc&limit=60`) ]);
+  if(!Array.isArray(_TB_PUNKTE)) _TB_PUNKTE = []; if(!Array.isArray(_TB_KINDER)) _TB_KINDER = []; if(!Array.isArray(_TB_VERZICHT)) _TB_VERZICHT = []; if(!Array.isArray(_TB_AUSFALL)) _TB_AUSFALL = [];
   tbListeRender();
 }
 function tbLeer(satz, zweiter, aktion){
@@ -760,7 +764,19 @@ function tbTrefferHtml(){
 /* v766 · Abgelegte Termine („Nichts eintragen“): eine ruhige Zeile je Termin, mit Grund und Anmerkung. Nur in der App –
    diese Zeilen stehen in keinem Export und gehen an keine KI. Ein Tipp auf „Wieder öffnen“ nimmt das Ablegen zurück. */
 function tbVerzichtHtml(){
-  if(!_TB_VERZICHT.length) return "";
+  /* v1030: ausgefallene Termine zuerst; ein „Nichts eintragen“ zum selben Termin tritt dahinter zurück. */
+  const ausfall = _TB_AUSFALL.filter(t=>typeof terminFaelltAus!=="function"||terminFaelltAus(t));
+  const ausfallKey = new Set(ausfall.map(t=>t.typ==="training" ? "d"+String(t.datum).slice(0,10) : "t"+Number(t.id)));
+  const verz = _TB_VERZICHT.filter(v=>!ausfallKey.has(String(v.schluessel)));
+  if(!verz.length && !ausfall.length) return "";
+  const ausfallZeile = t => {
+    const wo = t.typ==="training" ? "Training" : t.typ==="turnier" ? "Festival" : "Spiel";
+    const name = t.typ!=="training" && (t.titel||t.gegner) ? " „"+esc(t.titel||t.gegner)+"“" : "";
+    const grund = typeof terminAbsageGrund==="function" ? terminAbsageGrund(t) : String(t.platz_status_note||"").trim();
+    return `<div class="tb-ausfall-zeile" data-termin="${Number(t.id)}" style="background:var(--surface);border:var(--border-s);border-radius:var(--rl);padding:10px 12px;margin-bottom:6px">
+      <div style="font-size:var(--s-text);font-weight:700">${esc(wo)}${name} · ${tbDatumDe(t.datum)}</div>
+      <div style="font-size:var(--s-text);color:var(--text2);line-height:1.45">❌ Ausgefallen${grund?" – "+esc(tbKlarnamen(grund)):""}</div></div>`;
+  };
   const zeile = v => {
     const wo = v.art==="training" ? "Training" : v.art==="turnier" ? "Festival" : "Spiel";
     const grund = typeof nbGrundText==="function" ? nbGrundText(v.grund) : "";
@@ -770,9 +786,9 @@ function tbVerzichtHtml(){
       <button type="button" class="btn btn-sm" onclick="nbVerzichtOpen('${esc(v.schluessel)}',{art:'${esc(v.art)}',datum:'${esc(v.datum)}'})" style="min-height:44px;flex:none">Ändern</button>
     </div>`;
   };
-  return `<details class="tb-verzicht" style="margin-bottom:16px"><summary style="cursor:pointer;min-height:44px;display:flex;align-items:center;font-size:var(--s-text);font-weight:800;color:var(--text)">Nicht nachbereitet · ${_TB_VERZICHT.length}</summary>
-    <div style="font-size:var(--s-klein);color:var(--text2);margin:0 0 6px">Termine, zu denen du nichts eintragen wolltest oder konntest. Das ist in Ordnung – hier steht nur, dass es bewusst so ist.</div>
-    ${_TB_VERZICHT.map(zeile).join("")}</details>`;
+  return `<details class="tb-verzicht" style="margin-bottom:16px"><summary style="cursor:pointer;min-height:44px;display:flex;align-items:center;font-size:var(--s-text);font-weight:800;color:var(--text)">Nicht nachbereitet · ${verz.length+ausfall.length}</summary>
+    <div style="font-size:var(--s-klein);color:var(--text2);margin:0 0 6px">Ausgefallene Termine mit ihrem Grund und Termine, zu denen du nichts eintragen wolltest oder konntest. Das ist in Ordnung – hier steht nur, dass es bewusst so ist.</div>
+    ${ausfall.map(ausfallZeile).join("")}${verz.map(zeile).join("")}</details>`;
 }
 /* v815 · Charles 08.11.2026: „Wo sehe ich die Nummerierungen?“ – dieselbe Nummer wie im Export („Eintrag-Nr.“) und in den Berichten,
    klein vor dem Datum, im geöffneten Eintrag und auf der Prüfkarte. */

@@ -320,9 +320,10 @@ async function fazitOffene(tage){
   const heute = isoLokal();
   const ab = new Date(Date.now()-(tage||14)*864e5).toISOString().slice(0,10);
   try{
-    const r = await fetch(`${SB_URL}/rest/v1/termine?select=id,datum,titel,gegner,typ,uhrzeit_ende&typ=in.(spiel,turnier)&datum=gte.${ab}&datum=lte.${heute}&order=datum.desc&limit=5`,{headers:sbAuthHeaders()});
+    const r = await fetch(`${SB_URL}/rest/v1/termine?select=id,datum,titel,gegner,typ,uhrzeit_ende,platz_status&typ=in.(spiel,turnier)&datum=gte.${ab}&datum=lte.${heute}&order=datum.desc&limit=5`,{headers:sbAuthHeaders()});
     if(!r.ok) return [];
-    const rows = ((await r.json())||[]).filter(t=>typeof terminVorbei!=="function"||terminVorbei(t));
+    /* v1030 · Charles 12.12.: Ein ausgefallenes Spiel oder Festival fragt nicht mehr nach – es steht mit Grund im Tagebuch. */
+    const rows = ((await r.json())||[]).filter(t=>(typeof terminVorbei!=="function"||terminVorbei(t)) && !(typeof terminFaelltAus==="function"&&terminFaelltAus(t)));
     if(!rows.length) return [];
     const autor = (typeof trainerMe==="function" ? (await trainerMe()) : "") || "";
     const ids = rows.map(t=>t.id).join(",");
