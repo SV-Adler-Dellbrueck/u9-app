@@ -1,5 +1,5 @@
 -- v1029 · Speicher-Regeln (Tiefenprüfung v1028: S1 und M11)
--- NICHT von Claude Code ausgeführt: Charles spielt sie im SQL-Editor ein, bevor der PR gemergt wird.
+-- Einspielen erst nach Charles’ ausdrücklichem Ja und vor dem Merge; Reihenfolge live: Einschleusung, Rollen, Speicher.
 -- Lokal gegen ein Postgres 16 mit tests/sql/supabase-attrappe.sql und tests/sql/v1029-speicher-vorher.sql geprüft
 -- (tests/sql/v1029-speicher.sql). Zweimal hintereinander einspielbar.
 -- Die Regeln für termin_media, fundbuero und wappen stehen damit erstmals im Repo; termin-anhang (v789), videos (v1016),
