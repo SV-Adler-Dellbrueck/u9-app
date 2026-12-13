@@ -1,6 +1,6 @@
 # Adler-App – Übersicht der Funktionen und Features
 
-**Stand:** App-Version v1030 (v1030: Ausgefallene Termine – ein im Termin abgesagtes Spiel, Festival oder Training fragt nicht mehr nach einer Nachbereitung (auch nicht unter „Für dich“); es steht im Tagebuch unter „Nicht nachbereitet“ als „❌ Ausgefallen“ mit dem Absagegrund, für jeden Trainer, die letzten 90 Tage. Davor v1029: Sicherheitsrunde nach der Tiefenprüfung.)
+**Stand:** App-Version v1031 (v1031: Eltern – die Karte „Spielt ihr mit?“ zum Kinder-Eltern-Turnier steht erst 28 Tage vorher oben in „Für euch“, der Termin bleibt in der Liste; „Wie war's?“ fragt nicht nach ausgefallenen Terminen. Davor v1030: ausgefallene Termine fragen Trainer nicht mehr nach einer Nachbereitung und stehen mit Grund im Tagebuch.)
 
 Die Adler-App ist die Team-App der U9 des SV Adler Dellbrück. Sie läuft als Progressive Web App im Browser und lässt sich auf jedem Handy wie eine App installieren. Ein Codebestand bedient drei Zugänge: das **Trainerteam**, die **Eltern** und – über einen abgesicherten Kinder-Modus – die **Kinder** selbst. Dazu kommen öffentliche Seiten, die ohne Anmeldung funktionieren (Liveticker, Turnierseite). Das Adler Nest ist seit v733 nur noch nach der Anmeldung lesbar.
 
