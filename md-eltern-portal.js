@@ -2207,9 +2207,12 @@ async function mitspielenObenLoad(){
   const leer=()=>{ const s=document.getElementById("mitspielen-slot"); if(s)s.innerHTML=""; };
   const uid=_sbUid(); if(!uid){ leer(); return; }
   let t=null, eigene=null;
-  try{ const r=await fetch(`${SB_URL}/rest/v1/termine?eltern_turnier=is.true&datum=gte.${isoLokal()}&select=*&order=datum.asc&limit=1`,{headers:sbAuthHeaders()});
+  /* v1031 · Charles 13.12.: „Die Abstimmung für den 16.07. erst 4 Wochen vorher als Kachel oben einblenden.“ Der Termin bleibt in der
+     Liste und im Termin-Fenster (dort kann man sich jederzeit eintragen); nur die Karte oben wartet bis 28 Tage vorher. */
+  const bis28=isoLokal(new Date(Date.now()+28*864e5));
+  try{ const r=await fetch(`${SB_URL}/rest/v1/termine?eltern_turnier=is.true&datum=gte.${isoLokal()}&datum=lte.${bis28}&select=*&order=datum.asc&limit=1`,{headers:sbAuthHeaders()});
     if(r.ok)t=(await r.json())[0]||null; }catch(e){}
-  if(!t||t.eltern_turnier!==true||_elAbgesagt(t)){ leer(); return; }
+  if(!t||t.eltern_turnier!==true||_elAbgesagt(t)||String(t.datum).slice(0,10)>bis28){ leer(); return; }
   try{ localStorage.getItem("adler_ms_weg_"+t.id)==="1"&&(t=null); }catch(e){}
   if(!t){ leer(); return; }
   try{ const r=await fetch(`${SB_URL}/rest/v1/event_mitspieler?termin_id=eq.${Number(t.id)}&created_by=eq.${uid}&select=id&limit=1`,{headers:sbAuthHeaders()});
@@ -2399,8 +2402,9 @@ async function pulsNudgeLoad(){
   const heute=isoLokal();
   const vor14=new Date(Date.now()-14*864e5).toISOString().slice(0,10);
   let evs=[];
-  try{const r=await fetch(`${SB_URL}/rest/v1/termine?select=id,typ,titel,gegner,datum&typ=in.(training,spiel,turnier)&datum=lt.${heute}&datum=gte.${vor14}&order=datum.desc&limit=6`,{headers:sbAuthHeaders()});if(r.ok)evs=await r.json();}catch(e){}
-  if(!evs.length)return;
+  try{const r=await fetch(`${SB_URL}/rest/v1/termine?select=id,typ,titel,gegner,datum,platz_status&typ=in.(training,spiel,turnier)&datum=lt.${heute}&datum=gte.${vor14}&order=datum.desc&limit=6`,{headers:sbAuthHeaders()});if(r.ok)evs=await r.json();}catch(e){}
+  evs=(evs||[]).filter(e=>!_elAbgesagt(e));   // v1031 · Charles 13.12.: kein „Wie war's?“ zu ausgefallenen Terminen
+  if(!evs.length){ slot.innerHTML=""; if(typeof elternTodoSync==="function")elternTodoSync(); return; }
   const ids=evs.map(e=>e.id).join(",");
   let answered=new Set();
   try{const r=await fetch(`${SB_URL}/rest/v1/event_puls?termin_id=in.(${ids})&select=termin_id`,{headers:sbAuthHeaders()});if(r.ok)(await r.json()).forEach(x=>answered.add(x.termin_id));}catch(e){}
