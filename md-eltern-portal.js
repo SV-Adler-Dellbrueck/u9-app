@@ -767,8 +767,23 @@ async function elternNewsLoad(kids){
 }
 /* v824: Trainings-Rückblick zum Nachlesen – was in den letzten Trainings geübt wurde (RPC training_rueckblick, bis zu
    drei Einheiten der letzten sieben Tage). Liegt über dem Neuigkeiten-Fenster; Schließen führt dorthin zurück. */
-function rueckblickOpen(){
-  const liste=(Array.isArray(window._elternRueckblick)?window._elternRueckblick:[]).filter(r=>r&&(r.themen||[]).length);
+/* v1032: Rückblick bei Bedarf laden (die Neuigkeiten laden ihn sonst nur beim Öffnen der Startseite) */
+async function rueckblickLaden(){
+  if(Array.isArray(window._elternRueckblick))return window._elternRueckblick;
+  try{const r=await fetch(`${SB_URL}/rest/v1/rpc/training_rueckblick`,{method:"POST",headers:{...sbAuthHeaders(),'Content-Type':'application/json'},body:"{}"});
+    if(r.ok){ window._elternRueckblick=(await r.json())||[]; return window._elternRueckblick; }}catch(e){}
+  return [];
+}
+async function rueckblickTagOpen(datum){ await rueckblickLaden(); rueckblickOpen(datum); }
+/* v1032: Je Übung ein Satz zum Ziel – aus der Datenbank (erster Satz unter „ZIEL“, sonst die Kurzfassung), für Übungen nur aus
+   data.js deren Kurzfassung. Ohne beides steht nur der Name. */
+function _rbZiel(u){
+  if(u&&u.ziel){ const z=String(u.ziel); return z.length>=160&&!/[.!?]$/.test(z)?z.replace(/\s+\S*$/,"")+" …":z; }
+  const f=(typeof TRAININGSFORMEN!=="undefined"?TRAININGSFORMEN:[]).find(x=>x&&x.name===(u&&u.name));
+  return f&&f.kurz?String(f.kurz):"";
+}
+function rueckblickOpen(datum){
+  const liste=(Array.isArray(window._elternRueckblick)?window._elternRueckblick:[]).filter(r=>r&&((r.uebungen||[]).length||(r.themen||[]).length)&&(!datum||String(r.datum).slice(0,10)===datum));
   if(!liste.length)return;
   const heute=isoLokal();
   const dat=d=>d===heute?"Heute":new Date(String(d)+"T12:00:00").toLocaleDateString("de-DE",{weekday:"long",day:"2-digit",month:"2-digit"});
@@ -778,10 +793,11 @@ function rueckblickOpen(){
   m.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:10050;display:flex;align-items:center;justify-content:center;padding:16px";
   m.onclick=e=>{if(e.target===m)m.remove();};
   m.innerHTML=`<div style="background:var(--surface);color:var(--text);border-radius:16px;padding:18px;max-width:460px;width:100%;max-height:86vh;overflow-y:auto">
-    ${mdlHead("rb-modal","📖","Im Training geübt","Gesprächsstoff für zu Hause – frag dein Kind doch mal danach","#15803d")}
+    ${mdlHead("rb-modal","📖",datum?"Was haben wir geübt?":"Im Training geübt","Statt „Wie war's?“ – „gut“ 😉 lieber konkret nachfragen, z. B. „Was war das Schwerste?“","#15803d")}
     ${liste.map(r=>`<div class="rb-einheit" style="padding:10px 0;border-top:1px solid var(--rand-bedien)">
       <div style="font-size:var(--s-text);font-weight:800">${esc(dat(r.datum))}</div>
-      <ul style="margin:6px 0 0;padding-left:20px;font-size:var(--s-text);line-height:1.6">${(r.themen||[]).map(t=>`<li>${esc(t)}</li>`).join("")}</ul>
+      <ul style="margin:6px 0 0;padding-left:20px;font-size:var(--s-text);line-height:1.5">${((r.uebungen&&r.uebungen.length)?r.uebungen:(r.themen||[]).map(n=>({name:n}))).map(u=>{ const z=_rbZiel(u);
+        return `<li class="rb-uebung" style="margin-bottom:6px"><b>${esc(u.name)}</b>${z?`<div style="color:var(--text2)">Ziel: ${esc(z)}</div>`:""}</li>`; }).join("")}</ul>
     </div>`).join("")}
     <button onclick="document.getElementById('rb-modal').remove()" class="btn" style="width:100%;justify-content:center;margin-top:14px">Schließen</button>
   </div>`;
@@ -2416,11 +2432,20 @@ async function pulsNudgeLoad(){
   if(!first||answered.has(first.id)||_pulsWeg().indexOf(Number(first.id))>=0){ slot.innerHTML=""; if(typeof elternTodoSync==="function")elternTodoSync(); return; }
   const m=(typeof TM_META!=="undefined"&&TM_META[first.typ])||{icon:"📅",label:first.typ};
   const d=new Date(first.datum+"T00:00:00"), ds=["So","Mo","Di","Mi","Do","Fr","Sa"][d.getDay()]+", "+d.toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit"});
+  /* v1032 · Charles 13.12.: „Einen Satz ergänzen, dass es darum geht, wie das Kind es fand 😀, und einen Knopf, welche Übungen wir
+     gemacht haben mit welchem Ziel – kurz, damit die Eltern was zum Besprechen haben. Die Standardantwort der Kinder ist meistens ‚gut‘ 😂“ */
+  const kidNamen=[...new Set((kids||[]).map(k=>String((k.kader&&k.kader.name)||"").trim()).filter(Boolean))];
+  const wer=kidNamen.length===1?esc(kidNamen[0]):"euer Kind";
+  let geuebt=false;
+  if(first.typ==="training"){ const rb=await rueckblickLaden(); geuebt=rb.some(r=>r&&String(r.datum).slice(0,10)===String(first.datum).slice(0,10)&&((r.uebungen||[]).length||(r.themen||[]).length)); }
+  if(!document.getElementById("puls-nudge-slot"))return;
   slot.innerHTML=`<div id="puls-nudge" style="position:relative;background:#fff;border-radius:14px;padding:16px;margin-bottom:12px;box-shadow:0 2px 10px rgba(0,0,0,.05);border:1.5px solid #bfdbfe">
     <button type="button" onclick="pulsNudgeWeg(${first.id})" aria-label="Frage ausblenden" title="Ausblenden" class="btn btn-sm" style="position:absolute;top:4px;right:4px;min-width:44px;justify-content:center">×</button>
     <div style="font-weight:700;font-size:var(--s-karte);margin-bottom:2px;padding-right:40px">🌡️ Wie war ${m.icon} ${esc(first.titel||first.gegner||m.label)}?</div>
     <div style="font-size:var(--s-klein);color:#64748b">${ds} · anonym, nur fürs Trainerteam – ein Tap genügt.</div>
+    <div class="puls-eindruck" style="font-size:var(--s-text);line-height:1.45;background:var(--surface2);border-radius:10px;padding:8px 10px;margin-top:8px">Wie fand <b>${wer}</b> ${first.typ==="training"?"das Training":"den Termin"}? Fragt euer Kind – es geht um seinen Eindruck 😀${geuebt?" Kommt nur „gut“ 😂? Unten steht, was wir geübt haben.":""}</div>
     <div id="td-puls"></div>
+    ${geuebt?`<button type="button" class="btn puls-geuebt" onclick="rueckblickTagOpen('${esc(String(first.datum).slice(0,10))}')" style="width:100%;justify-content:center;margin-top:8px">📖 Was haben wir geübt?</button>`:""}
     <button onclick="elternCatClose();galerieOpen(${first.id},'${(first.titel||first.gegner||"").replace(/'/g,"")}')" class="btn" style="width:100%;justify-content:center;margin-top:8px">📸 Fotos davon in die Team-Galerie laden</button>
   </div>`;
   tdPulsRender(first.id,null,true);
@@ -2583,10 +2608,35 @@ async function teeKindKommt(t){
 function _teeNichtKey(id){ return "adler_tee_nicht_"+Number(id); }
 function _teeDatum(iso){ try{ return new Date(iso).toLocaleDateString("de-DE",{weekday:"short",day:"2-digit",month:"2-digit"}); }catch(e){ return ""; } }
 /* Baustein für Termin-Fenster und Startkarte. stand = tee_kanne_stand(), kommt = ein Kind kommt zu t. */
-function teeKannenHtml(t,stand,kommt){
+/* v1032 · Charles 13.12.: „Die Möglichkeit, Tee mitzubringen außerhalb des neuen Tee-Service – wenn jemand eine zusätzliche eigene
+   Kanne mitbringen will; soll in der Helfer-Übersicht gesammelt werden.“ extra = tee_extra_stand(): {anzahl, mein}. Alle sehen die
+   Zahl, die eigene Familie ihren Eintrag; eintragen kann eine Familie, deren Kind kommt, bis zum Ende des Termintags. */
+function teeExtraHtml(t,extra,kommt){
+  if(!extra)return "";
+  const n=Number(extra.anzahl)||0, tid=Number(t.id);
+  const zeile=n?`<div class="tee-extra" style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px"><span>Eigene Kannen zusätzlich</span><span class="tee-chip" style="flex:none;font-size:var(--s-klein);font-weight:700;border-radius:99px;padding:3px 10px;border:1.5px solid #b45309;color:#92400e;background:#fff7ed">${n} dabei${extra.mein?" · ihr":""}</span></div>`:"";
+  if(!kommt&&!extra.mein)return zeile;
+  const knopf=extra.mein
+    ?`<button class="btn tee-extra-mein" onclick="teeExtraSetzen(${tid},false)" style="width:100%;justify-content:center;margin-top:8px;min-height:48px">✓ Ihr bringt eine eigene Kanne mit – austragen</button>`
+    :`<button class="btn tee-extra-an" onclick="teeExtraSetzen(${tid},true)" style="width:100%;justify-content:center;margin-top:8px;min-height:48px">➕ Wir bringen zusätzlich eine eigene Kanne mit</button>`;
+  return zeile+knopf;
+}
+async function teeExtraStand(t){
+  const e=await _teeRpc("tee_extra_stand",{p_termin_id:Number(t.id)});
+  /* Nur ein echter Stand ({anzahl, mein}) zeigt die eigene Kanne – vor der Migration (oder ohne Netz) bleibt die Box wie bisher. */
+  return e.ok&&e.v&&typeof e.v==="object"&&!Array.isArray(e.v)&&"anzahl" in e.v?e.v:null;
+}
+async function teeExtraSetzen(terminId,an){
+  const e=await _teeRpc("tee_extra_setzen",{p_termin_id:Number(terminId),p_an:!!an});
+  if(!e.ok){ toast(e.netz?"Kein Netz – nochmal versuchen":"Konnte nicht eintragen","err"); return; }
+  if(an){ try{navigator.vibrate&&navigator.vibrate(30);}catch(x){} if(typeof adlerDank==="function")adlerDank(); }
+  _teeNeu(terminId);
+}
+function teeKannenHtml(t,stand,kommt,extra){
   if(!stand||!stand.length)return "";
   const mein=stand.find(k=>k.mein), begonnen=teeBegonnen(t), tid=Number(t.id);
-  const box=(innen,id)=>`<div id="${id}" class="tee-kannen" role="group" aria-label="Tee-Staffel" style="border:2px solid #b45309;background:#fffbeb;border-radius:12px;padding:10px 12px;margin-top:10px;font-size:var(--s-text);line-height:1.45;color:#1f2937">${innen}</div>`;
+  const ex=teeExtraHtml(t,extra,kommt);
+  const box=(innen,id)=>`<div id="${id}" class="tee-kannen" role="group" aria-label="Tee-Staffel" style="border:2px solid #b45309;background:#fffbeb;border-radius:12px;padding:10px 12px;margin-top:10px;font-size:var(--s-text);line-height:1.45;color:#1f2937">${innen}${ex}</div>`;
   const kopf=txt=>`<div style="font-weight:800;font-size:var(--s-karte);color:#1f2937">🫖 ${txt}</div>`;
   const knopf=(txt,on,haupt)=>`<button class="btn${haupt?" btn-p":""}" onclick="${on}" style="width:100%;justify-content:center;margin-top:8px;min-height:48px">${txt}</button>`;
   if(mein){
@@ -2598,7 +2648,7 @@ function teeKannenHtml(t,stand,kommt){
     if(!begonnen&&kommt&&!nicht)
       return box(`${kopf(`Ihr habt ${TEE_KANNE(nr)}`)}${seit?seit+" – ":""}bringt ihr sie ${teeHeute(t)?"heute":"zum "+teeTypWort(t)+" am "+esc(teeWann(t))} mit warmem Tee mit?${knopf("Ja, wir bringen Tee mit",`teeKanneBringen(${nr},${tid})`,true)}${knopf("Diesmal nicht – nächstes Mal",`teeKanneNicht(${tid})`)}`,"tee-mein");
     if(begonnen)return box(`${kopf(`Ihr habt ${TEE_KANNE(nr)}`)}Danke! Beim nächsten Termin, zu dem euer Kind kommt, fragt die App hier, ob ihr sie mit warmem Tee mitbringt.`,"tee-mein-ok");
-    return "";   // Kind kommt nicht oder „Diesmal nicht“: kein Hinweis – die Kanne bleibt bei der Familie
+    return ex?box(kopf("Tee-Staffel"),"tee-extra-box"):"";   // Kind kommt nicht oder „Diesmal nicht“: kein Hinweis zur Kanne (v1032: eigene Kanne bleibt möglich)
   }
   const chip=k=>{ const kommtTee=!k.frei&&Number(k.tee_termin_id)===tid;
     const [txt,farbe]=k.frei?["am Platz","#475569;color:#334155;background:#fff"]:kommtTee?["kommt mit Tee","#b45309;color:#92400e;background:#fff7ed"]:["unterwegs","#b45309;color:#92400e;background:#fff7ed"];
@@ -2617,12 +2667,12 @@ async function teeKachelLoad(t,slotId){
   const slot=document.getElementById(slotId); if(!slot)return;
   if(!teeTermin(t)||(typeof terminVorbei==="function"&&terminVorbei(t))){ slot.innerHTML=""; return; }
   _teeOffen[Number(t.id)]=t;
-  let stand=null, kommt=false;
-  try{ [stand,kommt]=await Promise.all([teeKannenStand(),teeKindKommt(t)]); }catch(e){}
+  let stand=null, kommt=false, extra=null;
+  try{ [stand,kommt,extra]=await Promise.all([teeKannenStand(),teeKindKommt(t),teeExtraStand(t)]); }catch(e){}
   const pre=slotId==="td-tee"?"tee-":"hk-tee-inhalt-";
-  const h=teeKannenHtml(t,stand,kommt).replace(/id="tee-/g,`id="${pre}`);
+  const h=teeKannenHtml(t,stand,kommt,extra).replace(/id="tee-/g,`id="${pre}`);
   if(!h){ slot.innerHTML=""; return; }
-  const offen=slotId==="td-tee"||/-mein"/.test(h)||/teeKanneNehmen\(/.test(h)||/kommt mit Tee/.test(h);
+  const offen=slotId==="td-tee"||/-mein"/.test(h)||/teeKanneNehmen\(/.test(h)||/kommt mit Tee/.test(h)||/tee-extra-mein/.test(h);
   if(offen){ slot.innerHTML=slotId==="td-tee"?h:`<div id="hk-tee">${h}</div>`; return; }
   const unterwegs=(stand||[]).filter(k=>!k.frei).length;
   slot.innerHTML=`<details class="tk-erledigt" id="hk-tee" style="margin-top:10px"><summary>🫖 Tee-Staffel: ${unterwegs?unterwegs+" unterwegs":"beide Kannen am Platz"}</summary>${h}</details>`;

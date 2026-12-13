@@ -1,6 +1,6 @@
 # Adler-App – Übersicht der Funktionen und Features
 
-**Stand:** App-Version v1031 (v1031: Eltern – die Karte „Spielt ihr mit?“ zum Kinder-Eltern-Turnier steht erst 28 Tage vorher oben in „Für euch“, der Termin bleibt in der Liste; „Wie war's?“ fragt nicht nach ausgefallenen Terminen. Davor v1030: ausgefallene Termine fragen Trainer nicht mehr nach einer Nachbereitung und stehen mit Grund im Tagebuch.)
+**Stand:** App-Version v1032 (v1032: „Wie war's?“ bei den Eltern fragt nach dem Eindruck des Kindes und bietet „📖 Was haben wir geübt?“ – bis zu vier Übungen des Trainings mit einem Satz zum Ziel (aus der Übungsbeschreibung, sonst der Kurzfassung), Gesprächsstoff statt „gut“; in der Tee-Staffel-Box kann eine Familie zusätzlich eine eigene Kanne eintragen, alle sehen die Zahl, „Grillhütte & Helfen“ zählt sie in einer eigenen Spalte. Davor v1031: „Spielt ihr mit?“ erst 28 Tage vorher, kein „Wie war's?“ zu ausgefallenen Terminen.)
 
 Die Adler-App ist die Team-App der U9 des SV Adler Dellbrück. Sie läuft als Progressive Web App im Browser und lässt sich auf jedem Handy wie eine App installieren. Ein Codebestand bedient drei Zugänge: das **Trainerteam**, die **Eltern** und – über einen abgesicherten Kinder-Modus – die **Kinder** selbst. Dazu kommen öffentliche Seiten, die ohne Anmeldung funktionieren (Liveticker, Turnierseite). Das Adler Nest ist seit v733 nur noch nach der Anmeldung lesbar.
 

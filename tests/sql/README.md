@@ -428,3 +428,20 @@ Rollen und Speicher dürfen in beliebiger Reihenfolge laufen. Rollen und Speiche
 wird, weil sie dieselben Prüfkonten anlegen; die Einschleusung zuletzt ohne Transaktion (die 2-Sekunden-Sperre am Ticker braucht
 eine laufende Uhr, `now()` steht in einer Transaktion still). Erwartet: alle Migrationen ohne Fehler; „alle 39 Prüfungen grün“;
 128 Fälle, 0 FEHLER; Einschleusung wie oben (drei gewollte Fehlermeldungen, Galerie 2/0/0, Kabinen-Code 1/1/0/0/0).
+
+## v1032 · „Wie war's?“ mit Ziel, eigene Tee-Kanne zusätzlich
+
+```bash
+createdb t && for f in tests/sql/supabase-attrappe.sql tests/sql/v981-vorher.sql supabase/migrations/20261127_v981_tee_kannen.sql \
+    tests/sql/v1028-vorher.sql supabase/migrations/20261211_v1028_tee_staffel.sql tests/sql/v1032-vorher.sql \
+    supabase/migrations/20261213_v1032_wiewars_tee.sql supabase/migrations/20261213_v1032_wiewars_tee.sql; do
+  psql -X -q -v ON_ERROR_STOP=1 -d t -f $f || break; done
+psql -X -d t -f tests/sql/v1032-wiewars-tee.sql
+```
+
+Erwartet: Der Rückblick behält `themen` (5) und liefert `uebungen` in Planfolge ohne Doppelte, höchstens vier
+(„Übung Lang | Übung Kurz | Übung Fremd | Übung Vier“); Ziel „Schnell umschalten lernen.“ (erster Satz unter ZIEL), sonst die
+Kurzfassung, ohne Eintrag `null`. `_uebung_ziel` ist für Eltern nicht aufrufbar. Eigene Kanne: Eltern A tragen ein (1, mein),
+doppelt bleibt 1; Eltern B sehen 1, tragen ein (2) und wieder aus (1); die Tabelle liest nur der Trainer (0). Abgesagter Termin,
+fremdes Konto ohne Kind: Fehler; anonym: Stand `null`. `helfer_uebersicht` zählt die eigene Kanne zum gelaufenen Training
+(Kind A 1, Kind B 0). Vier Fehlermeldungen im Lauf sind gewollt. Gegenprobe ohne Migration: `uebungen` leer, Funktionen fehlen.
