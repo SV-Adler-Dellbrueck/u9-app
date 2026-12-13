@@ -81,8 +81,8 @@ module.exports = async function (h) {
   if (String(namen) !== String([...namen].sort((a, b) => a.localeCompare(b, "de")))) probleme.push(`c) nicht alphabetisch: ${namen}`);
   if (r.ihr !== 1 || !/Kind C · ihr/.test(r.zeilen.map(z => z[0]).join("|"))) probleme.push("c) eigene Zeile nicht markiert");
   const summe = r.zeilen[r.zeilen.length - 1];
-  if (!summe || summe[0] !== "Team" || summe.slice(1).join(",") !== "2,3,1,1,9") probleme.push(`c) Summe: ${JSON.stringify(summe)}`);
-  if (String(r.kopf.slice(1).map(t => t.split(" ")[0])) !== "Grillhütte,Tee-Staffel,Aufgebaut,Abgebaut,Betreut") probleme.push(`c) Spalten: ${r.kopf}`);
+  if (!summe || summe[0] !== "Team" || summe.slice(1).join(",") !== "2,3,0,1,1,9") probleme.push(`c) Summe: ${JSON.stringify(summe)}`);
+  if (String(r.kopf.slice(1).map(t => t.split(" ")[0])) !== "Grillhütte,Tee-Staffel,Eigene,Aufgebaut,Abgebaut,Betreut")   // v1032: Spalte „Eigene Kanne zusätzlich“ probleme.push(`c) Spalten: ${r.kopf}`);
   // d)
   if (!/Kind Hs Familie ist dran/.test(r.termin)) probleme.push(`d) Termin zeigt „${r.termin.slice(0, 120)}“`);
   // e)

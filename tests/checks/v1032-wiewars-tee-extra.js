@@ -91,7 +91,7 @@ module.exports = async function (h) {
   const lies = f => { try { return fs.readFileSync(path.join(h.REPO, f), "utf8"); } catch (e) { return ""; } };
   const mig = lies("supabase/migrations/20261213_v1032_wiewars_tee.sql"), kasse = lies("md-kasse.js");
   const sich = fs.readdirSync(path.join(h.REPO, "supabase/functions")).map(d => lies(path.join("supabase/functions", d, "index.ts"))).join("\n") + lies("views.js") + lies("md-backup.js");
-  const ok = [/\["tee_extra","➕","Eigene Kanne zusätzlich/.test(kasse), /create table if not exists public\.tee_extra/.test(mig), /alter table public\.tee_extra enable row level security/.test(mig),
+  const ok = [/\["tee_extra","➕","Eigene Kanne zusätzlich"\]/.test(kasse), /create table if not exists public\.tee_extra/.test(mig), /alter table public\.tee_extra enable row level security/.test(mig),
     /revoke all on function public\.tee_extra_stand\(bigint\) from public, anon/.test(mig), /revoke all on function public\.tee_extra_setzen\(bigint, boolean\) from public, anon/.test(mig),
     /'tee_extra', z\.tee_extra/.test(mig), /'uebungen', x\.uebungen/.test(mig), /_uebung_ziel/.test(mig), /tee_extra/.test(sich)];
   if (ok.some(x => !x)) probleme.push("d) Prüfpunkte " + JSON.stringify(ok));

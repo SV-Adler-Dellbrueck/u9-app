@@ -778,7 +778,7 @@ async function rueckblickTagOpen(datum){ await rueckblickLaden(); rueckblickOpen
 /* v1032: Je Übung ein Satz zum Ziel – aus der Datenbank (erster Satz unter „ZIEL“, sonst die Kurzfassung), für Übungen nur aus
    data.js deren Kurzfassung. Ohne beides steht nur der Name. */
 function _rbZiel(u){
-  if(u&&u.ziel)return String(u.ziel);
+  if(u&&u.ziel){ const z=String(u.ziel); return z.length>=160&&!/[.!?]$/.test(z)?z.replace(/\s+\S*$/,"")+" …":z; }
   const f=(typeof TRAININGSFORMEN!=="undefined"?TRAININGSFORMEN:[]).find(x=>x&&x.name===(u&&u.name));
   return f&&f.kurz?String(f.kurz):"";
 }
@@ -2618,7 +2618,7 @@ function teeExtraHtml(t,extra,kommt){
   if(!kommt&&!extra.mein)return zeile;
   const knopf=extra.mein
     ?`<button class="btn tee-extra-mein" onclick="teeExtraSetzen(${tid},false)" style="width:100%;justify-content:center;margin-top:8px;min-height:48px">✓ Ihr bringt eine eigene Kanne mit – austragen</button>`
-    :`<button class="btn tee-extra-an" onclick="teeExtraSetzen(${tid},true)" style="width:100%;justify-content:center;margin-top:8px;min-height:48px;border-color:#b45309;color:#92400e">➕ Wir bringen zusätzlich eine eigene Kanne mit</button>`;
+    :`<button class="btn tee-extra-an" onclick="teeExtraSetzen(${tid},true)" style="width:100%;justify-content:center;margin-top:8px;min-height:48px">➕ Wir bringen zusätzlich eine eigene Kanne mit</button>`;
   return zeile+knopf;
 }
 async function teeExtraStand(t){
