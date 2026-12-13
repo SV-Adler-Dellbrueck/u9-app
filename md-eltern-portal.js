@@ -3323,7 +3323,9 @@ async function elternBetreuungLoad(terminId,kids){
     ${toggles}`;
   /* v926 (Charles 21.11.: „Offenes bleibt groß“): Ist jemand vor Ort eingetragen, steht nur eine Zeile da; ein Tipp klappt auf. */
   box.innerHTML=board.length
-    ?`<details class="tk-erledigt" style="border-top:1px solid #f1f5f9;margin-top:12px;padding-top:4px"><summary>✓ Betreuung: ${board.map(esc).join(", ")}</summary>${inhalt}</details>`
+    /* v1033 · Charles 13.12.: „Unten die Betreuung ist ausgeblendet. Man sieht zwar, wer da ist, aber ich selber sehe nicht mehr,
+       dass ich mich dort auch melden kann.“ – solange die eigene Familie nicht eingetragen ist, sagt die Zeile es. */
+    ?`<details class="tk-erledigt" style="border-top:1px solid #f1f5f9;margin-top:12px;padding-top:4px"><summary>✓ Betreuung: ${board.map(esc).join(", ")}${Object.values(mine).some(Boolean)?"":`<span class="bt-auch" style="font-weight:600;color:var(--text2)"> · Wir bleiben auch ›</span>`}</summary>${inhalt}</details>`
     :`<div style="border-top:1px solid #f1f5f9;margin-top:12px;padding-top:10px">
     <div style="font-weight:700;font-size:var(--s-text);margin-bottom:2px">🙋 Betreuung beim Training</div>
     ${inhalt}
