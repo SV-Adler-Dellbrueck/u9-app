@@ -1,6 +1,6 @@
 # Adler-App – Übersicht der Funktionen und Features
 
-**Stand:** App-Version v1036 (v1036: neue Spielform „FUNiño mit umgedrehten Toren – ums Tor herum“ in der Übungsbibliothek – Minitore zeigen zur Grundlinie, Treffer nur von hinten; 3 gegen 3, 4 gegen 4 oder 3 gegen 2; Eskalation mit Shot Clock, drei Kontakten, Doppelpass doppelt. Davor v1035: Links am Termin.)
+**Stand:** App-Version v1037 (v1037: Fehlerbehebung – „Nachbereiten – 1 offen“ stand neben „Wie war's?“ doppelt, wenn sonst kein To-do offen war. Davor v1036: Spielform „FUNiño mit umgedrehten Toren“.)
 
 Die Adler-App ist die Team-App der U9 des SV Adler Dellbrück. Sie läuft als Progressive Web App im Browser und lässt sich auf jedem Handy wie eine App installieren. Ein Codebestand bedient drei Zugänge: das **Trainerteam**, die **Eltern** und – über einen abgesicherten Kinder-Modus – die **Kinder** selbst. Dazu kommen öffentliche Seiten, die ohne Anmeldung funktionieren (Liveticker, Turnierseite). Das Adler Nest ist seit v733 nur noch nach der Anmeldung lesbar.
 
