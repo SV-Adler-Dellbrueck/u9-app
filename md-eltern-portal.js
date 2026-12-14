@@ -1278,7 +1278,7 @@ async function elternDashLoad(){
       ${(typeof elternPlatzHinweisHtml==="function")?elternPlatzHinweisHtml(termin):""}
       ${elternErsatzHtml(termin)}<!-- v1004 -->
       ${(typeof teeTermin==="function"&&teeTermin(termin))?'<div id="tee-card"></div>':""}<!-- v1028: Tee-Staffel weit oben -->
-      <div style="font-size:var(--s-text);color:#475569;margin-top:4px;line-height:1.4">${wtag} ${d.toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit",year:"numeric"})}${zeit?" · "+zeit:""}${termin.ort?" · "+mapsAnchor(termin.ort):""}${termin.platz?" · 🏟️ "+esc(termin.platz):""}</div>${typeof taChip==="function"?taChip(termin.id,true):""}
+      <div style="font-size:var(--s-text);color:#475569;margin-top:4px;line-height:1.4">${wtag} ${d.toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit",year:"numeric"})}${zeit?" · "+zeit:""}${termin.ort?" · "+mapsAnchor(termin.ort):""}${termin.platz?" · 🏟️ "+esc(termin.platz):""}</div>${typeof taChip==="function"?taChip(termin.id,true):""}${typeof tlStartHtml==="function"?tlStartHtml(termin):""}<!-- v1035: Link am Vortag und am Tag -->
       ${(typeof elternAnfahrtHtml==="function")?elternAnfahrtHtml(termin):""}
       ${termin.typ!=="turnier"&&!faelltAus?tdAushangHtml(termin):""}<!-- v1000: beim Turnier steht der Spielplan in der Turnierplan-Karte -->
       ${typeof mfZeileHtml==="function"?mfZeileHtml(termin):""}<!-- v1001: Mitfahrt auf jedem Auswärtstermin -->

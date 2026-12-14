@@ -57,6 +57,7 @@ async function taAnzahlLaden(ids) {
     const o = {};
     ((await r.json()) || []).forEach(x => { (o[x.termin_id] = o[x.termin_id] || []).push(x.titel); });
     window._taAnz = Object.assign(window._taAnz || {}, o);
+    await tlAnzahlLaden(l);      // v1035: Links für die Startkarte (window._tlAnz)
     return o;
   } catch (e) { return {}; }
 }
@@ -92,12 +93,14 @@ async function taOeffnen(pfad, mime, name) {
 /* ── Eltern: Karte im Termin-Fenster ────────────────────────────────────────────────────── */
 async function taEltern(terminId) {
   const box = document.getElementById("td-anhang"); if (!box) return;
-  const liste = await taListe(terminId);
+  const [roh, links] = await Promise.all([taListe(terminId), tlListe(terminId)]);
   if (!document.getElementById("td-anhang")) return;     // Fenster schon zu
-  if (!liste || !liste.length) { box.innerHTML = ""; return; }
-  window._taAnz = window._taAnz || {}; window._taAnz[terminId] = liste.map(a => a.titel);
+  const liste = roh || [], lk = (links || []).filter(x => tlUrlOk(x.url));
+  if (!liste.length && !lk.length) { box.innerHTML = ""; return; }
+  window._taAnz = window._taAnz || {}; if (liste.length) window._taAnz[terminId] = liste.map(a => a.titel);
+  const kopf = liste.length + lk.length > 1 ? (lk.length ? "📎 Unterlagen zum Termin" : "📎 Anhänge zum Termin") : liste.length ? "📎 " + esc(liste[0].titel) : "🔗 Link zum Termin";
   box.innerHTML = `<div style="border-top:var(--border);margin-top:12px;padding-top:10px">
-    <div style="font-weight:700;font-size:var(--s-text);margin-bottom:6px">📎 ${liste.length === 1 ? esc(liste[0].titel) : "Anhänge zum Termin"}</div>
+    <div style="font-weight:700;font-size:var(--s-text);margin-bottom:6px">${kopf}</div>
     ${liste.map(a => /^image\//.test(a.mime)
       ? `<div style="margin-bottom:8px">${liste.length > 1 ? `<div style="font-size:var(--s-klein);color:var(--text2);margin-bottom:2px">${esc(a.titel)}</div>` : ""}
           <button type="button" onclick="taOeffnen('${esc(a.pfad)}','${esc(a.mime)}','${esc(a.titel).replace(/'/g, "")}')" aria-label="${esc(a.titel)} groß ansehen" style="display:block;width:100%;padding:0;border:var(--border-s);border-radius:12px;background:var(--surface2);cursor:pointer;overflow:hidden">
@@ -106,6 +109,7 @@ async function taEltern(terminId) {
       : `<button class="btn btn-zeile" type="button" onclick="taOeffnen('${esc(a.pfad)}','${esc(a.mime)}','${esc(a.name).replace(/'/g, "")}')" aria-label="PDF öffnen: ${esc(a.titel)}" style="display:flex;align-items:center;gap:10px;width:100%;min-height:56px;margin-bottom:8px;text-align:left">
           <span aria-hidden="true" style="font-size:var(--s-teil)">📄</span>
           <span style="flex:1;min-width:0"><span style="display:block;font-size:var(--s-text);font-weight:800">${esc(a.titel)}</span><span style="display:block;font-size:var(--s-klein);color:var(--text2)">PDF · ${taGroesse(a.groesse)} · antippen zum Öffnen</span></span></button>`).join("")}
+    ${lk.map(x => tlKnopf(x, true)).join("")}
   </div>`;
   box.querySelectorAll("img[data-ta-pfad]").forEach(async img => { const u = await taBlob(img.dataset.taPfad); if (u && img.isConnected) img.src = u; });
 }
@@ -114,20 +118,28 @@ async function taEltern(terminId) {
 let _taAuswahl = null;      // { file, name, mime, endung, art } – die gerade gewählte, noch nicht hochgeladene Datei
 async function taTrainer(terminId) {
   const box = document.getElementById("ta-slot"); if (!box) return;
-  const liste = await taListe(terminId);
+  const [liste, links] = await Promise.all([taListe(terminId), tlListe(terminId)]);
   if (!document.getElementById("ta-slot")) return;
   _taAuswahl = null;
   if (liste === null) { box.innerHTML = `<div style="font-size:var(--s-klein);color:var(--text2)">📎 Anhänge sind noch nicht freigeschaltet (Datenbank-Update fehlt).</div>`; return; }
   const voll = liste.length >= TA_MAX;
-  box.innerHTML = `<div style="font-size:var(--s-text);font-weight:800;margin-bottom:4px">📎 Anhänge für die Eltern</div>
-    <div style="font-size:var(--s-klein);color:var(--text2);margin-bottom:6px;line-height:1.45">Zum Beispiel der Spielplan der Gastgeber als Bild oder PDF. Die Eltern sehen ihn im Termin. Bitte keine Namen von Kindern.</div>
+  const lk = links || [], lkVoll = lk.length >= TL_MAX;
+  box.innerHTML = `<div style="font-size:var(--s-text);font-weight:800;margin-bottom:4px">📎 Anhänge ${links ? "und Links " : ""}für die Eltern</div>
+    <div style="font-size:var(--s-klein);color:var(--text2);margin-bottom:6px;line-height:1.45">Zum Beispiel der Spielplan der Gastgeber als Bild, PDF${links ? " oder Link" : ""}. Die Eltern sehen ihn im Termin${links ? ", einen Link am Vortag und am Tag selbst auch auf der Startseite" : ""}. Bitte keine Namen von Kindern.</div>
     ${liste.map(a => `<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><span aria-hidden="true">${/^image\//.test(a.mime) ? "🖼️" : "📄"}</span>
         <span style="flex:1;min-width:0;font-size:var(--s-text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(a.titel)} <span style="color:var(--text2);font-size:var(--s-klein)">· ${taGroesse(a.groesse)}</span></span>
         <button class="btn btn-sm btn-d" type="button" onclick="taLoeschen(${Number(terminId)},${Number(a.id)})" aria-label="Anhang ${esc(a.titel)} entfernen" style="min-width:44px;min-height:44px;justify-content:center">✕</button></div>`).join("")}
-    <div id="ta-neu"></div>
+    ${lk.map(x => `<div class="tl-zeile" style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><span aria-hidden="true">🔗</span>
+        <span style="flex:1;min-width:0;font-size:var(--s-text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(x.titel)} <span style="color:var(--text2);font-size:var(--s-klein)">· ${esc(tlHost(x.url))}</span></span>
+        <button class="btn btn-sm btn-d" type="button" onclick="tlLoeschen(${Number(terminId)},${Number(x.id)})" aria-label="Link ${esc(x.titel)} entfernen" style="min-width:44px;min-height:44px;justify-content:center">✕</button></div>`).join("")}
+    <div id="ta-neu"></div><div id="tl-neu"></div>
+    <div style="display:flex;flex-wrap:wrap;gap:8px">
     ${voll ? `<div style="font-size:var(--s-klein);color:var(--text2)">Höchstens ${TA_MAX} Anhänge je Termin. Zum Ersetzen erst einen entfernen.</div>`
       : `<label class="btn btn-sm" id="ta-knopf" style="min-height:48px;cursor:pointer;display:inline-flex;align-items:center;gap:6px"><i class="ti ti-paperclip"></i>Anhang hinzufügen
-          <input type="file" accept="image/*,application/pdf,.pdf" style="position:absolute;width:1px;height:1px;opacity:0" onchange="taDateiWahl(this,${Number(terminId)})"></label>`}`;
+          <input type="file" accept="image/*,application/pdf,.pdf" style="position:absolute;width:1px;height:1px;opacity:0" onchange="taDateiWahl(this,${Number(terminId)})"></label>`}
+    ${!links ? "" : lkVoll ? `<div style="font-size:var(--s-klein);color:var(--text2)">Höchstens ${TL_MAX} Links je Termin.</div>`
+      : `<button type="button" class="btn btn-sm" id="tl-knopf" style="min-height:48px" onclick="tlFormular(${Number(terminId)})"><span aria-hidden="true">🔗</span> Link hinzufügen</button>`}
+    </div>`;
 }
 async function taDateiWahl(input, terminId) {
   const f = (input.files || [])[0]; input.value = ""; if (!f) return;
@@ -182,6 +194,93 @@ async function taLoeschen(terminId, id) {
   if (_taBlobs[a.pfad]) { try { URL.revokeObjectURL(_taBlobs[a.pfad]); } catch (e) { } delete _taBlobs[a.pfad]; }
   window._taAnz = window._taAnz || {}; delete window._taAnz[terminId];
   toast("Anhang entfernt");
+  await taTrainer(terminId);
+}
+/* ── v1035 · Link am Termin (Charles 14.12.2026: „eine url einstellen in die Termine. Für die Eltern zum nachsehen. Vielleicht ist
+   die auch direkt über eine Kachel anzuklicken.“) ─────────────────────────────────────────────────────────────────────────
+   Tabelle termin_link (Migration 20261214_v1035_termin_link.sql): Titel und https-Adresse, höchstens drei je Termin, schreiben nur
+   Trainer. Eltern: im Termin-Fenster unter den Anhängen, am Vortag und am Tag selbst zusätzlich als Knopf auf der Startkarte.
+   Geöffnet wird immer in einem neuen Tab (rel="noopener noreferrer"), nichts wird eingebettet. */
+const TL_MAX = 3;
+window._tlAnz = window._tlAnz || {};   // termin_id → [{titel,url}] (fürs Dashboard)
+function tlUrlOk(roh) {
+  const u = String(roh == null ? "" : roh).trim();
+  if (u.length > 500 || !/^https:\/\/[^\s<>"'`]+$/.test(u)) return null;
+  try { const x = new URL(u); if (x.protocol !== "https:" || !/\./.test(x.hostname)) return null; } catch (e) { return null; }
+  return u;
+}
+function tlHost(u) { try { return new URL(u).hostname.replace(/^www\./, ""); } catch (e) { return ""; } }
+/* Vortag oder Tag selbst (Ortszeit des Geräts) */
+function tlZeigtStart(datum, jetzt) {
+  const d = jetzt ? new Date(jetzt) : new Date(), iso = x => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`;
+  const heute = iso(d), morgen = iso(new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1));
+  const t = String(datum || "").slice(0, 10);
+  return t === heute || t === morgen;
+}
+async function tlListe(terminId) {
+  try {
+    const r = await fetch(`${SB_URL}/rest/v1/termin_link?termin_id=eq.${Number(terminId)}&select=id,titel,url&order=id.asc`, { headers: sbAuthHeaders() });
+    if (!r.ok) return null;     // null = nicht lesbar (Migration fehlt)
+    return (await r.json()) || [];
+  } catch (e) { return null; }
+}
+async function tlAnzahlLaden(ids) {
+  const l = (ids || []).map(Number).filter(Boolean); if (!l.length) return {};
+  try {
+    const r = await fetch(`${SB_URL}/rest/v1/termin_link?termin_id=in.(${l.join(",")})&select=termin_id,titel,url&order=id.asc`, { headers: sbAuthHeaders() });
+    if (!r.ok) return {};
+    const o = {}; l.forEach(id => o[id] = []);
+    ((await r.json()) || []).forEach(x => { if (tlUrlOk(x.url)) (o[x.termin_id] = o[x.termin_id] || []).push({ titel: x.titel, url: x.url }); });
+    window._tlAnz = Object.assign(window._tlAnz || {}, o);
+    return o;
+  } catch (e) { return {}; }
+}
+function tlKnopf(x, zeile) {
+  const u = tlUrlOk(x && x.url); if (!u) return "";
+  return `<a class="btn ${zeile ? "btn-zeile" : ""} tl-link" href="${esc(u)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(x.titel)} – öffnet in einem neuen Tab" style="display:flex;align-items:center;gap:10px;width:100%;box-sizing:border-box;min-height:${zeile ? 56 : 48}px;margin-${zeile ? "bottom:8px" : "top:8px"};text-align:left;text-decoration:none${zeile ? "" : ";justify-content:center"}">
+    <span aria-hidden="true" style="font-size:var(--s-teil)">🔗</span>
+    <span style="${zeile ? "flex:1;" : ""}min-width:0"><span style="display:block;font-size:var(--s-text);font-weight:800">${esc(x.titel)}</span>${zeile ? `<span style="display:block;font-size:var(--s-klein);color:var(--text2)">${esc(tlHost(u))} · öffnet in neuem Tab</span>` : ""}</span>
+    <span aria-hidden="true">›</span></a>`;
+}
+/* Startkarte (Eltern-Dashboard): am Vortag und am Tag selbst */
+function tlStartHtml(termin) {
+  if (!termin || !tlZeigtStart(termin.datum)) return "";
+  return ((window._tlAnz || {})[termin.id] || []).map(x => tlKnopf(x, false)).join("");
+}
+function tlFormular(terminId) {
+  const neu = document.getElementById("tl-neu"); if (!neu) return;
+  neu.innerHTML = `<div style="border:1px solid var(--rand-bedien);border-radius:10px;padding:10px;margin:6px 0;background:var(--surface2)">
+    <label style="display:block;font-size:var(--s-klein);color:var(--text2)">Titel für die Eltern
+      <input id="tl-titel" type="text" maxlength="80" value="Spielplan online" style="width:100%;box-sizing:border-box;min-height:48px;margin-top:2px;padding:8px;border:1px solid var(--rand-bedien);border-radius:8px;font-family:inherit;font-size:var(--s-text);background:var(--surface);color:var(--text)"></label>
+    <label style="display:block;font-size:var(--s-klein);color:var(--text2);margin-top:6px">Adresse (https://…)
+      <input id="tl-url" type="url" inputmode="url" maxlength="500" placeholder="https://" autocomplete="off" style="width:100%;box-sizing:border-box;min-height:48px;margin-top:2px;padding:8px;border:1px solid var(--rand-bedien);border-radius:8px;font-family:inherit;font-size:var(--s-text);background:var(--surface);color:var(--text)"></label>
+    <div style="font-size:var(--s-klein);color:var(--text2);margin-top:4px">Nur https-Adressen. Die Eltern öffnen sie in einem neuen Tab.</div>
+    <div style="display:flex;gap:8px;margin-top:8px"><button type="button" id="tl-speichern" class="btn btn-p btn-sm" style="min-height:48px" onclick="tlSpeichern(${Number(terminId)})">Link speichern</button>
+      <button type="button" class="btn btn-sm" style="min-height:48px" onclick="document.getElementById('tl-neu').innerHTML=''">Abbrechen</button></div></div>`;
+  document.getElementById("tl-url")?.focus();
+}
+async function tlSpeichern(terminId) {
+  const titel = (document.getElementById("tl-titel")?.value || "").trim().slice(0, 80);
+  const url = tlUrlOk(document.getElementById("tl-url")?.value);
+  if (!titel) { toast("Bitte einen Titel eingeben, z. B. „Spielplan online“", "err"); return; }
+  if (!url) { toast("Die Adresse muss mit https:// beginnen und darf keine Leerzeichen enthalten.", "err"); return; }
+  const k = document.getElementById("tl-speichern"); if (k) k.disabled = true;
+  let r = null;
+  try { r = await fetch(`${SB_URL}/rest/v1/termin_link`, { method: "POST", headers: sbAuthHeaders({ 'Prefer': 'return=minimal' }), body: JSON.stringify({ termin_id: Number(terminId), titel, url }) }); } catch (e) { }
+  if (!r || !r.ok) { if (k) k.disabled = false; toast(r ? `Der Link ließ sich nicht speichern (höchstens ${TL_MAX} je Termin).` : "Kein Netz – Link nicht gespeichert.", "err"); return; }
+  if (window._tlAnz) delete window._tlAnz[terminId];
+  toast("Link gespeichert ✓");
+  await taTrainer(terminId);
+}
+async function tlLoeschen(terminId, id) {
+  const x = ((await tlListe(terminId)) || []).find(y => Number(y.id) === Number(id)); if (!x) return;
+  const ok = await frageJaNein({ emoji: "🗑️", titel: "Link entfernen?", text: `„${x.titel}“ sehen die Eltern danach nicht mehr.`, ja: "Entfernen", nein: "Behalten", ton: "rot" });
+  if (!ok) return;
+  let r = null;
+  try { r = await fetch(`${SB_URL}/rest/v1/termin_link?id=eq.${Number(id)}`, { method: "DELETE", headers: sbAuthHeaders({ 'Prefer': 'return=minimal' }) }); } catch (e) { }
+  if (!r || !r.ok) { toast("Entfernen hat nicht geklappt – bitte gleich noch einmal", "err"); return; }
+  if (window._tlAnz) delete window._tlAnz[terminId];
+  toast("Link entfernt");
   await taTrainer(terminId);
 }
 /* ── v1016 · Video zum Termin (Charles 07.12.2026: „Das Video der Weihnachtsfeier in der App hinterlegen“) ──────────────────

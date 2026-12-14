@@ -474,3 +474,18 @@ Erwartet: Familie A merkt vor (1, mein, Kanne 1), doppelt bleibt 1; Familie C mi
 Kanne); Familie D: voll; die Tabelle liest nur der Trainer (0). Absage von Kind B löscht die Vormerkung (1). Vor Beginn keine
 Zuteilung (0); mit Beginn bekommt Familie A Kanne 1 (Stand „zugeteilt“, Kanne 1), Familie D nimmt Kanne 2 am Platz. Die
 Cron-Funktion läuft ohne Fehler. Drei Fehlermeldungen sind gewollt. Gegenprobe ohne Migration: Funktionen fehlen.
+
+## v1035 · Links am Termin
+
+```bash
+createdb t && for f in tests/sql/supabase-attrappe.sql supabase/migrations/20261214_v1035_termin_link.sql \
+    supabase/migrations/20261214_v1035_termin_link.sql; do
+  psql -X -q -v ON_ERROR_STOP=1 -d t -f $f || break; done
+psql -X -d t -f tests/sql/v1035-termin-link.sql
+```
+
+Erwartet: Der Trainer legt zwei Links an (Titel ohne Leerzeichen am Rand); `http://`, `javascript:` und eine Adresse mit
+Leerzeichen scheitern; der dritte Link geht, der vierte scheitert („hoechstens drei links“); der Trainer sieht 3. Eltern
+sehen 3 (Titel „Spielplan online“), dürfen nicht anlegen (RLS), nicht ändern (kein Recht) und löschen nichts (0 Zeilen).
+Anonymes und fremdes Konto sehen 0, `anon` hat kein Recht. Mit dem Termin verschwinden die Links (0). Sieben
+Fehlermeldungen sind gewollt. Gegenprobe ohne Migration: die Tabelle fehlt.
