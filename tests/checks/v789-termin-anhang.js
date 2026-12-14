@@ -64,7 +64,7 @@ module.exports = async function (h) {
   const t = await h.starten({ breite: 390, hoehe: 844, warten: 1500, angemeldet: true, supabase: h.supabaseAttrappe({ kader: h.kaderZeilen(), termine, anwesenheit: [], termin_anhang: (u, req) => req.method() !== "GET" ? { status: 201, body: "[]" } : [] }) });
   await h.sichtbarMachen(t.page, "#main-app");
   await t.page.evaluate(async () => { TM_TERMINE = [{ id: 100, typ: "spiel", datum: "2099-01-01", titel: "", gegner: "SpVg Wahn Grengel", heim: false, uhrzeit: "10:15", trainer_status: {} }]; tmEdit(100);
-    for (let i = 0; i < 100 && !/Anhänge für die Eltern/.test((document.getElementById("ta-slot") || {}).textContent || ""); i++) await new Promise(x => setTimeout(x, 50)); });
+    for (let i = 0; i < 100 && !/Anhänge (und Links )?für die Eltern/.test((document.getElementById("ta-slot") || {}).textContent || ""); i++) await new Promise(x => setTimeout(x, 50)); });
   const b0 = await t.page.evaluate(() => { const k = document.getElementById("ta-knopf"); return { text: (document.getElementById("ta-slot") || {}).textContent || "", h: k ? Math.round(k.getBoundingClientRect().height) : 0 }; });
   await t.page.setInputFiles("#ta-knopf input", { name: "Spielplan Wahn.png", mimeType: "image/png", buffer: PNG });
   await t.page.waitForFunction(() => !!document.getElementById("ta-hoch") && !!(document.getElementById("ta-titel") || {}).value, null, { timeout: 5000 }).catch(() => {});
@@ -78,7 +78,7 @@ module.exports = async function (h) {
     name: taName("C:\\fakepath\\Spiel:plan?.png"), lang: taName("x".repeat(200) + ".pdf").length }));
   const fe2 = t.fehler(); await t.schliessen();
   if (fe2.length) probleme.push("Konsole (Trainer): " + fe2.slice(0, 2).join(" | "));
-  if (!/Anhänge für die Eltern/.test(b0.text) || b0.h < 48) probleme.push("b) Abschnitt/Knopf: " + JSON.stringify(b0));
+  if (!/Anhänge (und Links )?für die Eltern/.test(b0.text) || b0.h < 48) probleme.push("b) Abschnitt/Knopf: " + JSON.stringify(b0));
   if (b1.titel !== "Spielplan der Gastgeber" || !b1.hoch) probleme.push("b) Titel/Hochladen: " + JSON.stringify(b1));
   if (!speicher) probleme.push("b) Datei ging nicht an den Speicher: " + t.gesendet.map(g => g.pfad).join(" "));
   if (!zeile || !zeile.body || zeile.body.termin_id !== 100 || zeile.body.titel !== "Spielplan der Gastgeber" || !/^100\//.test(zeile.body.pfad) || !/^image\//.test(zeile.body.mime)) probleme.push("b) Zeile: " + JSON.stringify(zeile && zeile.body));
