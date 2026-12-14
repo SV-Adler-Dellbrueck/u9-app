@@ -6415,6 +6415,7 @@ const PROVOKATIONEN={
   "FUNiño 3 gegen 1 – der Mittlere hat den Ball":["Nach 5 Sekunden kommt ein zweiter Verteidiger.","Tor nur nach Pass in den Lauf."],
   "FUNiño 3 gegen 3 – einer bleibt hinter dem Ball":["Ballgewinn durch den Absichernden zählt einen Punkt.","Höchstens zwei Kontakte für den Absichernden."],
   "FUNiño 3 gegen 2 mit Wandspieler – links, Mitte, rechts":["Der Wandspieler darf nur direkt spielen.","Ein Tor nach Pass über den Wandspieler zählt doppelt."],
+  "FUNiño mit umgedrehten Toren – ums Tor herum":["Tor nach Doppelpass zählt doppelt.","Höchstens drei Ballkontakte je Kind."],   // v1036
   "FUNiño 3 gegen 3 – Mittellinie verteidigen":["Ein Dribbling über die Mittellinie zählt doppelt.","Ballgewinn vor der Mittellinie zählt einen Punkt."],
   "FUNiño 2 gegen 2 – einer drängt, einer schützt":["Ballgewinn innerhalb von 5 Sekunden zählt doppelt.","Der Schützende ruft „Hinten!“ – sonst darf der Drängende nicht anlaufen."],
   "3+1 gegen FUNiño – großes Tor gegen zwei kleine":["Das führende Team spielt mit einem Spieler weniger.","Ein Tor nach Pass vom Torwart zählt doppelt."],
@@ -6579,6 +6580,7 @@ const UEBUNG_ART_VORSCHLAG={
   /* v749 – Sammelauftrag vom 04.10. */
   "FUNiño 1 gegen 0 bis 4 gegen 4 – der Angreifer wird Verteidiger":"spiel",
   "Eishockey-Reihentausch – 6 gegen 6 in zwei Reihen":"spiel",
+  "FUNiño mit umgedrehten Toren – ums Tor herum":"spiel",   // v1036: Spielform aus der Bibliothek
   "Korb-Chaos-Funino (360°-Variante)":"spiel",   // v700: Lehrgang 5.2 – 3 gegen 3 als Wurfspiel
   "Endzone und Fähnchen":"spiel",   // v700: L5-7 – Endzonenspiel 4 gegen 4
   /* v684 – Lehrgangsabgabe 4.0: Trainingsform für ERWACHSENE (Ü32), aus PR #210. Im Namen steht
@@ -6776,6 +6778,8 @@ const UEBUNG_BETREUUNG_VORSCHLAG={
   "Purzelbaum-Parade":"feld",
   "Adler TW – Einlaufen":"feld",
   "Raute mit Torwart – Angriff über den anderen Flügel":"feld",
+  /* v1036: feste Regeln, die Kinder spielen selbst; der Trainer schaltet nur die Stufe um */
+  "FUNiño mit umgedrehten Toren – ums Tor herum":"allein",
   /* v678: feste Regeln, die Kinder zählen ihre Würfe selbst – der Trainer stellt nur die Stufe um */
   "Frei für den Wurf":"allein",
   /* v700: Endzone – feste Regeln, die Kinder spielen selbst; der Trainer schaltet nur die Stufe um */
