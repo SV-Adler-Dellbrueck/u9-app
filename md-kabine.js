@@ -133,6 +133,7 @@ async function kabineOpen(){
   window._nutzungRolle="kind";   // Nutzungslog: die Kabine ist der Kinderbereich
   isKidsMode=true;
   kabineAktivSet(true);
+  kabFalle();   // v1033: Zurück-Taste bleibt in der Kabine
   // Der Startzeitpunkt gilt nur fuer die Kabine im Eltern-Bereich; auf dem Kindergeraet
   // fuehrt kind_sitzung das Konto, siehe kabineZeitRestMin.
   if(!kabineKindModus()){ try{ if(!localStorage.getItem(KABINE_START_KEY))localStorage.setItem(KABINE_START_KEY,String(Date.now())); }catch(e){} }
@@ -1133,6 +1134,18 @@ function kabSubConsume(){
   try{history.back();}catch(e){window._mdlSuppress--;}
 }
 // (Der popstate-Teil sitzt im zentralen Back-Handler in core.js – eine Stelle, korrekte Reihenfolge.)
+/* v1033 · Feedback einer Mutter (14.12.2026): „Mit der Zurück-Taste kommt man ohne Code aus dem Kinderbereich zurück in die App.“
+   #kabine hatte keinen eigenen Verlaufseintrag – Zurück verließ die Seite, und der Browser zeigte die zwischengespeicherte
+   Eltern-Startseite. Jetzt legt die Kabine beim Öffnen einen Eintrag an; verlässt Zurück ihn, legt sie ihn neu an und sagt, wo
+   der Ausgang ist. Holt der Browser die Seite aus dem Zwischenspeicher zurück (pageshow persisted), öffnet sie die Kabine wieder. */
+function kabFalle(){ try{ if(!(history.state&&(history.state.adlerKabine||history.state.kabSub)))history.pushState({adlerKabine:1},""); }catch(e){} }
+window.addEventListener("popstate",()=>{
+  if(window._kabSubOn||!document.getElementById("kabine")||!kabineAktiv())return;   // Unterseite: core.js führt zur Kabinen-Startseite
+  if(history.state&&(history.state.adlerKabine||history.state.kabSub))return;
+  kabFalle();
+  if(typeof toast==="function")toast("🔒 Raus aus der Kabine geht nur mit dem Code – unten „Für Erwachsene“.");
+});
+window.addEventListener("pageshow",e=>{ if(e&&e.persisted&&kabineAktiv()&&!document.getElementById("kabine")&&!kabineKindModus())kabineOpen(); });
 /* v653: Mein Taktikbrett – schieben und malen, nur auf diesem Gerät (md-brett.js). */
 function kabineBrett(){
   const b=document.getElementById("kabine-body"); if(!b)return;

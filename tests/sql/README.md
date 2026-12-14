@@ -445,3 +445,17 @@ Kurzfassung, ohne Eintrag `null`. `_uebung_ziel` ist für Eltern nicht aufrufbar
 doppelt bleibt 1; Eltern B sehen 1, tragen ein (2) und wieder aus (1); die Tabelle liest nur der Trainer (0). Abgesagter Termin,
 fremdes Konto ohne Kind: Fehler; anonym: Stand `null`. `helfer_uebersicht` zählt die eigene Kanne zum gelaufenen Training
 (Kind A 1, Kind B 0). Vier Fehlermeldungen im Lauf sind gewollt. Gegenprobe ohne Migration: `uebungen` leer, Funktionen fehlen.
+
+## v1033 · Tee-Kanne bei Absage austragen
+
+```bash
+createdb t && for f in tests/sql/supabase-attrappe.sql tests/sql/v981-vorher.sql supabase/migrations/20261127_v981_tee_kannen.sql \
+    tests/sql/v1028-vorher.sql supabase/migrations/20261211_v1028_tee_staffel.sql \
+    supabase/migrations/20261213_v1033_tee_absage.sql supabase/migrations/20261213_v1033_tee_absage.sql; do
+  psql -X -q -v ON_ERROR_STOP=1 -d t -f $f || break; done
+psql -X -d t -f tests/sql/v1033-tee-absage.sql
+```
+
+Erwartet: Absage von Kind A trägt Kanne 1 aus (Termin leer, Staffel-Eintrag weg), Kanne 2 bleibt; „unsicher“ ändert nichts,
+„krank“ trägt Kanne 2 aus; nach Beginn des Termins ändert eine Absage nichts. Gegenprobe ohne Migration: beide Kannen bleiben
+eingetragen.
