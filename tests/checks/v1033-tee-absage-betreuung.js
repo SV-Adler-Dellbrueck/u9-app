@@ -27,7 +27,7 @@ module.exports = async function (h) {
     await window.__eigen(true);
     await elternBetreuungLoad(300, kids); await w(100);
     o.mit = txt(box.querySelector("summary"));
-    // c) Turnier ohne Antwort: kein gefüllter Knopf, deutliche Zeile
+    // c) Turnier ohne Rückmeldung: kein gefüllter Knopf, deutliche Zeile
     const T = [{ id: 501, typ: "turnier", titel: "Hallenturnier", datum: "2099-01-10", uhrzeit: "10:00:00" }];
     const d = document.createElement("div"); d.innerHTML = elternTurniereObenHtml(T, kids, []); document.body.appendChild(d);
     const kn = [...d.querySelectorAll("button[aria-pressed]")];
@@ -40,8 +40,8 @@ module.exports = async function (h) {
   if (r.fehler) return h.ergebnis(titel, false, ["Ablauf: " + r.fehler]);
   if (!/✓ Betreuung: Erwachsener X · Wir bleiben auch ›/.test(r.ohne) || /Wir bleiben auch/.test(r.mit)) probleme.push("a) " + JSON.stringify(r));
   else zeilen.push(`a) „${r.ohne}“; eingetragen: „${r.mit}“`);
-  if (!r.turnier || !/Noch keine Antwort – bitte zu- oder absagen/.test(r.turnier.zeile) || r.turnier.gefuellt.length) probleme.push("c) " + JSON.stringify(r.turnier));
-  else zeilen.push("c) Turnier ohne Antwort: „" + r.turnier.zeile + "“, kein Knopf gefüllt");
+  if (!r.turnier || !/Noch keine Rückmeldung – bitte zu- oder absagen/.test(r.turnier.zeile) || r.turnier.gefuellt.length) probleme.push("c) " + JSON.stringify(r.turnier));
+  else zeilen.push("c) Turnier ohne Rückmeldung: „" + r.turnier.zeile + "“, kein Knopf gefüllt");
   let mig = ""; try { mig = fs.readFileSync(path.join(h.REPO, "supabase/migrations/20261213_v1033_tee_absage.sql"), "utf8"); } catch (e) {}
   const ok = [/create trigger rueckmeldung_tee_absage after insert or update of status on public\.rueckmeldungen/.test(mig),
     /new\.status not in \('abgesagt', 'krank'\)/.test(mig), /tee_termin_beginn\(new\.termin_id\) > now\(\)/.test(mig),
