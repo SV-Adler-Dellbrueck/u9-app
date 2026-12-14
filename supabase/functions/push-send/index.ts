@@ -1,6 +1,7 @@
 /* Edge Function push-send — Trainer schickt eine Mitteilung an Eltern oder Trainer.
    v705 (Version 7): beachtet die Ruhezeit je Empfänger (verteilen).
    v1007 (Version 15): art „nominierung“ – Turnier-Nominierung (dabei / diesmal Pause) nach dem Senden aus der Turnier-Einteilung.
+   v1038 (Version 18): art „nominierung“ mit `nur` (Liste von Kind-IDs) – Nachrücken: nur diese Familien bekommen „Nachgerückt“, sonst niemand.
    v728 (Version 8): art „ticker_helfer“ – Mitteilung an ein freigeschaltetes Elternkonto.
    v910 (Version 9): art „grill_dienst“ – die für einen Heimtermin eingeteilten Familien.
    v951 (Version 12): art „grill_zeit“ – dieselben Familien erfahren Grillzeit und ob beide Elternteile vor Ort helfen.
@@ -205,15 +206,22 @@ Deno.serve(async (req) => {
       const { data: rm } = await admin.from("rueckmeldungen").select("spieler_id").eq("termin_id", tid).eq("status", "zugesagt");
       const zu = new Set((rm || []).map((x: any) => x.spieler_id));
       const st = (k: any) => d[String(k.id)] ?? d[k.name] ?? null;
-      const dabei = (kinder || []).filter((k: any) => zu.has(k.id) && st(k) === "dabei").map((k: any) => k.id);
-      const pause = (kinder || []).filter((k: any) => zu.has(k.id) && st(k) === "nicht").map((k: any) => k.id);
+      /* v1038 (Charles 14.12.): Nachrücken nach dem Senden – nur die nachgerückten Kinder (zugesagt und „dabei“) bekommen eine
+         Nachricht, alle anderen nichts. */
+      const nur = Array.isArray(body.nur) ? new Set(body.nur.map((x: any) => Number(x)).filter((x: number) => Number.isFinite(x) && x > 0)) : null;
+      if (nur) { if (!nur.size) return json({ error: "Kein Kind angegeben" }, 400); }
+      const dabei = (kinder || []).filter((k: any) => zu.has(k.id) && st(k) === "dabei" && (!nur || nur.has(k.id))).map((k: any) => k.id);
+      let pause = (kinder || []).filter((k: any) => zu.has(k.id) && st(k) === "nicht").map((k: any) => k.id);
+      if (nur) pause = [];
       await vapid(admin);
       const dat = grillTag(t.datum), was = t.titel || "Turnier";
       const treff = (t as any).treffzeit ? " Treffen " + String((t as any).treffzeit).slice(0, 5) + " Uhr." : "";
       let sent = 0, familien = 0;
       const a = await familienKonten(admin, dabei);
       if (a.ids.length) { const { data: subs } = await admin.from("push_subscriptions").select("endpoint,p256dh,auth,user_id").in("user_id", a.ids);
-        sent += (await verteilen(admin, subs || [], { title: "🏆 Nominiert: " + was, body: `Euer Kind ist am ${dat} dabei.${treff} Alles Weitere steht im Termin.`, url: "./eltern/?portal", tag: "adler-nom-" + tid + "-d" })).sent; }
+        sent += (await verteilen(admin, subs || [], (nur
+          ? { title: "🏆 Nachgerückt: " + was, body: `Ein Platz ist frei geworden – euer Kind ist am ${dat} dabei.${treff} Alles Weitere steht im Termin.`, url: "./eltern/?portal", tag: "adler-nom-" + tid + "-d" }
+          : { title: "🏆 Nominiert: " + was, body: `Euer Kind ist am ${dat} dabei.${treff} Alles Weitere steht im Termin.`, url: "./eltern/?portal", tag: "adler-nom-" + tid + "-d" }))).sent; }
       const b = await familienKonten(admin, pause);
       if (b.ids.length) { const { data: subs } = await admin.from("push_subscriptions").select("endpoint,p256dh,auth,user_id").in("user_id", b.ids);
         sent += (await verteilen(admin, subs || [], { title: "🏆 " + was + " – diesmal Pause", body: `Der Kader am ${dat} ist voll – euer Kind pausiert diesmal und ist beim nächsten Turnier wieder an der Reihe.`, url: "./eltern/?portal", tag: "adler-nom-" + tid + "-p" })).sent; }
