@@ -1621,7 +1621,7 @@ function teZeichnen(){
       const zu=(zusagen[t.id]||[]).includes(k.id), an=!!(wahl[t.id]&&wahl[t.id][k.id]), nachW=!!fest[t.id]&&!an&&teFrei(t,zusagen,fest[t.id])>0, zu_fest=!!fest[t.id]&&!nachW, imTor=an&&wahl[t.id]&&(wahl[t.id]._tws||[wahl[t.id]._tw]).includes(k.id);   // v1018
       if(!zu)return `<td style="text-align:center;color:var(--text3)" title="keine Zusage">–</td>`;
       return `<td style="text-align:center;padding:2px"><button type="button" class="te-zelle" data-tid="${t.id}" data-kid="${k.id}" aria-pressed="${an}" ${zu_fest?"disabled":""}
-        aria-label="${esc(k.name)}, ${esc(t.titel||"Turnier")} ${tag(t.datum)}: ${an?(imTor?"dabei im Tor":"dabei"):"diesmal Pause"}" onclick="${nachW?"teNachruecken":"teUmschalten"}(${t.id},${k.id})"
+        aria-label="${esc(k.name)}, ${esc(t.titel||"Turnier")} ${tag(t.datum)}: ${an?(imTor?"dabei im Tor":"dabei"):"diesmal Pause"}" onclick="teUmschalten(${t.id},${k.id})"
         style="width:44px;height:44px;border-radius:10px;font-weight:900;font-size:var(--s-text);cursor:${zu_fest?"default":"pointer"};border:1.5px solid ${an?"#047857":"#d97706"};background:${an?"#ecfdf5":"#fffbeb"};color:${an?"#047857":"#92400e"}">${an?(imTor?"🧤":"✓"):"–"}</button></td>`; }).join("");
     return `<tr><th scope="row" style="text-align:left;padding:4px 8px 4px 0;font-weight:700;color:var(--text);white-space:nowrap;position:sticky;left:0;background:var(--surface)">${esc(k.name)}${k.tw?" 🧤":""}</th>${zellen}
       <td class="te-summe" style="text-align:center;font-weight:800;color:var(--text2)" title="Turniere der Saison: bisher ${einsaetze[k.id]||0}, geplant ${geplant(k.id)}">${(einsaetze[k.id]||0)+geplant(k.id)}</td></tr>`; }).join("");
@@ -1638,7 +1638,7 @@ function teZeichnen(){
   if(TE.fokus){ const th=box.querySelector(`.te-kopf[data-tid="${TE.fokus}"]`); if(th&&th.scrollIntoView)try{ th.scrollIntoView({inline:"center",block:"nearest"}); }catch(e){} }
 }
 function teUmschalten(tid,kid){
-  if(TE.fest&&TE.fest[tid])return;
+  if(TE.fest&&TE.fest[tid]){ if(!TE.fest[tid][kid])teNachruecken(tid,kid); return; }   // v1038: gesendet – ein Kind mit Pause rückt nach
   const w=TE.wahl[tid]=TE.wahl[tid]||{}; w[kid]=!w[kid]; TE.geaendert=true; TE.ungespeichert.add(Number(tid)); teZeichnen();
 }
 /* ═══ v1038 · Nachrücken (Charles 14.12.2026, Entwurf freigegeben „So bauen“): „Ein Spieler hat abgesagt. Jetzt können wir
