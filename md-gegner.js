@@ -1583,12 +1583,13 @@ async function turnierEinteilungOpen(fokusTid){
   const kinder=(typeof KADER!=="undefined"?KADER:[]).filter(k=>k.aktiv!==false).map(k=>({id:kaderId(k),name:k.name,tw:!!k.tw})).filter(k=>k.id!=null);
   const tage=[...new Set(echt.map(t=>String(t.datum)+"__nom"))];
   const noms=tage.length?(await hole(`nominierungen?select=datum,data&datum=in.(${tage.map(encodeURIComponent).join(",")})`))||[]:[];
-  const rm=kommend.length?(await hole(`rueckmeldungen?select=termin_id,spieler_id,status&termin_id=in.(${kommend.map(t=>t.id).join(",")})`))||[]:[];
+  const rm=kommend.length?(await hole(`rueckmeldungen?select=termin_id,spieler_id,status,updated_at&termin_id=in.(${kommend.map(t=>t.id).join(",")})`))||[]:[];
   const nomVon=t=>{ const z=noms.find(n=>n.datum===String(t.datum)+"__nom"); return (z&&z.data&&typeof z.data==="object")?z.data:{}; };
   const status=(data,k)=>data[String(k.id)]||data[k.name]||null;
   const einsaetze={}; kinder.forEach(k=>einsaetze[k.id]=0);
   vergangen.forEach(t=>{ const dta=nomVon(t); kinder.forEach(k=>{ if(status(dta,k)==="dabei")einsaetze[k.id]++; }); });
   const zusagen={}; kommend.forEach(t=>zusagen[t.id]=rm.filter(x=>x.termin_id===t.id&&x.status==="zugesagt").map(x=>Number(x.spieler_id)).filter(id=>kinder.some(k=>k.id===id)));
+  const zuZeit={}; rm.filter(x=>x.status==="zugesagt").forEach(x=>{ (zuZeit[x.termin_id]=zuZeit[x.termin_id]||{})[Number(x.spieler_id)]=x.updated_at||""; });   // v1038: wer zuerst zugesagt hat
   /* gespeicherte Einteilung: Kinder in _ovr gelten als entschieden; gesendete Turniere bleiben unverändert */
   const gespeichert={}, fest={};
   kommend.forEach(t=>{ const dta=nomVon(t), ovr=(Array.isArray(dta._ovr)?dta._ovr:[]).map(x=>/^\d+$/.test(String(x))?Number(x):kidId(x));
@@ -1598,7 +1599,7 @@ async function turnierEinteilungOpen(fokusTid){
   });
   const vorschlag=teVorschlag(kommend,kinder,zusagen,einsaetze,fest);
   const wahl={}; kommend.forEach(t=>{ wahl[t.id]={...(vorschlag[t.id]||{}),...(gespeichert[t.id]||{})}; });
-  TE={turniere:kommend,kinder,zusagen,einsaetze,wahl,fest,geaendert:false,fokus:Number(fokusTid)||null,ungespeichert:new Set(kommend.filter(t=>!gespeichert[t.id]&&zusagen[t.id].length).map(t=>t.id))};
+  TE={turniere:kommend,kinder,zusagen,zuZeit,einsaetze,wahl,fest,geaendert:false,fokus:Number(fokusTid)||null,ungespeichert:new Set(kommend.filter(t=>!gespeichert[t.id]&&zusagen[t.id].length).map(t=>t.id))};
   teZeichnen();
 }
 function teZeichnen(){
@@ -1613,19 +1614,22 @@ function teZeichnen(){
       <div style="font-weight:800;color:var(--text)">${tag(t.datum)}</div>
       <div style="color:var(--text2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:110px;margin:0 auto">${esc(t.titel||"Turnier")}</div>
       <div class="te-zahl" style="font-weight:800;color:${n>p?"#b91c1c":"#334155"}">${n} von ${p}</div>
-      ${gesendet?`<div class="te-gesendet" style="color:#047857;font-weight:800">📣 gesendet</div>`
+      ${gesendet?`<div class="te-gesendet" style="color:#047857;font-weight:800">📣 gesendet</div>${(()=>{ const nr=teFrei(t,TE.zusagen,fest[t.id])?teNachruecker(t.id,TE.zusagen,fest[t.id],TE.zuZeit):[], k=nr.length?kinder.find(x=>x.id===nr[0]):null;
+          return k?`<button type="button" class="btn btn-p btn-sm te-nachruecken" onclick="teNachruecken(${t.id},${k.id})" style="min-height:44px;width:100%;justify-content:center;margin-top:4px;white-space:normal">➕ Nachrücken: ${esc(k.name)}</button>`:""; })()}`
         :`<button type="button" class="btn btn-sm te-senden" onclick="teSenden(${t.id})" style="min-height:44px;width:100%;justify-content:center;margin-top:4px">📣 Senden</button>`}</th>`; }).join("");
   const zeilen=kinder.map(k=>{ const zellen=turniere.map(t=>{
-      const zu=(zusagen[t.id]||[]).includes(k.id), an=!!(wahl[t.id]&&wahl[t.id][k.id]), zu_fest=!!fest[t.id], imTor=an&&wahl[t.id]&&(wahl[t.id]._tws||[wahl[t.id]._tw]).includes(k.id);   // v1018
+      const zu=(zusagen[t.id]||[]).includes(k.id), an=!!(wahl[t.id]&&wahl[t.id][k.id]), nachW=!!fest[t.id]&&!an&&teFrei(t,zusagen,fest[t.id])>0, zu_fest=!!fest[t.id]&&!nachW, imTor=an&&wahl[t.id]&&(wahl[t.id]._tws||[wahl[t.id]._tw]).includes(k.id);   // v1018
       if(!zu)return `<td style="text-align:center;color:var(--text3)" title="keine Zusage">–</td>`;
       return `<td style="text-align:center;padding:2px"><button type="button" class="te-zelle" data-tid="${t.id}" data-kid="${k.id}" aria-pressed="${an}" ${zu_fest?"disabled":""}
-        aria-label="${esc(k.name)}, ${esc(t.titel||"Turnier")} ${tag(t.datum)}: ${an?(imTor?"dabei im Tor":"dabei"):"diesmal Pause"}" onclick="teUmschalten(${t.id},${k.id})"
+        aria-label="${esc(k.name)}, ${esc(t.titel||"Turnier")} ${tag(t.datum)}: ${an?(imTor?"dabei im Tor":"dabei"):"diesmal Pause"}" onclick="${nachW?"teNachruecken":"teUmschalten"}(${t.id},${k.id})"
         style="width:44px;height:44px;border-radius:10px;font-weight:900;font-size:var(--s-text);cursor:${zu_fest?"default":"pointer"};border:1.5px solid ${an?"#047857":"#d97706"};background:${an?"#ecfdf5":"#fffbeb"};color:${an?"#047857":"#92400e"}">${an?(imTor?"🧤":"✓"):"–"}</button></td>`; }).join("");
     return `<tr><th scope="row" style="text-align:left;padding:4px 8px 4px 0;font-weight:700;color:var(--text);white-space:nowrap;position:sticky;left:0;background:var(--surface)">${esc(k.name)}${k.tw?" 🧤":""}</th>${zellen}
       <td class="te-summe" style="text-align:center;font-weight:800;color:var(--text2)" title="Turniere der Saison: bisher ${einsaetze[k.id]||0}, geplant ${geplant(k.id)}">${(einsaetze[k.id]||0)+geplant(k.id)}</td></tr>`; }).join("");
   box.innerHTML=`<p style="margin:0 0 10px;line-height:1.5">✓ dabei · 🧤 im Tor · – diesmal Pause · grau = keine Zusage. Tippen schaltet um. Rechts: Turniere der Saison je Kind (bisher und geplant).</p>
     <div style="overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--rand,#e2e8f0);border-radius:12px;padding:4px">
       <table style="border-collapse:collapse;font-size:var(--s-text)"><thead><tr><th scope="col" style="position:sticky;left:0;background:var(--surface)"></th>${kopf}<th scope="col" style="font-size:var(--s-klein);padding:0 6px">Saison</th></tr></thead><tbody>${zeilen}</tbody></table></div>
+    ${turniere.filter(t=>fest[t.id]&&teFrei(t,zusagen,fest[t.id])).map(t=>{ const nr=teNachruecker(t.id,zusagen,fest[t.id],TE.zuZeit); if(!nr.length)return "";
+      return `<div class="te-nachruecker" style="margin-top:10px;font-size:var(--s-text);color:var(--text);line-height:1.5"><b>Nachrücker ${tag(t.datum)}</b> (wer zuerst zugesagt hat):${nr.map((id,i)=>{ const k=kinder.find(x=>x.id===id), z=(TE.zuZeit[t.id]||{})[id]; return `<br>${i+1}. ${esc(k?k.name:"")}${z?" · zugesagt "+new Date(z).toLocaleString("de-DE",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}):""}`; }).join("")}</div>`; }).join("")}
     <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
       <button type="button" class="btn" onclick="teNeuVorschlagen()" style="flex:1;min-width:150px;min-height:48px;justify-content:center">🔄 Neu vorschlagen</button>
       <button type="button" class="btn btn-p" id="te-speichern" onclick="teSpeichern()" style="flex:1;min-width:150px;min-height:48px;justify-content:center">💾 Einteilung speichern</button></div>
@@ -1636,6 +1640,44 @@ function teZeichnen(){
 function teUmschalten(tid,kid){
   if(TE.fest&&TE.fest[tid])return;
   const w=TE.wahl[tid]=TE.wahl[tid]||{}; w[kid]=!w[kid]; TE.geaendert=true; TE.ungespeichert.add(Number(tid)); teZeichnen();
+}
+/* ═══ v1038 · Nachrücken (Charles 14.12.2026, Entwurf freigegeben „So bauen“): „Ein Spieler hat abgesagt. Jetzt können wir
+   nachnominieren. Immer der, der als Erster zugesagt hat.“ Nach dem Senden ist die Spalte fest; wird darin ein Platz frei (eine
+   Absage), schlägt die App das Kind mit Pause vor, das am frühesten zugesagt hat (rueckmeldungen.updated_at der Zusage). Ein
+   anderes Kind mit Pause lässt sich antippen. Nach der Rückfrage: Nominierung „dabei“ (Abgesagte mit „dabei“ werden „nicht“),
+   Push nur an diese Familie (push-send, art „nominierung“ mit nur:[id], Version 18). */
+function teFrei(t,zusagen,wahl){ const p=teKaderPlaetze(t); if(!p)return 0; return Math.max(0,p-(zusagen[t.id]||[]).filter(id=>wahl&&wahl[id]).length); }
+function teNachruecker(tid,zusagen,wahl,zuZeit){
+  const z=(zuZeit||{})[tid]||{};
+  return (zusagen[tid]||[]).filter(id=>!(wahl&&wahl[id])).sort((a,b)=>String(z[a]||"9999").localeCompare(String(z[b]||"9999"))||a-b);
+}
+async function nomNachrueckenSchreiben(t,kid,zusagenIds){
+  const z=await fetch(`${SB_URL}/rest/v1/nominierungen?datum=eq.${encodeURIComponent(t.datum+"__nom")}&select=data`,{headers:sbAuthHeaders()}).then(r=>r.ok?r.json():null).catch(()=>null);
+  if(!z)return null;
+  const alt=(z[0]&&z[0].data&&typeof z[0].data==="object")?{...z[0].data}:{};
+  const zu=new Set((zusagenIds||[]).map(Number)), ovr=new Set((Array.isArray(alt._ovr)?alt._ovr:[]).map(String));
+  Object.keys(alt).forEach(k=>{ if(/^\d+$/.test(k)&&alt[k]==="dabei"&&!zu.has(Number(k))){ alt[k]="nicht"; ovr.add(k); } });   // abgesagt: Platz frei
+  alt[String(kid)]="dabei"; ovr.add(String(kid)); alt._ovr=[...ovr].map(x=>/^\d+$/.test(x)?Number(x):x);
+  const w=await fetch(`${SB_URL}/rest/v1/nominierungen?on_conflict=datum`,{method:"POST",headers:{...sbAuthHeaders(),'Content-Type':'application/json','Prefer':'resolution=merge-duplicates'},body:JSON.stringify({datum:t.datum+"__nom",data:alt})}).catch(()=>null);
+  if(!w||!w.ok)return null;
+  const r=await fetch(`${SB_URL}/functions/v1/push-send`,{method:"POST",headers:{...sbAuthHeaders(),'Content-Type':'application/json'},body:JSON.stringify({art:"nominierung",termin_id:Number(t.id),nur:[Number(kid)]})}).catch(()=>null);
+  return r&&r.ok?(await r.json().catch(()=>({}))):{};
+}
+function nomNachrueckenFrage(t,name,platz,plaetze){
+  const dat=new Date(t.datum+"T00:00:00").toLocaleDateString("de-DE",{weekday:"short",day:"2-digit",month:"2-digit"});
+  return teFrage({emoji:"🏆",titel:`${name} rückt nach?`,unter:`${t.titel||"Turnier"} · ${dat} · Platz ${platz} von ${plaetze}`,
+    text:`Ein Platz ist frei geworden.\n\nNur die Familie von ${name} bekommt die Nachricht „🏆 Nachgerückt: … euer Kind ist am ${dat} dabei.“ Alle anderen bekommen nichts.`,
+    ja:"Nachrücken und Familie benachrichtigen",nein:"Abbrechen"});
+}
+async function teNachruecken(tid,kid){
+  const t=TE.turniere.find(x=>x.id===tid), k=TE.kinder.find(x=>x.id===kid); if(!t||!k||!TE.fest[tid])return;
+  const p=teKaderPlaetze(t), frei=teFrei(t,TE.zusagen,TE.fest[tid]); if(!frei){ toast("Der Kader ist voll","err"); return; }
+  if(!await nomNachrueckenFrage(t,k.name,p-frei+1,p))return;
+  const v=await nomNachrueckenSchreiben(t,kid,TE.zusagen[tid]);
+  if(!v){ toast("Nachrücken hat nicht geklappt – bitte noch einmal","err"); return; }
+  TE.fest[tid][kid]=true; (TE.wahl[tid]=TE.wahl[tid]||{})[kid]=true; teZeichnen();
+  toast(`✓ ${k.name} ist nachgerückt${v.familien!=null?" – Familie benachrichtigt":""}`);
+  if(typeof homeNominierung==="function")homeNominierung();
 }
 function teNeuVorschlagen(){
   const v=teVorschlag(TE.turniere,TE.kinder,TE.zusagen,TE.einsaetze,TE.fest);
@@ -1757,20 +1799,27 @@ async function homeNominierung(){
   const slot=document.getElementById("home-nominierung"); if(!slot)return;
   if(typeof sbToken!=="function"||!sbToken()){ slot.innerHTML=""; return; }
   const heute=isoLokal(), bis=isoLokal(new Date(Date.now()+28*864e5));
-  let tt=[], rm=[], kinder=0;
+  let tt=[], rm=[], kinder=0, frei=[];
   try{
     const r=await fetch(`${SB_URL}/rest/v1/termine?typ=eq.turnier&datum=gte.${heute}&datum=lte.${bis}&select=*&order=datum.asc`,{headers:sbAuthHeaders()});
     if(!r.ok){ slot.innerHTML=""; return; }
-    tt=(await r.json()).filter(t=>nomRelevant(t)&&!t.nominierung_gesendet_at);   // v1026 (Charles 11.12.): ist die Nominierung gesendet, verlässt die Karte „Für dich“
+    const alle=await r.json();
+    tt=alle.filter(t=>nomRelevant(t)&&!t.nominierung_gesendet_at);
+    frei=await nomFreiePlaetze(alle.filter(t=>nomRelevant(t)&&t.nominierung_gesendet_at&&t.wechsler!=null));   // v1038: Platz frei nach dem Senden   // v1026 (Charles 11.12.): ist die Nominierung gesendet, verlässt die Karte „Für dich“
     if(tt.length){
       const [a,b]=await Promise.all([fetch(`${SB_URL}/rest/v1/rueckmeldungen?termin_id=in.(${tt.map(t=>Number(t.id)).join(",")})&select=termin_id,status`,{headers:sbAuthHeaders()}),
         fetch(`${SB_URL}/rest/v1/kader?select=id&or=(aktiv.is.null,aktiv.eq.true)`,{headers:sbAuthHeaders()})]);
       rm=a.ok?await a.json():[]; kinder=b.ok?(await b.json()).length:0;
     }
   }catch(e){ slot.innerHTML=""; return; }
-  if(!tt.length){ slot.innerHTML=""; return; }
+  const freiHtml=frei.map(f=>`<div class="card nom-karte nom-frei" style="padding:12px 14px;margin-bottom:10px;border-left:4px solid #b45309">
+      <div style="font-size:var(--s-karte);font-weight:900;color:var(--text);overflow-wrap:anywhere">🏆 Platz frei: ${esc(f.t.titel||"Turnier")}</div>
+      <div style="font-size:var(--s-text);color:var(--text2);margin-top:3px">${esc(new Date(f.t.datum+"T00:00:00").toLocaleDateString("de-DE",{weekday:"short",day:"2-digit",month:"2-digit"}))} · ${f.frei>1?f.frei+" Plätze frei":"ein Platz frei"} · ${f.dabei} von ${f.plaetze} im Kader</div>
+      <button class="btn btn-p nom-nachruecken" type="button" onclick="nomNachrueckenKarte(${Number(f.t.id)},${Number(f.kid)})" style="width:100%;min-height:48px;justify-content:center;margin-top:10px">➕ ${esc(f.name)} rückt nach</button>
+      <button class="btn" type="button" onclick="turnierEinteilungOpen(${Number(f.t.id)})" style="width:100%;min-height:48px;justify-content:center;margin-top:8px">Einteilung ansehen</button></div>`).join("");
+  if(!tt.length){ slot.innerHTML=freiHtml; return; }
   const wt=["So","Mo","Di","Mi","Do","Fr","Sa"], dat=d=>{ const x=new Date(d+"T00:00:00"); return wt[x.getDay()]+" "+x.toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit"}); };
-  slot.innerHTML=tt.map(t=>{
+  slot.innerHTML=freiHtml+tt.map(t=>{
     const g=!!t.nominierung_gesendet_at, zu=rm.filter(x=>x.termin_id===t.id&&x.status==="zugesagt").length, offen=Math.max(0,kinder-rm.filter(x=>x.termin_id===t.id).length);
     const tz=Math.max(1,Number(t.teams)||1), pl=typeof kaderGroesse==="function"?kaderGroesse(t.spielform,t.wechsler,t.teams):null;
     const kopf=[dat(t.datum),tz+(tz>1?" Teams":" Team"),pl?pl+" Plätze":"alle Zugesagten",t.untergrund==="halle"?"🏟️ Halle":t.untergrund==="platz"?"🌳 Platz":""].filter(Boolean).join(" · ");
@@ -1788,6 +1837,35 @@ async function homeNominierung(){
         <div style="font-size:var(--s-klein);color:var(--text2);margin-top:6px;line-height:1.45">Erst nach dem Senden erfahren die Eltern die Einteilung und der Turnier-Chat öffnet.</div>
         <button class="btn btn-p" type="button" onclick="${los}" style="width:100%;min-height:48px;justify-content:center;margin-top:10px"><i class="ti ti-trophy" aria-hidden="true"></i>${t.wechsler!=null?"Einteilen und senden":"Senden – alle Zugesagten dabei"}</button></div>`;
   }).join("");
+}
+/* v1038: gesendete Turniere mit freiem Platz und einem Nachrücker – je Turnier der Erste (wer zuerst zugesagt hat) */
+async function nomFreiePlaetze(tt){
+  if(!tt||!tt.length)return [];
+  try{
+    const [a,b]=await Promise.all([fetch(`${SB_URL}/rest/v1/rueckmeldungen?termin_id=in.(${tt.map(t=>Number(t.id)).join(",")})&status=eq.zugesagt&select=termin_id,spieler_id,updated_at`,{headers:sbAuthHeaders()}),
+      fetch(`${SB_URL}/rest/v1/nominierungen?select=datum,data&datum=in.(${tt.map(t=>encodeURIComponent(t.datum+"__nom")).join(",")})`,{headers:sbAuthHeaders()})]);
+    if(!a.ok||!b.ok)return [];
+    const rm=await a.json(), noms=await b.json(), kader=(typeof KADER!=="undefined"?KADER:[]).filter(k=>k.aktiv!==false);
+    return tt.map(t=>{
+      const n=noms.find(x=>x.datum===t.datum+"__nom"), d=(n&&n.data)||{}, plaetze=teKaderPlaetze(t);
+      const zu=rm.filter(x=>x.termin_id===t.id).map(x=>Number(x.spieler_id)).filter(id=>kader.some(k=>kaderId(k)===id));
+      const wahl={}; zu.forEach(id=>wahl[id]=d[String(id)]==="dabei");
+      const zuZeit={[t.id]:{}}; rm.filter(x=>x.termin_id===t.id).forEach(x=>zuZeit[t.id][Number(x.spieler_id)]=x.updated_at||"");
+      const frei=teFrei(t,{[t.id]:zu},wahl), nr=frei?teNachruecker(t.id,{[t.id]:zu},wahl,zuZeit):[];
+      const k=nr.length?kader.find(x=>kaderId(x)===nr[0]):null;
+      return k?{t,kid:nr[0],name:k.name,frei,plaetze,dabei:plaetze-frei,zu}:null;
+    }).filter(Boolean);
+  }catch(e){ return []; }
+}
+async function nomNachrueckenKarte(tid,kid){
+  const tt=await fetch(`${SB_URL}/rest/v1/termine?id=eq.${Number(tid)}&select=*`,{headers:sbAuthHeaders()}).then(r=>r.ok?r.json():[]).catch(()=>[]);
+  const f=(await nomFreiePlaetze(tt||[])).find(x=>x.kid===Number(kid));
+  if(!f){ toast("Der Platz ist schon vergeben – Einteilung ansehen","err"); if(typeof homeNominierung==="function")homeNominierung(); return; }
+  if(!await nomNachrueckenFrage(f.t,f.name,f.dabei+1,f.plaetze))return;
+  const v=await nomNachrueckenSchreiben(f.t,f.kid,f.zu);
+  if(!v){ toast("Nachrücken hat nicht geklappt – bitte noch einmal","err"); return; }
+  toast(`✓ ${f.name} ist nachgerückt${v.familien!=null?" – Familie benachrichtigt":""}`);
+  homeNominierung();
 }
 async function nomZumChat(tid){
   const raum=await nomRaumId(tid);
