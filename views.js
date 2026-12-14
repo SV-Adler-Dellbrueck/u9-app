@@ -1607,7 +1607,7 @@ async function backupExport(){
                 /* v679: Tagebuch als Arbeitsmittel – Konsequenzen und To-dos je Punkt, Kinder je
                    Eintrag, die nie wieder vergebenen Buchstaben. ki_nachbereitung_lauf ist nur ein
                    Tageszähler (nur service_role) und gehört nicht in die Sicherung. */
-                "tagebuch_punkt","tagebuch_kind","kader_alias_vergeben","termin_anhang","abzeichen_meldung","tee_kanne","tee_staffel_log","tee_extra",
+                "tagebuch_punkt","tagebuch_kind","kader_alias_vergeben","termin_anhang","abzeichen_meldung","tee_kanne","tee_staffel_log","tee_extra","tee_vormerkung",
                 /* v1001: Mitfahrt gesucht – Anfragen mit Abholadresse (am Tag nach dem Termin gelöscht) und „Nein“ je Konto. */
                 "mitfahrt_anfrage","mitfahrt_nein"];   // v636: fehlte (geschrieben über sbQueuedPost, die v603-Prüfung sah es nicht)
   const dump={_meta:{app:"U9 Adler Dellbrück",exported_at:new Date().toISOString(),tables,

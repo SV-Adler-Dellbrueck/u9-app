@@ -459,3 +459,18 @@ psql -X -d t -f tests/sql/v1033-tee-absage.sql
 Erwartet: Absage von Kind A trägt Kanne 1 aus (Termin leer, Staffel-Eintrag weg), Kanne 2 bleibt; „unsicher“ ändert nichts,
 „krank“ trägt Kanne 2 aus; nach Beginn des Termins ändert eine Absage nichts. Gegenprobe ohne Migration: beide Kannen bleiben
 eingetragen.
+
+## v1034 · Tee-Kanne vormerken
+
+```bash
+createdb t && for f in tests/sql/supabase-attrappe.sql tests/sql/v981-vorher.sql supabase/migrations/20261127_v981_tee_kannen.sql \
+    tests/sql/v1028-vorher.sql supabase/migrations/20261211_v1028_tee_staffel.sql supabase/migrations/20261213_v1033_tee_absage.sql \
+    tests/sql/v1034-vorher.sql supabase/migrations/20261214_v1034_tee_vormerken.sql supabase/migrations/20261214_v1034_tee_vormerken.sql; do
+  psql -X -q -v ON_ERROR_STOP=1 -d t -f $f || break; done
+psql -X -d t -f tests/sql/v1034-tee-vormerken.sql
+```
+
+Erwartet: Familie A merkt vor (1, mein, Kanne 1), doppelt bleibt 1; Familie C mit Kanne darf nicht; Familie B merkt vor (2, ohne
+Kanne); Familie D: voll; die Tabelle liest nur der Trainer (0). Absage von Kind B löscht die Vormerkung (1). Vor Beginn keine
+Zuteilung (0); mit Beginn bekommt Familie A Kanne 1 (Stand „zugeteilt“, Kanne 1), Familie D nimmt Kanne 2 am Platz. Die
+Cron-Funktion läuft ohne Fehler. Drei Fehlermeldungen sind gewollt. Gegenprobe ohne Migration: Funktionen fehlen.
