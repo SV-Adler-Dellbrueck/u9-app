@@ -551,7 +551,9 @@ const EP_RSVP={zugesagt:{lbl:"Zusage",emo:"👍",col:"#047857"},unsicher:{lbl:"U
    (ruhig, wie die Terminkarte seit v780), ein Haken vor der gewählten Antwort, aria-pressed und
    ein Name für Vorleseprogramme. `vorab` hebt „Zusage“ hervor, solange nichts gewählt ist. */
 function elternAntwortKnopf(o){
-  const c=EP_RSVP[o.s], on=!!o.on, vor=!on&&o.vorab&&o.s==="zugesagt";
+  /* v1033 · Feedback einer Mutter (14.12.2026): „Bei mir stand das Turnier die ganze Zeit schon auf ‚Zusage‘ und war farbig hinterlegt.“
+     Der gefüllte Vorschlag (vorab) sah aus wie eine gegebene Zusage – ohne Antwort sind jetzt alle Knöpfe weiß mit Rand. */
+  const c=EP_RSVP[o.s], on=!!o.on, vor=false;
   return `<button type="button"${o.klasse?` class="${o.klasse}"`:""} onclick="${o.act}" aria-pressed="${on}" aria-label="${esc(o.name||"Kind")}: ${c.lbl}" style="flex:1;min-width:0;min-height:44px;padding:6px 3px;border-radius:12px;border:1.5px solid ${on?c.col:(vor?"var(--blue)":"var(--rand-bedien)")};background:${on?c.col:(vor?"var(--blue)":"#fff")};color:${on||vor?"#fff":"#334155"};font-family:inherit;font-size:var(--s-klein);font-weight:700;line-height:1.15;white-space:nowrap;cursor:pointer">${on?"✓ ":""}${c.lbl}</button>`;
 }
 
@@ -1234,6 +1236,7 @@ async function elternDashLoad(){
           ${kd.nr!=null?`<span style="color:var(--text3);font-weight:600;font-size:var(--s-text)">#${kd.nr}</span>`:""}
           <span style="margin-left:auto;font-size:var(--s-klein);font-weight:700;color:${st?EP_RSVP[st].col:(giltZu?"#475569":"#b45309")}">${st?EP_RSVP[st].emo+" "+EP_RSVP[st].lbl:(giltZu?"✓ "+EL_GILT_TEXT:"❗ offen")}</span>
         </div>
+        ${!st&&!giltZu?`<div class="el-keine-antwort" role="note" style="font-size:var(--s-text);font-weight:800;color:#b45309;margin:0 0 6px">❗ Noch keine Antwort – bitte zu- oder absagen</div>`:""}
         <div style="display:flex;gap:6px">${btns}</div>
         ${cur&&cur.kommentar?`<div style="font-size:var(--s-klein);color:#64748b;margin-top:3px">„${esc(cur.kommentar)}"</div>`:""}
         <!-- v1001: der Knopf „🚗 Fahrgemeinschaft“ je Kind ist in die Mitfahr-Zeile der Karte gewandert (mfZeileHtml) -->
@@ -4148,7 +4151,7 @@ function elternTurniereObenHtml(turniere,kids,antworten){
     const jeKind=kinder.map(k=>{ const kd=k.kader||{};
       const knopf=x=>elternAntwortKnopf({s:x,on:false,act:`elternRsvp(${Number(t.id)},${Number(k.spieler_id)},'${x}')`,name:kd.name,vorab:true});
       return `<div style="margin-top:8px">${kids.length>1?`<div style="font-weight:700;font-size:var(--s-text);margin-bottom:4px">${esc(kd.name||"Kind")}</div>`:""}
-        <div style="display:flex;gap:6px">${knopf("zugesagt")}${knopf("abgesagt")}</div></div>`; }).join("");
+        <div class="el-keine-antwort" role="note" style="font-size:var(--s-text);font-weight:800;color:#b45309;margin:0 0 6px">❗ Noch keine Antwort – bitte zu- oder absagen</div><div style="display:flex;gap:6px">${knopf("zugesagt")}${knopf("abgesagt")}</div></div>`; }).join("");
     return `<div class="tu-oben-zeile" data-termin="${Number(t.id)}"${i>=SICHTBAR?" hidden":""} style="border-top:1px solid var(--rand,#e2e8f0);margin-top:10px;padding-top:10px">
       <div style="font-size:var(--s-text);font-weight:800">🏆 ${esc(t.titel||t.gegner||"Turnier")}</div>
       <div style="font-size:var(--s-klein);color:#475569">${wtag} ${d.toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit",year:"numeric"})}${zeit?" · "+zeit:""}${t.ort?" · "+esc(t.ort):""}</div>
