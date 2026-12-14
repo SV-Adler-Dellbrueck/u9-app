@@ -2635,7 +2635,28 @@ async function teeExtraSetzen(terminId,an){
   if(an){ try{navigator.vibrate&&navigator.vibrate(30);}catch(x){} if(typeof adlerDank==="function")adlerDank(); }
   _teeNeu(terminId);
 }
-function teeKannenHtml(t,stand,kommt,extra){
+/* v1034 · Charles 13./14.12.2026 (Entwurf freigegeben): Eine Kanne lässt sich im Voraus vormerken – „Wir nehmen nach diesem Termin eine
+   Kanne mit“. Mit Beginn teilt die Datenbank die erste freie Kanne der ersten Vormerkung zu (tee_vormerk_stand, tee_kanne_nehmen, Cron).
+   vm = tee_vormerk_stand(): {anzahl, mein, zugeteilt, kanne}. */
+async function teeVormerkStand(t){
+  const e=await _teeRpc("tee_vormerk_stand",{p_termin_id:Number(t.id)});
+  return e.ok&&e.v&&typeof e.v==="object"&&!Array.isArray(e.v)&&"anzahl" in e.v?e.v:null;
+}
+async function teeVormerken(terminId,an){
+  const e=await _teeRpc("tee_vormerken",{p_termin_id:Number(terminId),p_an:!!an});
+  if(!e.ok){ toast(e.netz?"Kein Netz – nochmal versuchen":"Vormerken geht gerade nicht – vielleicht sind schon zwei Familien vorgemerkt","err"); _teeNeu(terminId); return; }
+  if(an){ try{navigator.vibrate&&navigator.vibrate(30);}catch(x){} if(typeof adlerDank==="function")adlerDank(); }
+  _teeNeu(terminId);
+}
+function teeVormerkHtml(t,vm,kommt,begonnen){
+  if(!vm||begonnen)return "";
+  const n=Number(vm.anzahl)||0, tid=Number(t.id), wort=teeTypWort(t);
+  const zeile=n?`<div class="tee-vormerk" style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px"><span>Nach dem ${esc(wort)}</span><span class="tee-chip" style="flex:none;font-size:var(--s-klein);font-weight:700;border-radius:99px;padding:3px 10px;border:1.5px solid #15803d;color:#166534;background:#f0fdf4">${n} von 2 vorgemerkt</span></div>`:"";
+  if(vm.mein)return `<div class="tee-vormerk-mein" style="margin-top:8px;font-weight:700">🙋 Ihr nehmt nach dem ${esc(wort)} eine Kanne mit.</div><div>${vm.kanne?`Mit Beginn bekommt ihr <b>Kanne ${Number(vm.kanne)}</b> – sie kommt mit Tee.`:"Kommt eine Kanne mit oder steht eine am Platz, bekommt ihr sie mit Beginn."}</div>${zeile}<button class="btn tee-vormerk-weg" onclick="teeVormerken(${tid},false)" style="width:100%;justify-content:center;margin-top:8px;min-height:48px">Doch nicht – Vormerkung zurücknehmen</button>`;
+  if(!kommt||n>=2)return zeile;
+  return zeile+`<button class="btn btn-p tee-vormerk-an" onclick="teeVormerken(${tid},true)" style="width:100%;justify-content:center;margin-top:8px;min-height:48px">🙋 Wir nehmen nach dem ${esc(wort)} eine Kanne mit</button>`;
+}
+function teeKannenHtml(t,stand,kommt,extra,vm){
   if(!stand||!stand.length)return "";
   const mein=stand.find(k=>k.mein), begonnen=teeBegonnen(t), tid=Number(t.id);
   const ex=teeExtraHtml(t,extra,kommt);
@@ -2662,7 +2683,8 @@ function teeKannenHtml(t,stand,kommt,extra){
   const text=darf&&frei?"Wer nimmt heute eine Kanne mit Bechern mit, spült alles und bringt beim nächsten Termin warmen Tee mit? Ganz freiwillig."
     :kommen.length?`Nach dem ${teeTypWort(t)} kann jemand Kanne ${kommen.join(" oder ")} für das nächste Mal übernehmen.`
     :"Ab Beginn des Termins kann eine Familie, deren Kind dabei ist, eine Kanne mit Bechern mitnehmen – ganz freiwillig.";
-  return box(`${kopf("Tee-Staffel")}${text}${zeilen}${darf&&frei?knopf(`Ich nehme ${TEE_KANNE(frei.nr)} mit`,`teeKanneNehmen(${Number(frei.nr)},${tid})`,true):""}`,"tee-kannen");
+  const vmh=teeVormerkHtml(t,vm,kommt,begonnen);
+  return box(`${kopf("Tee-Staffel")}${text}${zeilen}${vmh}${darf&&frei?knopf(`Ich nehme ${TEE_KANNE(frei.nr)} mit`,`teeKanneNehmen(${Number(frei.nr)},${tid})`,true):""}`,/tee-vormerk-mein/.test(vmh)?"tee-vormerk-box-mein":"tee-kannen");
 }
 /* v1028: eine Box für beide Orte – Startkarte (tee-card) und Termin-Fenster (td-tee). Auf der Startkarte bleibt die bloße
    Übersicht eine Zeile zum Aufklappen (v926: Seite kurz halten); offen steht, was die Familie jetzt tun kann oder was kommt. */
@@ -2670,12 +2692,13 @@ async function teeKachelLoad(t,slotId){
   const slot=document.getElementById(slotId); if(!slot)return;
   if(!teeTermin(t)||(typeof terminVorbei==="function"&&terminVorbei(t))){ slot.innerHTML=""; return; }
   _teeOffen[Number(t.id)]=t;
-  let stand=null, kommt=false, extra=null;
+  let stand=null, kommt=false, extra=null, vm=null;
+  try{ vm=await teeVormerkStand(t); }catch(e){}   // v1034: zuerst – nach Beginn teilt sie Vormerkungen zu
   try{ [stand,kommt,extra]=await Promise.all([teeKannenStand(),teeKindKommt(t),teeExtraStand(t)]); }catch(e){}
   const pre=slotId==="td-tee"?"tee-":"hk-tee-inhalt-";
-  const h=teeKannenHtml(t,stand,kommt,extra).replace(/id="tee-/g,`id="${pre}`);
+  const h=teeKannenHtml(t,stand,kommt,extra,vm).replace(/id="tee-/g,`id="${pre}`);
   if(!h){ slot.innerHTML=""; return; }
-  const offen=slotId==="td-tee"||/-mein"/.test(h)||/teeKanneNehmen\(/.test(h)||/kommt mit Tee/.test(h)||/tee-extra-mein/.test(h);
+  const offen=slotId==="td-tee"||/-mein"/.test(h)||/teeKanneNehmen\(/.test(h)||/kommt mit Tee/.test(h)||/tee-extra-mein/.test(h)||/tee-vormerk-/.test(h);
   if(offen){ slot.innerHTML=slotId==="td-tee"?h:`<div id="hk-tee">${h}</div>`; return; }
   const unterwegs=(stand||[]).filter(k=>!k.frei).length;
   slot.innerHTML=`<details class="tk-erledigt" id="hk-tee" style="margin-top:10px"><summary>🫖 Tee-Staffel: ${unterwegs?unterwegs+" unterwegs":"beide Kannen am Platz"}</summary>${h}</details>`;

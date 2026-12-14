@@ -1,6 +1,6 @@
 # Adler-App – Übersicht der Funktionen und Features
 
-**Stand:** App-Version v1033 (v1033: Die Kabine hält die Zurück-Taste fest – raus nur mit dem Code, sonst ein Hinweis; ohne Rückmeldung ist kein Antwortknopf mehr farbig vorgeschlagen, dafür steht „❗ Noch keine Rückmeldung – bitte zu- oder absagen“ (Startkarte, Turniere; Training gilt weiter als zugesagt); bei Absage oder Krankmeldung trägt die Datenbank die Tee-Kanne für diesen Termin aus; die eingeklappte Betreuungs-Zeile sagt „· Wir bleiben auch ›“. Davor v1032: „Wie war's?“ mit Übungen samt Ziel, eigene Tee-Kanne zusätzlich.)
+**Stand:** App-Version v1034 (v1034: Tee-Staffel – eine Familie ohne Kanne, deren Kind kommt, kann im Voraus „Wir nehmen nach dem Training eine Kanne mit“ vormerken (höchstens zwei je Termin, alle sehen die Zahl); mit Beginn bekommt die erste Vormerkung die erste freie Kanne (beim Öffnen, beim „Ich nehme mit“ mit Vorrang, sonst alle fünf Minuten automatisch); Absage löscht die Vormerkung. Davor v1033: Kabine hält die Zurück-Taste, keine vorgeschlagene Zusage, Tee-Kanne bei Absage, Betreuungs-Zeile.)
 
 Die Adler-App ist die Team-App der U9 des SV Adler Dellbrück. Sie läuft als Progressive Web App im Browser und lässt sich auf jedem Handy wie eine App installieren. Ein Codebestand bedient drei Zugänge: das **Trainerteam**, die **Eltern** und – über einen abgesicherten Kinder-Modus – die **Kinder** selbst. Dazu kommen öffentliche Seiten, die ohne Anmeldung funktionieren (Liveticker, Turnierseite). Das Adler Nest ist seit v733 nur noch nach der Anmeldung lesbar.
 
