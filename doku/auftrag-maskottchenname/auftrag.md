@@ -1,5 +1,7 @@
 # Auftrag: Name des Maskottchens aus einem Feld (nächste freie Version)
 
+> **Hinweis 15.12.2026:** Die hier genannte Stimme „Lennart“ hat ihr Sprecher in der ElevenLabs-Bibliothek abgeschaltet. Neue feste Adler-Stimme ist „Adler – SV Adler Dellbrück“ (voice_id `flNMYHr1z2eCNAZx82CO`, eleven_v4). Bestehende Lennart-Aufnahmen bleiben gültig, neue Vertonungen nur mit der neuen Stimme. Dieses Auftragspaket bleibt als historischer Stand unverändert.
+
 **Stand:** 06.12.2026 · **Freigabe:** Prüfung beauftragt von Charles (06.12.2026), Umsetzung erst auf sein Wort. Dieses Paket ist das Ergebnis einer reinen Prüfung; gebaut ist nichts.
 
 ## Ziel

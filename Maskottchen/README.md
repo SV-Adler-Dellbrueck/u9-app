@@ -1,6 +1,6 @@
 # Maskottchen: der Adler
 
-Der Adler ist das feste Wappentier der Adler-App, des Adler Nest und aller Feste (Beschluss 21.11.2026). Er bleibt über die Jahre derselbe und wird nur über Zubehör und Posen verändert, nie neu erfunden. Er spricht mit der Stimme „Lennart“ (ElevenLabs).
+Der Adler ist das feste Wappentier der Adler-App, des Adler Nest und aller Feste (Beschluss 21.11.2026). Er bleibt über die Jahre derselbe und wird nur über Zubehör und Posen verändert, nie neu erfunden. Er spricht mit der Stimme „Adler – SV Adler Dellbrück“ (ElevenLabs, eigene entworfene Stimme, voice_id flNMYHr1z2eCNAZx82CO, Modell eleven_v4; seit 15.12.2026 – vorher „Lennart“, vom Sprecher in der Bibliothek abgeschaltet; bestehende Lennart-Aufnahmen bleiben gültig).
 
 Dieser Ordner enthält nur den Adler, keine Kinderdaten und keine Fotos. Das Repo ist öffentlich und soll es auch hier bleiben.
 

@@ -1,7 +1,7 @@
-# Sprechtexte für die Vertonung mit „Lennart – Energetic“
+# Sprechtexte für die Vertonung mit der Adler-Stimme
 
 Erzeugt mit `node tools/quiz-audio-namen.js --liste --schreiben` aus `data.js` und `uebungen/kinderfragen.json` (Stand 2026-11-22-1).
-Stimme: Maskottchen-Stimme „Lennart – Energetic“ (ElevenLabs, eleven_v4), Beschluss 21.11.2026. Ziel-Dateinamen = Hash des Sprechtexts; ändert sich ein Text, ändert sich der Name.
+Stimme: Maskottchen-Stimme „Adler – SV Adler Dellbrück“ (ElevenLabs, eleven_v4, flNMYHr1z2eCNAZx82CO), Beschluss 15.12.2026; bisherige Aufnahmen mit „Lennart – Energetic“ bleiben gültig. Ziel-Dateinamen = Hash des Sprechtexts; ändert sich ein Text, ändert sich der Name.
 
 ## 1 Taktik-Quiz – 120 Szenarien (Ziel: `audio/quiz/`)
 
@@ -347,4 +347,4 @@ Der Moin-Gruß der Eltern-Startseite (🔊 in der Sprechblase).
 
 ---
 
-**Vertonung offen – Texte von Charles freigeben lassen, dann im Projekt-Chat mit ElevenLabs/Lennart erzeugen.**
+**Vertonung offen – Texte von Charles freigeben lassen, dann mit der Action „Vertonung Adler-Stimme“ erzeugen.**

@@ -1,5 +1,7 @@
 # Auftragspaket: Kinderfragen nach Leitfragen – „Adler-Schule“, Leitfragen 1–6
 
+> **Hinweis 15.12.2026:** Die hier genannte Stimme „Lennart“ hat ihr Sprecher in der ElevenLabs-Bibliothek abgeschaltet. Neue feste Adler-Stimme ist „Adler – SV Adler Dellbrück“ (voice_id `flNMYHr1z2eCNAZx82CO`, eleven_v4). Bestehende Lennart-Aufnahmen bleiben gültig, neue Vertonungen nur mit der neuen Stimme. Dieses Auftragspaket bleibt als historischer Stand unverändert.
+
 Repo `SV-Adler-Dellbrueck/u9-app`, Stand 21.11.2026. Gilt zusammen mit `CLAUDE.md` und dem
 Paket `doku/auftrag-taktikquiz-3plus1-funino` (Feld je Spielform, Schritt 1, wird hier
 mitbenutzt).

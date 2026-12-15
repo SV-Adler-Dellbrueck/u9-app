@@ -1,5 +1,7 @@
 # Weihnachtsvideo U9 I: Rahmentexte (Entwurf v1, 22.11.2026)
 
+> **Hinweis 15.12.2026:** Die hier genannte Stimme „Lennart“ hat ihr Sprecher in der ElevenLabs-Bibliothek abgeschaltet. Neue feste Adler-Stimme ist „Adler – SV Adler Dellbrück“ (voice_id `flNMYHr1z2eCNAZx82CO`, eleven_v4). Bestehende Lennart-Aufnahmen bleiben gültig, neue Vertonungen nur mit der neuen Stimme. Dieses Auftragspaket bleibt als historischer Stand unverändert.
+
 Sprecher ist der Comic-Adler mit Weihnachtsmütze, Stimme „Lennart“ (ElevenLabs), langsames Tempo. Keine Kindernamen in diesen Texten. Das Video läuft am 07.12.2026 im Vereinsheim.
 
 Quellen: Terminplan und Bewertungen aus dem App-Export (Stand 21.11.2026), Adler Nest Ausgabe 01. Mit [prüfen] markierte Stellen bestätigt Charles vor dem Einsprechen. Die Texte sind noch nicht für ElevenLabs v4 optimiert (Ziffern, Pausen, Betonung folgt).

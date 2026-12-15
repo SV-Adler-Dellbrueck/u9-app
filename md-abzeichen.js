@@ -7,7 +7,7 @@
 ═══════════════════════════════════ */
 /*ABZEICHEN-TEXTE-ANFANG*/
 /* v962 · Charles 24.11.: „Die ganze Akademie auch in Kindersprache. Und einfach und gut zu lesen.“ – kurze Sätze, „-mal“ statt „×“,
-   Bronze bekommt wie Silber Schritte und einen Tipp. Zwischen den Marken liest auch tools/quiz-audio-namen.js (Lennart, audio/schule/). */
+   Bronze bekommt wie Silber Schritte und einen Tipp. Zwischen den Marken liest auch tools/quiz-audio-namen.js (Adler-Stimme, audio/schule/). */
 const TECHNIK_ABZEICHEN=[
   {id:"ab_jonglier",emo:"🤹",name:"Ball-Jongleur",desc:"Halte den Ball 5-mal hoch. Er darf nicht runterfallen.",schritte:["Lass den Ball auf deinen Fuß fallen.","Tipp ihn wieder nach oben.","Schaffst du das 5-mal hintereinander?"],tipp:"Fang mit einem Mal an. Dann zwei. Dann drei."},
   {id:"ab_beidfuss",emo:"🦶",name:"Beidfüßer",desc:"Schieß 10-mal mit rechts und 10-mal mit links gegen eine Wand.",schritte:["Stell dich vor eine Wand.","Schieß 10-mal mit dem rechten Fuß.","Dann 10-mal mit dem linken Fuß."],tipp:"Der schwache Fuß wird stark, wenn du ihn oft benutzt."},
@@ -37,7 +37,7 @@ const TECHNIK_SILBER=[
   {id:"ab2_abschirmen",emo:"🛡️",name:"Ball behalten",desc:"Behalte den Ball 30 Sekunden. Mama oder Papa will ihn haben.",schritte:["Mama oder Papa versucht, an den Ball zu kommen. Ohne zu schubsen.","Stell deinen Körper zwischen den Ball und Mama oder Papa.","Behalte den Ball 30 Sekunden lang."],tipp:"Mach die Arme ein bisschen breit. Der Ball bleibt weit weg vom anderen."},
   {id:"ab2_tennis",emo:"🎾",name:"Fußball-Tennis",desc:"Spielt euch den Ball 10-mal über eine Linie zu. Nur mit dem Fuß.",schritte:["Legt eine Linie zwischen euch. Zum Beispiel ein Seil oder Schuhe.","Spielt euch den Ball über die Linie zu. Er darf einmal aufkommen.","Schafft ihr 10-mal hin und her?"],tipp:"Nur mit dem Fuß und dem Oberschenkel. Nicht mit dem Kopf."}
 ];
-/* Was Lennart zu einem Abzeichen sagt (dieselbe Funktion nutzt tools/quiz-audio-namen.js für die Dateinamen). */
+/* Was die Adler-Stimme zu einem Abzeichen sagt (dieselbe Funktion nutzt tools/quiz-audio-namen.js für die Dateinamen). */
 function abzeichenSprechtext(a){ return [a.name+".",...(a.schritte||[a.desc]),a.tipp?("Mein Tipp: "+a.tipp):""].filter(Boolean).join(" "); }
 /*ABZEICHEN-TEXTE-ENDE*/
 const ABZ_SILBER_AB=8;
@@ -122,7 +122,7 @@ function abzeichenDetail(id,spielerId,kidsMode){
     ${(skill&&!an&&!kidsMode&&!skillAbnahmeDarf())?`<div class="abz-fertig" style="font-weight:400">⭐ Skill des Monats: Abgenommen wird beim Training von einem Trainer.</div>`:""}
     ${(!an&&!kidsMode&&Number(spielerId)&&(!skill||skillAbnahmeDarf()))?`<button type="button" class="btn btn-p" onclick="document.getElementById('abz-detail')?.remove();abzeichenAward(${Number(spielerId)},'${a.id}',null,'${silber?"abzeichen_silber":"abzeichen"}')" style="width:100%;min-height:56px;margin-top:10px;justify-content:center"><i class="ti ti-check"></i>Als geschafft eintragen</button>`:""}`;
 }
-/* v962: Lennart liest vor (audio/schule/<hash>.mp3 über kfVorlesen aus quiz.js); fehlt die Aufnahme oder quiz.js, die Gerätestimme. */
+/* v962: Die Adler-Stimme liest vor (audio/schule/<hash>.mp3 über kfVorlesen aus quiz.js); fehlt die Aufnahme oder quiz.js, die Gerätestimme. */
 function abzeichenVorlesen(k){
   const text=k.dataset.text||"", ton=k.querySelector(".abz-ton");
   if(typeof kfVorlesen==="function"){ kfVorlesen([text],ton,()=>text); return; }

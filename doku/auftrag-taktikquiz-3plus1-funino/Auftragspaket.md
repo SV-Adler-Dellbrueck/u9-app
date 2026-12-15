@@ -1,5 +1,7 @@
 # Auftragspaket: Taktik-Quiz – 3+1 und FUNiño, Korrekturen am Bestand
 
+> **Hinweis 15.12.2026:** Die hier genannte Stimme „Lennart“ hat ihr Sprecher in der ElevenLabs-Bibliothek abgeschaltet. Neue feste Adler-Stimme ist „Adler – SV Adler Dellbrück“ (voice_id `flNMYHr1z2eCNAZx82CO`, eleven_v4). Bestehende Lennart-Aufnahmen bleiben gültig, neue Vertonungen nur mit der neuen Stimme. Dieses Auftragspaket bleibt als historischer Stand unverändert.
+
 Repo `SV-Adler-Dellbrueck/u9-app`, Stand 21.11.2026. Gilt zusammen mit `CLAUDE.md`.
 Fachliche Grundlage: `entscheidungen.md` (privates Repo), Einträge vom 16.09.2026
 („3+1: Raute ohne Aufpasser“, „FUNiño: Dreieck ohne Jäger, Rollen wandern“) und der

@@ -2,7 +2,7 @@
 # Derselbe Lauf, den CLAUDE.md vor jedem Versionssprung verlangt: Parsen aller Dateien, Ladearchitektur,
 # Prüfungen am gerenderten DOM mit Supabase-Attrappe. Keine Zugangsdaten, keine Datenbank, kein Netz zur App.
 # Grün heißt: alle Prüfungen bestanden. Rot: der Befund steht im Log unter „Prüflauf“ (Abschnitt „Befund(e)“).
-# Bekannter Sonderfall: Ein neuer Text der Adler-Akademie ist rot (v567), bis die Action „Vertonung Lennart“
+# Bekannter Sonderfall: Ein neuer Text der Adler-Akademie ist rot (v567), bis die Action „Vertonung Adler-Stimme“
 # nach dem Merge die Aufnahme erzeugt hat – das ist dann ein Hinweis, kein Fehler im Code.
 name: Prüflauf
 

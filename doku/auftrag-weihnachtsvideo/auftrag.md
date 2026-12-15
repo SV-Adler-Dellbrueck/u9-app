@@ -1,5 +1,7 @@
 # Auftrag: Hinrunden-Rückblick als Video für die Weihnachtsfeier U9 I
 
+> **Hinweis 15.12.2026:** Die hier genannte Stimme „Lennart“ hat ihr Sprecher in der ElevenLabs-Bibliothek abgeschaltet. Neue feste Adler-Stimme ist „Adler – SV Adler Dellbrück“ (voice_id `flNMYHr1z2eCNAZx82CO`, eleven_v4). Bestehende Lennart-Aufnahmen bleiben gültig, neue Vertonungen nur mit der neuen Stimme. Dieses Auftragspaket bleibt als historischer Stand unverändert.
+
 ## Ziel
 Ein Video (MP4, 16:9, 1920x1080) für die Weihnachtsfeier am 07.12.2026 im Vereinsheim (Beamer oder TV). Der Comic-Adler mit Weihnachtsmütze führt durch Rückblick, eine Karte je Kind, Ausblick und Dank an die Eltern. Das Video ist für die Feier gedacht, nicht für die Öffentlichkeit.
 
