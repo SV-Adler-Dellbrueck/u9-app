@@ -49,7 +49,7 @@ export function pruefe(md) {
   if (/(https?:\/\/|@[A-Za-z0-9.-]+\.[a-z]{2,}|\b\d{3,}\s?\d{4,}\b)/i.test(alle)) f.push("Link, E-Mail-Adresse oder Telefonnummer im Text – nicht erlaubt");
   const bew = alle.match(/\b[1-5]\s*(?:von|\/)\s*[35]\b|\b[1-5]\s*Sterne?\b/i);
   if (bew) f.push("Bewertungszahl je Kind im Text („" + bew[0] + "“) – Kinder werden nicht mit Zahlen bewertet");
-  const schlag = (kopf.schlagworte || "").split(",").map((s) => s.trim()).filter(Boolean);
+  const schlag = (kopf.schlagworte || "").replace(/^\s*\[/, "").replace(/\]\s*$/, "").split(",").map((s) => s.trim()).filter(Boolean);   // 15.12.: YAML-Liste „[a, b]“ ohne Klammern übernehmen
   if (schlag.length > 8) f.push("höchstens 8 Schlagworte");
   return { kopf, felder, kinder, schlag, fehler: f };
 }
