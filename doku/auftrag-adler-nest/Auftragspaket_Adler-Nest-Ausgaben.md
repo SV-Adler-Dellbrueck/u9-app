@@ -1,5 +1,7 @@
 # Auftragspaket: Adler Nest als regelmäßige Ausgaben
 
+> **Hinweis 15.12.2026:** Die hier genannte Stimme „Lennart“ hat ihr Sprecher in der ElevenLabs-Bibliothek abgeschaltet. Neue feste Adler-Stimme ist „Adler – SV Adler Dellbrück“ (voice_id `flNMYHr1z2eCNAZx82CO`, eleven_v4). Bestehende Lennart-Aufnahmen bleiben gültig, neue Vertonungen nur mit der neuen Stimme. Dieses Auftragspaket bleibt als historischer Stand unverändert.
+
 Repo `SV-Adler-Dellbrueck/u9-app`, Stand 03.10.2026 (Endfassung des Tages). Gilt zusammen mit `CLAUDE.md`. Bedienoberflächen nach Skill `cockpit-ui`; für die Leseansicht des Hefts gilt die Ausnahme in Abschnitt 6.
 
 Zusammengeführt wird auf Wort von Charles. Entwurfs-PR, kein Merge.

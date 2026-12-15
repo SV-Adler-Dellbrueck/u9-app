@@ -3986,7 +3986,7 @@ async function saisonGruss(termineHeute){
   let ferien=window._ferien||[];
   if(!ferien.length&&typeof ferienLoad==="function"){ try{ ferien=await ferienLoad(); }catch(e){} }
   const s=saisonFuer(iso,termineHeute,ferien);
-  /* v947: Einmal am Tag spricht der Adler zuerst – „Moin!“ als Sprechblase, 🔊 spielt Lennarts Stimme (nur auf Tipp, Browser
+  /* v947: Einmal am Tag spricht der Adler zuerst – „Moin!“ als Sprechblase, 🔊 spielt die Adler-Stimme (nur auf Tipp, Browser
      erlauben keinen Ton ohne Berührung). Danach wieder der Saison-Gruß. */
   let moin=false; try{ moin=localStorage.getItem("adler_moin_tag")!==iso; if(moin)localStorage.setItem("adler_moin_tag",iso); }catch(e){}
   if(moin){

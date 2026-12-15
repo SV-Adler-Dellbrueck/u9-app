@@ -1827,7 +1827,7 @@ function kfFrage(){
     ${inhalt}<div id="kf-feedback"></div>`);
   if(f.typ==="szene")setTimeout(kfSzeneSpielen,350);
 }
-/* Vorlesen (v930): zuerst die Aufnahme mit Lennarts Stimme aus audio/schule/ – benannt wie im Taktik-Quiz nach dem Hash
+/* Vorlesen (v930): zuerst die Aufnahme mit der Adler-Stimme aus audio/schule/ – benannt wie im Taktik-Quiz nach dem Hash
    des Sprechtexts (tools/quiz-audio-namen.js --liste). Eine Frage ist ein Stück, bei Szenen folgen die drei Antworten
    einzeln in der Reihenfolge, in der sie gerade stehen (die App mischt sie). Fehlt eine Datei oder ist kein Netz da,
    liest ab dort die Gerätestimme. Zweiter Tipp hält an. */

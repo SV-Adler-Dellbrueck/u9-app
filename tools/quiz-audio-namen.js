@@ -8,17 +8,17 @@
    Aufruf im Repo-Wurzelverzeichnis:  node tools/quiz-audio-namen.js            (alle)
                                       node tools/quiz-audio-namen.js --fehlend  (nur ohne Datei)
                                       node tools/quiz-audio-namen.js --liste [--schreiben]
-                                      node tools/quiz-audio-namen.js --json     (für die Action „Vertonung Lennart“)
+                                      node tools/quiz-audio-namen.js --json     (für die Action „Vertonung Adler-Stimme“)
 
-   v928 · `--liste` druckt die Vorlage für die Gesamtvertonung mit der Maskottchen-Stimme „Lennart – Energetic“
+   v928 · `--liste` druckt die Vorlage für die Gesamtvertonung mit der Maskottchen-Stimme „Adler – SV Adler Dellbrück“ (bis v1039 „Lennart – Energetic“)
    (ElevenLabs, eleven_v4; Beschluss 21.11.2026): alle Taktik-Szenarien, die Fragen der Adler-Schule
    (uebungen/kinderfragen.json, je Szene auch die drei Antworten einzeln – die App mischt ihre Reihenfolge) und die
    Merksätze der Merkkarten, je mit Ziel-Dateinamen. `--schreiben` legt sie als
    doku/vertonung-lennart/sprechtexte.md ab. Die Namen der Adler-Schule folgen derselben Regel wie im Quiz
    (Hash des Sprechtexts unter audio/schule/): ändert sich ein Text, passt der Name nicht mehr.
 
-   Seit 21.11.2026 (v933) stammen alle Aufnahmen aus der Action „Vertonung Lennart“ (ElevenLabs, Modell eleven_v4,
-   Stimme „Lennart – Energetic“, tools/vertonung-lennart.mjs). Dieses Skript selbst ruft keinen Dienst auf und braucht
+   Seit 21.11.2026 (v933) stammen alle Aufnahmen aus der Action „Vertonung Adler-Stimme“ (ElevenLabs, Modell eleven_v4,
+   Stimme bis 14.12.2026 „Lennart – Energetic“, seit v1040 „Adler – SV Adler Dellbrück“, tools/vertonung-lennart.mjs). Dieses Skript selbst ruft keinen Dienst auf und braucht
    keinen Schlüssel. */
 const vm = require("vm"), fs = require("fs"), path = require("path");
 const WURZEL = path.join(__dirname, "..");
@@ -87,9 +87,9 @@ function liste() {
   try { K = JSON.parse(fs.readFileSync(path.join(WURZEL, "uebungen", "kinderfragen.json"), "utf8")); } catch (e) {}
   const zelle = t => String(t).replace(/\|/g, "\\|").replace(/\s+/g, " ").trim();
   const z = [];
-  z.push("# Sprechtexte für die Vertonung mit „Lennart – Energetic“", "");
+  z.push("# Sprechtexte für die Vertonung mit der Adler-Stimme", "");
   z.push(`Erzeugt mit \`node tools/quiz-audio-namen.js --liste --schreiben\` aus \`data.js\` und \`uebungen/kinderfragen.json\` (Stand ${K.stand || "?"}).`);
-  z.push("Stimme: Maskottchen-Stimme „Lennart – Energetic“ (ElevenLabs, eleven_v4), Beschluss 21.11.2026. Ziel-Dateinamen = Hash des Sprechtexts; ändert sich ein Text, ändert sich der Name.", "");
+  z.push("Stimme: Maskottchen-Stimme „Adler – SV Adler Dellbrück“ (ElevenLabs, eleven_v4, flNMYHr1z2eCNAZx82CO), Beschluss 15.12.2026; bisherige Aufnahmen mit „Lennart – Energetic“ bleiben gültig. Ziel-Dateinamen = Hash des Sprechtexts; ändert sich ein Text, ändert sich der Name.", "");
   z.push(`## 1 Taktik-Quiz – ${S.length} Szenarien (Ziel: \`audio/quiz/\`)`, "", "| Nr | Titel | Datei | Sprechtext |", "|---|---|---|---|");
   S.forEach((sc, i) => { const t = sprechtext(sc.desc + " " + sc.task); z.push(`| ${i + 1} | ${zelle(sc.title)} | ${hash(t)}.mp3 | ${zelle(t)} |`); });
   const F = K.fragen || [], M = K.merkkarten || [];
@@ -108,7 +108,7 @@ function liste() {
   if (P.length) { z.push("", `## 4b Trainingsplatz – ${P.length} Abzeichen (Ziel: \`audio/schule/\`)`, "", "Was der Adler zu jedem Technik-Abzeichen sagt: Name, Schritte, Tipp.", "", "| Abzeichen | Datei | Sprechtext |", "|---|---|---|"); P.forEach(e => z.push(`| ${zelle(e.quelle.replace(/^Trainingsplatz: /, ""))} | ${e.datei} | ${zelle(e.text)} |`)); }
   const E = eintraege().filter(e => /^Eltern: /.test(e.quelle));   // v947
   if (E.length) { z.push("", `## 5 Eltern-App – ${E.length} Text(e) (Ziel: \`audio/schule/\`)`, "", "Der Moin-Gruß der Eltern-Startseite (🔊 in der Sprechblase).", "", "| Wo | Datei | Sprechtext |", "|---|---|---|"); E.forEach(e => z.push(`| ${zelle(e.quelle.replace(/^Eltern: /, ""))} | ${e.datei} | ${zelle(e.text)} |`)); }
-  z.push("", "---", "", "**Vertonung offen – Texte von Charles freigeben lassen, dann im Projekt-Chat mit ElevenLabs/Lennart erzeugen.**", "");
+  z.push("", "---", "", "**Vertonung offen – Texte von Charles freigeben lassen, dann mit der Action „Vertonung Adler-Stimme“ erzeugen.**", "");
   const md = z.join("\n");
   if (process.argv.includes("--schreiben")) {
     const ziel = path.join(WURZEL, "doku", "vertonung-lennart", "sprechtexte.md");

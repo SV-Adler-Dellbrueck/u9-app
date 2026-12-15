@@ -1,5 +1,5 @@
-/* v930 · Vertonung mit der Maskottchen-Stimme „Lennart – Energetic“ (ElevenLabs) – läuft in der GitHub-Action
-   „Vertonung Lennart“ (.github/workflows/vertonung-lennart.yml), Beschluss 21.11.2026.
+/* v930 · Vertonung mit der Maskottchen-Stimme (ElevenLabs; seit v1040 „Adler – SV Adler Dellbrück“, vorher „Lennart – Energetic“) – läuft in der GitHub-Action
+   „Vertonung Adler-Stimme“ (.github/workflows/vertonung-lennart.yml), Beschluss 21.11.2026.
 
    Quelle der Texte ist tools/quiz-audio-namen.js --json: dieselben Sprechtexte und Dateinamen wie in
    doku/vertonung-lennart/sprechtexte.md. Der Text geht 1:1 an ElevenLabs, ohne Tags.
@@ -14,7 +14,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 const WURZEL = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
-const STIMME = "HxvFDONerAuYFCkD1hBR";   // „Lennart – Energetic“
+const STIMME = "flNMYHr1z2eCNAZx82CO";   // v1040 (15.12.2026): „Adler – SV Adler Dellbrück“, eigene entworfene Stimme (vorher „Lennart – Energetic“, vom Sprecher abgeschaltet)
 const MODELL = "eleven_v4";
 const GRENZE = 60000;
 const API = "https://api.elevenlabs.io/v1";
@@ -22,7 +22,7 @@ const modus = (process.env.MODUS || "fehlend").trim();
 const schluessel = process.env.ELEVENLABS_API_KEY || "";
 const nurZaehlen = process.argv.includes("--zaehlen");   // ohne Schlüssel: nur Auswahl und Zeichensumme
 
-function abbruch(text) { console.error("ABBRUCH: " + text); summary(`### Vertonung Lennart – abgebrochen\n\n${text}\n`); process.exit(1); }
+function abbruch(text) { console.error("ABBRUCH: " + text); summary(`### Vertonung Adler-Stimme – abgebrochen\n\n${text}\n`); process.exit(1); }
 function summary(md) { if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, md); }
 if (!["fehlend", "alle"].includes(modus)) abbruch(`Unbekannter Modus „${modus}“ – erlaubt sind fehlend und alle.`);
 
@@ -33,7 +33,7 @@ const ziel = e => path.join(WURZEL, e.ordner, e.datei);
 const auswahl = modus === "alle" ? alle : alle.filter(e => !fs.existsSync(ziel(e)));
 const zeichen = auswahl.reduce((a, e) => a + e.text.length, 0);
 console.log(`Modus ${modus}: ${auswahl.length} von ${alle.length} Sprechtexten, ${zeichen} Zeichen.`);
-summary(`### Vertonung Lennart (${modus})\n\n${auswahl.length} von ${alle.length} Sprechtexten · **${zeichen} Zeichen** · Stimme ${STIMME} · Modell ${MODELL}\n\n`);
+summary(`### Vertonung Adler-Stimme (${modus})\n\n${auswahl.length} von ${alle.length} Sprechtexten · **${zeichen} Zeichen** · Stimme ${STIMME} · Modell ${MODELL}\n\n`);
 if (zeichen > GRENZE) abbruch(`${zeichen} Zeichen – mehr als die Grenze von ${GRENZE}. Nichts erzeugt.`);
 if (nurZaehlen) process.exit(0);
 if (!auswahl.length) { console.log("Nichts zu tun."); process.exit(0); }

@@ -95,7 +95,7 @@ module.exports = async function (h) {
     const liste = JSON.parse(spawnSync(process.execPath, [path.join(h.REPO, "tools", "quiz-audio-namen.js"), "--json"], { encoding: "utf8", maxBuffer: 64 << 20 }).stdout || "[]");
     const schule = liste.filter(e => e.ordner === "audio/schule");
     const schuleFehlt = schule.filter(e => !fs.existsSync(path.join(h.REPO, e.ordner, e.datei)));
-    if (schuleFehlt.length) probleme.push(`${schuleFehlt.length} von ${schule.length} Adler-Schule-Texten ohne Aufnahme (z. B. ${schuleFehlt[0].datei}, ${schuleFehlt[0].quelle}) – Action „Vertonung Lennart“ mit modus fehlend laufen lassen`);
+    if (schuleFehlt.length) probleme.push(`${schuleFehlt.length} von ${schule.length} Adler-Schule-Texten ohne Aufnahme (z. B. ${schuleFehlt[0].datei}, ${schuleFehlt[0].quelle}) – Action „Vertonung Adler-Stimme“ mit modus fehlend laufen lassen`);
     if (r.eindeutig !== r.namen.length) probleme.push(`Zwei Szenarien teilen sich eine Datei (${r.namen.length - r.eindeutig} Dubletten)`);
     // c)
     if (r.gespielt.length !== 1) probleme.push(`Antippen spielt ${r.gespielt.length} Dateien statt einer`);
