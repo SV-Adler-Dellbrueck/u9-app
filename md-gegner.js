@@ -1629,7 +1629,8 @@ function teZeichnen(){
     <div style="overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--rand,#e2e8f0);border-radius:12px;padding:4px">
       <table style="border-collapse:collapse;font-size:var(--s-text)"><thead><tr><th scope="col" style="position:sticky;left:0;background:var(--surface)"></th>${kopf}<th scope="col" style="font-size:var(--s-klein);padding:0 6px">Saison</th></tr></thead><tbody>${zeilen}</tbody></table></div>
     ${turniere.filter(t=>fest[t.id]&&teFrei(t,zusagen,fest[t.id])).map(t=>{ const nr=teNachruecker(t.id,zusagen,fest[t.id],TE.zuZeit); if(!nr.length)return "";
-      return `<div class="te-nachruecker" style="margin-top:10px;font-size:var(--s-text);color:var(--text);line-height:1.5"><b>Nachrücker ${tag(t.datum)}</b> (wer zuerst zugesagt hat):${nr.map((id,i)=>{ const k=kinder.find(x=>x.id===id), z=(TE.zuZeit[t.id]||{})[id]; return `<br>${i+1}. ${esc(k?k.name:"")}${z?" · zugesagt "+new Date(z).toLocaleString("de-DE",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}):""}`; }).join("")}</div>`; }).join("")}
+      return `<div class="te-nachruecker" style="margin-top:10px;font-size:var(--s-text);color:var(--text);line-height:1.5"><b>Nachrücker ${tag(t.datum)}</b> (wer zuerst zugesagt hat):${nr.map((id,i)=>{ const k=kinder.find(x=>x.id===id), z=(TE.zuZeit[t.id]||{})[id];
+        return `<button type="button" class="btn${i?"":" btn-p"} te-nachruecker-wahl" onclick="teNachruecken(${t.id},${id})" style="width:100%;min-height:48px;justify-content:space-between;gap:8px;margin-top:6px"><span>${i?"":"⭐ "}${i+1}. ${esc(k?k.name:"")} rückt nach</span><span style="font-size:var(--s-klein);font-weight:400">${z?"zugesagt "+new Date(z).toLocaleString("de-DE",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}):""}</span></button>`; }).join("")}</div>`; }).join("")}
     <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
       <button type="button" class="btn" onclick="teNeuVorschlagen()" style="flex:1;min-width:150px;min-height:48px;justify-content:center">🔄 Neu vorschlagen</button>
       <button type="button" class="btn btn-p" id="te-speichern" onclick="teSpeichern()" style="flex:1;min-width:150px;min-height:48px;justify-content:center">💾 Einteilung speichern</button></div>
@@ -1815,7 +1816,9 @@ async function homeNominierung(){
   const freiHtml=frei.map(f=>`<div class="card nom-karte nom-frei" style="padding:12px 14px;margin-bottom:10px;border-left:4px solid #b45309">
       <div style="font-size:var(--s-karte);font-weight:900;color:var(--text);overflow-wrap:anywhere">🏆 Platz frei: ${esc(f.t.titel||"Turnier")}</div>
       <div style="font-size:var(--s-text);color:var(--text2);margin-top:3px">${esc(new Date(f.t.datum+"T00:00:00").toLocaleDateString("de-DE",{weekday:"short",day:"2-digit",month:"2-digit"}))} · ${f.frei>1?f.frei+" Plätze frei":"ein Platz frei"} · ${f.dabei} von ${f.plaetze} im Kader</div>
-      <button class="btn btn-p nom-nachruecken" type="button" onclick="nomNachrueckenKarte(${Number(f.t.id)},${Number(f.kid)})" style="width:100%;min-height:48px;justify-content:center;margin-top:10px">➕ ${esc(f.name)} rückt nach</button>
+      <div class="nom-empfehlung" style="font-size:var(--s-klein);font-weight:800;color:var(--text);margin-top:10px">⭐ Empfehlung – hat zuerst zugesagt${f.zeit?" ("+new Date(f.zeit).toLocaleString("de-DE",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})+")":""}</div>
+      <button class="btn btn-p nom-nachruecken" type="button" onclick="nomNachrueckenKarte(${Number(f.t.id)},${Number(f.kid)})" style="width:100%;min-height:48px;justify-content:center;margin-top:6px">➕ ${esc(f.name)} rückt nach</button>
+      ${f.liste.length>1?`<div style="font-size:var(--s-klein);font-weight:800;color:var(--text);margin-top:12px">Oder ein anderes Kind mit Zusage:</div>${f.liste.slice(1).map(x=>`<button class="btn nom-alternative" type="button" onclick="nomNachrueckenKarte(${Number(f.t.id)},${Number(x.kid)})" style="width:100%;min-height:48px;justify-content:space-between;margin-top:6px;gap:8px"><span>➕ ${esc(x.name)}</span><span style="font-size:var(--s-klein);font-weight:400;color:var(--text2)">${x.zeit?"zugesagt "+new Date(x.zeit).toLocaleString("de-DE",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}):""}</span></button>`).join("")}`:""}
       <button class="btn" type="button" onclick="turnierEinteilungOpen(${Number(f.t.id)})" style="width:100%;min-height:48px;justify-content:center;margin-top:8px">Einteilung ansehen</button></div>`).join("");
   if(!tt.length){ slot.innerHTML=freiHtml; return; }
   const wt=["So","Mo","Di","Mi","Do","Fr","Sa"], dat=d=>{ const x=new Date(d+"T00:00:00"); return wt[x.getDay()]+" "+x.toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit"}); };
@@ -1852,17 +1855,17 @@ async function nomFreiePlaetze(tt){
       const wahl={}; zu.forEach(id=>wahl[id]=d[String(id)]==="dabei");
       const zuZeit={[t.id]:{}}; rm.filter(x=>x.termin_id===t.id).forEach(x=>zuZeit[t.id][Number(x.spieler_id)]=x.updated_at||"");
       const frei=teFrei(t,{[t.id]:zu},wahl), nr=frei?teNachruecker(t.id,{[t.id]:zu},wahl,zuZeit):[];
-      const k=nr.length?kader.find(x=>kaderId(x)===nr[0]):null;
-      return k?{t,kid:nr[0],name:k.name,frei,plaetze,dabei:plaetze-frei,zu}:null;
+      const liste=nr.map(id=>{ const k=kader.find(x=>kaderId(x)===id); return k?{kid:id,name:k.name,zeit:zuZeit[t.id][id]||""}:null; }).filter(Boolean);   // v1039: alle mit Zusage und Pause
+      return liste.length?{t,kid:liste[0].kid,name:liste[0].name,zeit:liste[0].zeit,liste,frei,plaetze,dabei:plaetze-frei,zu}:null;
     }).filter(Boolean);
   }catch(e){ return []; }
 }
 async function nomNachrueckenKarte(tid,kid){
   const tt=await fetch(`${SB_URL}/rest/v1/termine?id=eq.${Number(tid)}&select=*`,{headers:sbAuthHeaders()}).then(r=>r.ok?r.json():[]).catch(()=>[]);
-  const f=(await nomFreiePlaetze(tt||[])).find(x=>x.kid===Number(kid));
+  const f0=(await nomFreiePlaetze(tt||[]))[0], f=f0&&f0.liste.find(x=>x.kid===Number(kid));
   if(!f){ toast("Der Platz ist schon vergeben – Einteilung ansehen","err"); if(typeof homeNominierung==="function")homeNominierung(); return; }
-  if(!await nomNachrueckenFrage(f.t,f.name,f.dabei+1,f.plaetze))return;
-  const v=await nomNachrueckenSchreiben(f.t,f.kid,f.zu);
+  if(!await nomNachrueckenFrage(f0.t,f.name,f0.dabei+1,f0.plaetze))return;
+  const v=await nomNachrueckenSchreiben(f0.t,f.kid,f0.zu);
   if(!v){ toast("Nachrücken hat nicht geklappt – bitte noch einmal","err"); return; }
   toast(`✓ ${f.name} ist nachgerückt${v.familien!=null?" – Familie benachrichtigt":""}`);
   homeNominierung();
