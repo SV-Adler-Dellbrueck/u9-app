@@ -9,7 +9,7 @@ Dieser Ordner enthält nur den Adler, keine Kinderdaten und keine Fotos. Das Rep
 | Ordner | Inhalt |
 |---|---|
 | `master/` | Der Master-Adler ohne Zubehör, winkend. Ausgangspunkt jeder neuen Variante. Wird nie verändert. |
-| `varianten/` | Freigegebene Varianten, je Pose ein Unterordner. Stand 22.11.2026: Weihnachtsmütze in fünf Posen, dazu acht winkende Saison-Varianten. |
+| `varianten/` | Freigegebene Varianten, je Pose ein Unterordner. Stand 15.12.2026: Weihnachtsmütze in fünf Posen, acht winkende Saison-Varianten und zwei ganzjährige Posen ohne Zubehör (`adler_fliegt`, `adler_jubelt-ball`). |
 | `quellen/` | Die Original-Bilder mit einfarbig grauem Hintergrund (#BEBEBE), so wie die KI sie geliefert hat. Sie dienen als Referenz für neue Varianten, nicht für die Anzeige. |
 | `werkzeuge/` | `freistellen.py`, entfernt den grauen Hintergrund und schneidet zu. |
 
@@ -28,6 +28,8 @@ Namensmuster: `adler_<pose>[_<zubehoer>]_<groesse>.<endung>`, alles klein, Umlau
 | Datei | Zubehör | Gedacht für |
 |---|---|---|
 | `adler_master` | keins | Ausgangsbild, ganzjährig |
+| `adler_fliegt` | keins | Anflug und Abflug, Szenenwechsel; ganzjährig (seit 15.12.2026) |
+| `adler_jubelt-ball` | keins, Fußball | Dank, Schluss, Erfolge; ganzjährig (seit 15.12.2026) |
 | `adler_winkt_weihnachtsmuetze` | Weihnachtsmütze | Sprecher, Begrüßung |
 | `adler_praesentiert_weihnachtsmuetze` | Weihnachtsmütze | Sprecher neben Inhalt, Wischbewegung nach rechts |
 | `adler_fliegt_weihnachtsmuetze` | Weihnachtsmütze | Anflug und Abflug, Szenenwechsel |
@@ -69,6 +71,8 @@ Regel: jede Variante entsteht aus dem Master, nie aus einer anderen Variante. So
 4. Das Ergebnis gegen die Freigabe-Checkliste prüfen.
 5. Mit `werkzeuge/freistellen.py` freistellen (`python3 freistellen.py eingabe.jpg ausgabe.png`, braucht Pillow, numpy und scipy) und die vier Größen exportieren.
 6. Original unter `quellen/`, Exporte unter `varianten/` ablegen und die Tabelle oben ergänzen.
+
+**Ausnahme 15.12.2026:** `adler_fliegt` und `adler_jubelt-ball` sind nicht aus dem Master entstanden, sondern aus den Weihnachtsmützen-Posen durch Entfernen der Mütze (ElevenLabs, gpt-image-2.5), freigestellt mit `werkzeuge/freistellen.py`. Die Originale liegen als `quellen/adler_fliegt_quelle_grauer-hintergrund.png` und `quellen/adler_jubelt-ball_quelle_grauer-hintergrund.png`.
 
 Ideen für Zubehör, noch nicht erzeugt: Pokal, Torwarthandschuhe, Trikot mit Nummer. Die Saison-Varianten (22.11.2026) sind alle in der Pose „winkt“; weitere Posen je Saison bei Bedarf.
 
