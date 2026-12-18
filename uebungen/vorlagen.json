@@ -1,6 +1,6 @@
 {
   "schema": "adler-vorlagen/1",
-  "stand": "2026-12-18-1",
+  "stand": "2026-12-18-2",
   "vorlagen": [
     {
       "name": "L1-1 Ball behalten – Duell um zwei Tore",
@@ -2561,18 +2561,18 @@
     {
       "name": "L5-10 Ein Spiel, viele Regeln – 4+1 gegen 4+1 als ganze Einheit",
       "leitfrage": "Wo stehe ich, wenn wir den Ball haben – und wo, wenn nicht?",
-      "ziel_kinder": "Heute spielen wir die ganze Zeit 4+1 – und jede Runde gibt es eine neue Regel.",
+      "ziel_kinder": "Heute spielen wir fast die ganze Zeit 4+1 – und immer wieder gibt es eine neue Regel.",
       "folge_nr": null,
       "tags": [
         "halle"
       ],
       "dauer_min": 80,
-      "netto_spielform_min": 41,
+      "netto_spielform_min": 55,
       "skalierung": {
-        "8": "3+1 gegen 3+1 (Aufpasser, ein Flitzer, Jäger) auf ein kleineres Feld 30 × 20 m; die Flitzer-Bahn nur auf einer Seite je Mannschaft. Kein Individual-Block.",
-        "10": "4+1 gegen 4+1 wie beschrieben, alle im Spiel. Kein Individual-Block; die Torhüter wechseln nach zwei Blöcken ins Feld.",
-        "12": "4+1 gegen 4+1, die zwei übrigen Kinder beim zweiten Trainer im Individual-Block; alle 10 Minuten wechseln zwei Kinder aus dem Spiel dorthin (rollierend).",
-        "14": "4+1 gegen 4+1, vier Kinder im Individual-Block, rollierend je zwei; bei drei Trainern lieber ein zweites Spiel 3+1 gegen 3+1 daneben."
+        "8": "3+1 gegen 3+1 (Aufpasser, ein Flitzer, Jäger) auf ein kleineres Feld 30 × 20 m; die Flitzer-Bahn nur auf einer Seite je Mannschaft. Kein Individualtraining.",
+        "10": "4+1 gegen 4+1, alle im Spiel. Kein Individualtraining; die Torhüter wechseln nach der Hälfte ins Feld.",
+        "12": "4+1 gegen 4+1, zwei Kinder am Individualfeld. Versetzt wechseln: alle 4 Min. geht ein Kind hin, das am längsten dort ist, kommt zurück – jedes Kind 8 Min. (bei 11 Kindern: eines, alle 5 Min., je 5 Min.).",
+        "14": "4+1 gegen 4+1, vier Kinder am Individualfeld. Versetzt wechseln: alle 3 Min. – jedes Kind 12 Min. (bei 13 Kindern: drei, alle 3 Min., je 9 Min.)."
       },
       "beobachtung": "Wer stellt sich als Flitzer in seiner Bahn so hin, dass er den Ball und das Tor sieht – und wer läuft ohne Ball wieder in die Raute zurück?",
       "ordnung": "Raute (4 gegen 4)",
@@ -2584,59 +2584,34 @@
         },
         {
           "typ": "warmup",
-          "label": "Aufwärmen 1 – Aktivierung (änderbar)",
-          "dauer": 7,
-          "uebung_name": "Adler 1 – Aktivierung"
-        },
-        {
-          "typ": "warmup",
-          "label": "Aufwärmen 2 – Dribbelstaffel (änderbar)",
-          "dauer": 8,
-          "uebung_name": "Adler 2 – Dribbelstaffel"
+          "label": "Aufwärmen – Adler 1 und Adler 2 (änderbar)",
+          "dauer": 15,
+          "stationen": [
+            {
+              "uebung_name": "Adler 1 – Aktivierung"
+            },
+            {
+              "uebung_name": "Adler 2 – Dribbelstaffel"
+            }
+          ]
         },
         {
           "typ": "spielform",
-          "label": "Block 1 – 4+1 gegen 4+1 frei spielen, nur beobachten",
-          "dauer": 10,
+          "label": "4+1 gegen 4+1 – Zusatzregeln und Feld wechseln (Ablauf in der Übung)",
+          "dauer": 55,
           "uebung_name": "Spielform-Training 4+1 gegen 4+1 – ein Spiel, viele Regeln",
           "ein_feld": true
         },
         {
           "typ": "individual",
-          "label": "Individualtraining – rollierend, nur ab 11 Kindern",
-          "dauer": 44,
+          "label": "Individualtraining parallel – ab 11 Kindern, versetzt wechseln",
+          "dauer": 55,
           "uebung_name": "Skillmatte – Pass – Tor",
           "rolliert": {
-            "takt": 10,
+            "versetzt": true,
             "im_spiel": 10
           },
           "ab_anzahl": 11
-        },
-        {
-          "typ": "spielform",
-          "label": "Block 2 – Zusatzregel Flitzer-Bahn: anspielen ja, angreifen nein",
-          "dauer": 12,
-          "uebung_name": "Spielform-Training 4+1 gegen 4+1 – ein Spiel, viele Regeln",
-          "ein_feld": true
-        },
-        {
-          "typ": "spielform",
-          "label": "Block 3 – Flitzer-Bahn plus: Tor nach Seitenwechsel zählt doppelt",
-          "dauer": 12,
-          "uebung_name": "Spielform-Training 4+1 gegen 4+1 – ein Spiel, viele Regeln",
-          "ein_feld": true
-        },
-        {
-          "typ": "spielform",
-          "label": "Block 4 – Bahnen weg, Shot Clock: 6 Sekunden nach Ballgewinn",
-          "dauer": 10,
-          "uebung_name": "Spielform-Training 4+1 gegen 4+1 – ein Spiel, viele Regeln",
-          "ein_feld": true
-        },
-        {
-          "typ": "abschluss",
-          "label": "Block 5 – freies Spiel 4+1 gegen 4+1, zum Schluss: „Was hat heute geklappt?“",
-          "dauer": 10
         }
       ]
     }

@@ -387,7 +387,7 @@ function _evNorm(s){ return _eiNorm(s); }
 function _evBlockText(b){
   const st=(b&&Array.isArray(b.stationen)&&b.stationen.length)?b.stationen:null;
   if(st)return st.map((x,i)=>`${i+1}. ${esc(String((x||{}).uebung_name||""))}${((x||{}).rolle==="tw")?" (Torwart, parallel)":""}`).join(" · ");
-  const zusatz=(b&&b.typ==="individual")?[b.ab_anzahl?`erst ab ${Number(b.ab_anzahl)} Kindern`:"",b.rolliert?`alle rollierend, Wechsel alle ${Number(b.rolliert.takt)} Min.`:""].filter(Boolean).join(" · "):"";
+  const zusatz=(b&&b.typ==="individual")?[b.ab_anzahl?`erst ab ${Number(b.ab_anzahl)} Kindern`:"",b.rolliert?(b.rolliert.versetzt===true?`versetzt wechseln – jedes Kind gleich lange`:`alle rollierend, Wechsel alle ${Number(b.rolliert.takt)} Min.`):""].filter(Boolean).join(" · "):"";
   return (b&&b.uebung_name?esc(b.uebung_name):"freies Spiel – keine Übung")+(zusatz?" · "+zusatz:"");
 }
 // Wie viele FELDER braucht dieser Block? Die tw-Station zählt nicht mit.
@@ -460,8 +460,10 @@ function _evPruefung(text){
          mitbringen (rolliert {takt, im_spiel}: so viele Kinder spielen, der Rest wechselt im Takt durch). */
       if(b.ab_anzahl!=null&&(b.typ!=="individual"||!Number.isInteger(b.ab_anzahl)||b.ab_anzahl<2||b.ab_anzahl>30))fehler.push(`${bn}: „ab_anzahl“ gibt es nur am Individual-Block, als ganze Zahl von 2 bis 30.`);
       if(b.rolliert!=null){ const ro=b.rolliert, takte=(typeof TP_ROLL_TAKT!=="undefined")?TP_ROLL_TAKT:[3,4,5,6,7,8,10];
-        if(b.typ!=="individual"||!ro||typeof ro!=="object"||!takte.includes(Number(ro.takt))||(ro.n!=null&&![1,2,3,4].includes(Number(ro.n)))||(ro.im_spiel!=null&&!(Number.isInteger(ro.im_spiel)&&ro.im_spiel>=2&&ro.im_spiel<=30)))
-          fehler.push(`${bn}: „rolliert“ gibt es nur am Individual-Block: {takt: ${takte.join("|")}, dazu n (1–4) oder im_spiel (Kinder im Spiel)}.`); }
+        /* v1043: versetzt:true (mit im_spiel) – den Takt rechnet die Übernahme aus Kinderzahl und Dauer, ein takt entfällt */
+        const versetzt=!!ro&&typeof ro==="object"&&ro.versetzt===true;
+        if(b.typ!=="individual"||!ro||typeof ro!=="object"||(versetzt?(ro.takt!=null||!Number.isInteger(ro.im_spiel)):!takte.includes(Number(ro.takt)))||(ro.n!=null&&![1,2,3,4].includes(Number(ro.n)))||(ro.im_spiel!=null&&!(Number.isInteger(ro.im_spiel)&&ro.im_spiel>=2&&ro.im_spiel<=30)))
+          fehler.push(`${bn}: „rolliert“ gibt es nur am Individual-Block: {takt: ${takte.join("|")}, dazu n (1–4) oder im_spiel (Kinder im Spiel)} – oder {versetzt: true, im_spiel} ohne takt.`); }
       /* Paket B: Ein Block trägt ENTWEDER eine Übung für alle Felder (uebung_name)
          ODER eine Liste von Stationen. Beides zusammen wäre zweideutig – welche gilt? */
       const hatStationen=Array.isArray(b.stationen)&&b.stationen.length;
@@ -793,7 +795,7 @@ function vorlageUebernehmenRender(opt){
       <div style="font-size:var(--s-klein);color:var(--text2);margin-bottom:8px">${esc(v.leitfrage||"")}${tag?" · "+esc(tag):" · kein Termin gewählt"}</div>
       ${v.ziel_kinder?`<div style="font-size:var(--s-text);background:var(--surface2);border-radius:10px;padding:8px 10px;margin-bottom:8px;line-height:1.45"><b>⚽ Für die Kinder:</b> ${esc(v.ziel_kinder)}</div>`:""}
       ${bl.map(zeile).join("")}
-      ${bl.some(b=>b.typ==="abschluss")?"":`<div style="font-size:var(--s-klein);color:var(--text2);padding:5px 0;border-bottom:1px solid var(--surface2)">🏆 <b>+ Abschlussturnier ${VU_TURNIER_MIN} Min.</b> – der letzte Spielblock gibt die Zeit ab</div>`}
+      ${bl.some(b=>b.typ==="abschluss")||vuOhneTurnier(v)?"":`<div style="font-size:var(--s-klein);color:var(--text2);padding:5px 0;border-bottom:1px solid var(--surface2)">🏆 <b>+ Abschlussturnier ${VU_TURNIER_MIN} Min.</b> – der letzte Spielblock gibt die Zeit ab</div>`}
       ${skZeilen?`<div style="font-size:var(--s-klein);color:var(--text2);line-height:1.6;margin-top:8px">📐 ${skZeilen}</div>`:""}
       ${v.beobachtung?`<div style="font-size:var(--s-klein);color:var(--text2);line-height:1.5;margin-top:8px">👀 ${esc(v.beobachtung)}</div>`:""}
       ${(function(){
@@ -862,8 +864,12 @@ const VU_TURNIER_MIN=10;
    L4-5 endet im letzten Spielblock schon mit „Abschlussturnier drei Runden zu 4 Min“ – die App hängte
    ein zweites an und nahm dem Block zehn Minuten. L4-2 ist eine Lehrgangsform 15:30:15:30; der
    30-Minuten-Spielblock ist dort der Abschluss (Charles 18.11.: „Lehrgangsform bleibt“). */
+/* v1043 (Charles 18.12.: „nur noch ein Block … auch kein Abschlussspiel mehr“): Eine Vorlage mit einem Spiel für alle (ein_feld)
+   endet in diesem Spiel – kein angehängtes Turnier. */
+function vuOhneTurnier(v){ return !!v&&Array.isArray(v.bloecke)&&v.bloecke.some(b=>b&&b.ein_feld===true); }
 function vuAbschlussturnierSichern(slots,vorlage){
   if(!Array.isArray(slots)||slots.some(s=>s&&s.typ==="abschluss"))return false;
+  if(vuOhneTurnier(vorlage))return false;
   if(slots.some(s=>s&&/turnier/i.test(String(s.label||""))))return false;
   if(vorlage&&/lehrgangsform/i.test(String(vorlage.name||"")))return false;
   let k=-1;
@@ -884,6 +890,14 @@ function vuAbschlussturnierSichern(slots,vorlage){
    Genutzt von „Vorlage übernehmen“ (ein Termin) und von der Blockplanung (alle Trainings
    eines Blocks auf einmal). Rückgabe {slots, plan, fehlend}; fehlend nennt eine Übung, die
    es nicht mehr gibt – dann wird nichts geschrieben. */
+/* v1043: Takt für den versetzten Wechsel – der größte aus TP_ROLL_TAKT, mit dem alle Kinder in der Blockzeit durchkommen
+   ((Kinder+n−1)×T ≤ Dauer). Ohne Kinderzahl rechnet sie mit 12. */
+function vuVersetztTakt(kinder,n,dauer){
+  const takte=(typeof TP_ROLL_TAKT!=="undefined")?TP_ROLL_TAKT:[3,4,5,6,7,8,10];
+  const k=Number.isFinite(kinder)&&kinder>0?kinder:12, nn=Math.max(1,Number(n)||1), d=Number(dauer)||0;
+  const passt=takte.filter(t=>(k+nn-1)*t<=d);
+  return passt.length?Math.max(...passt):Math.min(...takte);
+}
 function vuPlanAusVorlage(v,opt){
   /* v1041: opt.kinder = Kinder am Termin (sofern bekannt). Ein Individual-Block mit ab_anzahl entfällt darunter. */
   const kinder=(opt&&Number.isFinite(opt.kinder))?opt.kinder:null;
@@ -923,7 +937,10 @@ function vuPlanAusVorlage(v,opt){
     /* v1041: „Alle rollierend“ aus der Vorlage – n fest oder aus den Kindern, die nicht im Spiel sind */
     const ro=(b.typ==="individual"&&b.rolliert&&typeof b.rolliert==="object")?b.rolliert:null;
     const roN=ro?(ro.n!=null?Number(ro.n):(kinder!=null&&Number.isInteger(ro.im_spiel)?Math.max(1,Math.min(4,kinder-ro.im_spiel)):2)):null;
-    slots.push({label,dauer:Number(b.dauer),farbe:_eiFarbe(b.typ,mainNr),typ:b.typ,...(parallel!=null?{parallelZu:parallel}:{}),...(ro?{rolliert:{n:roN,takt:Number(ro.takt)}}:{}),...(feldStationen>1?{stationen:feldStationen}:{}),...(felder?{felder}:{})});
+    /* v1043 (Charles 18.12.): versetzt wechseln – alle T Minuten geht ein Kind ans Individualfeld, das Kind, das schon roN Takte
+       dort ist, kehrt zurück. So ist jedes Kind roN×T Minuten dran; alle kommen in (Kinder+roN−1)×T Minuten durch. */
+    const roT=ro?(ro.versetzt===true?vuVersetztTakt(kinder,roN,Number(b.dauer)):Number(ro.takt)):null;
+    slots.push({label,dauer:Number(b.dauer),farbe:_eiFarbe(b.typ,mainNr),typ:b.typ,...(parallel!=null?{parallelZu:parallel}:{}),...(ro?{rolliert:{n:roN,takt:roT,...(ro.versetzt===true?{versetzt:true}:{})}}:{}),...(b.ein_feld===true?{einFeld:true}:{}),...(b.typ==="warmup"&&feldStationen>1?{folge:Math.min(4,feldStationen)}:{}),...(feldStationen>1?{stationen:feldStationen}:{}),...(felder?{felder}:{})});
     if(st){
       /* Paket B: verschiedene Übungen je Station. Die Reihenfolge der Liste ist die
          Reihenfolge der Felder. Gibt es am Termin weniger Felder als Stationen, fällt

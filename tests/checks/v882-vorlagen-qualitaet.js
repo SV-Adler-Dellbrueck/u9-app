@@ -163,7 +163,7 @@ module.exports = async function (h) {
   const ex = n => tfName(n) || B.find(u => u.name === n);
 
   // a) Stationen-Vorlagen enden offen ohne Zusatzregel
-  const mitSt = V.filter(v => v.bloecke.some(b => b.stationen));
+  const mitSt = V.filter(v => v.bloecke.some(b => b.stationen && b.typ !== "warmup"));   // v1043: zwei Aufwärm-Übungen in einer Kachel (L5-10) sind kein Stationsdurchgang
   const aFehler = [];
   mitSt.forEach(v => {
     const k = kurz(v), hp = haupt(v), letzt = hp[hp.length - 1], ab = v.bloecke.find(b => b.typ === "abschluss");

@@ -1763,14 +1763,15 @@ function tpTwAn(si){ const l=TP_ZUSTAND.tw[si]; return tpTwAngebot(si).map(k=>k.
 /* v977: Kinder des Einzelblocks als Liste; tpKindVon bleibt die Zeile zum Anzeigen („Kind A, Kind B“). */
 function tpKinderVon(si){ const k=TP_ZUSTAND.kind[si]; return Array.isArray(k)?k.slice():(k?[String(k)]:[]); }
 function tpKindVon(si){ return tpKinderVon(si).join(", "); }
-function tpRollVon(si){ const r=TP_ZUSTAND.roll[si]; return r?{n:r.n,takt:r.takt}:null; }
+function tpRollVon(si){ const r=TP_ZUSTAND.roll[si]; return r?{n:r.n,takt:r.takt,...(r.versetzt?{versetzt:true}:{})}:null; }
 const TP_ROLL_N=[1,2,3,4], TP_ROLL_TAKT=[3,4,5,6,7,8,10];
 /* „Alle rollierend“ an/aus; obj ergänzt n oder takt. Speichert nicht selbst. */
 function tpRollSetzen(si,obj){
   if(!obj){ delete TP_ZUSTAND.roll[si]; return; }
   const alt=TP_ZUSTAND.roll[si]||{n:2,takt:6};
   const n=Number(obj.n!=null?obj.n:alt.n), takt=Number(obj.takt!=null?obj.takt:alt.takt);
-  TP_ZUSTAND.roll[si]={n:TP_ROLL_N.includes(n)?n:2,takt:TP_ROLL_TAKT.includes(takt)?takt:6};
+  const versetzt=obj.versetzt!=null?obj.versetzt===true:alt.versetzt===true;   // v1043: versetzt wechseln (aus der Vorlage L5-10)
+  TP_ZUSTAND.roll[si]={n:TP_ROLL_N.includes(n)?n:2,takt:TP_ROLL_TAKT.includes(takt)?takt:6,...(versetzt?{versetzt:true}:{})};
 }
 /* Haken name an/aus; name null: zurück zur Vorgabe (alle angebotenen). Speichert nicht selbst – der
    Haken ruft danach tpGeaendert (v895: verzögert speichern, Fehlerbild 7 behoben). */
@@ -3188,7 +3189,9 @@ function _tpFelderRechnung(si){
   const trainers=trainersAlle.filter(t=>!gebunden.has(t));
   const weg=(tpIstHauptteil(typ)&&Array.isArray(slot.weg))?slot.weg:[];
   const warmFolge=typ==="warmup"?Math.max(1,Math.min(4,Number(slot.folge)||1)):1;
-  const basisFelder=noGroups?warmFolge:(tpIstHauptteil(typ)&&gebunden.size)?Math.min(Math.max(1,trainers.length),5):Math.min(Math.max(1,trainersAlle.length,st.tgAnz),5);
+  /* v1043: ein Block mit einFeld (Vorlage ein_feld, z. B. L5-10: 4+1 gegen 4+1 für alle) hat genau ein Feld – die Gruppen spielen
+     zusammen, auch wenn zwei Trainer da sind. */
+  const basisFelder=noGroups?warmFolge:slot.einFeld===true?1:(tpIstHauptteil(typ)&&gebunden.size)?Math.min(Math.max(1,trainers.length),5):Math.min(Math.max(1,trainersAlle.length,st.tgAnz),5);
   const parallelSlots=Math.max(1,basisFelder-weg.length);   // vom Trainer weggelassene Felder
   return {gebunden,trainersAlle,trainers,weg,warmFolge,parallelSlots};
 }
@@ -3820,6 +3823,11 @@ function tpIndPlayerChange(slotIdx){
   if(hinweis&&roll){
     const slot=tpSlots[slotIdx]||{}, dauer=Number(slot.dauer)||0, ziel=tpSlots[slot.parallelZu];
     const runden=Math.max(1,Math.ceil(dauer/roll.takt)), dran=runden*roll.n, alle=KADER.filter(k=>k.aktiv!==false).length;
+    /* v1043: versetzt – jedes Kind gleich lange (roll.n × roll.takt Minuten) */
+    const da=(typeof _tgPool==="function"&&_tgPool()&&Array.isArray(_tgPool().namen)&&_tgPool().namen.length)?_tgPool().namen.length:alle;
+    if(roll.versetzt){ const je=roll.n*roll.takt, gesamt=(da+roll.n-1)*roll.takt;
+      hinweis.textContent=`Versetzt wechseln: Alle ${roll.takt} Min. geht ein Kind ans Individualfeld, und das Kind, das am längsten dort ist, geht zurück in ${ziel?tpSlotName(ziel.label):"die Spielform"} (zu Beginn kommen sie nacheinander dazu, bis ${roll.n} dort ${roll.n===1?"ist":"sind"}). So ist jedes Kind ${je} Min. dran – bei ${da} Kindern sind alle nach ${gesamt} Min. durch${gesamt>dauer?" – das ist länger als der Block, wähle einen kürzeren Takt":""}. Der Timer meldet jeden Wechsel („🔄 Wechsel Individual“).`;
+    }else
     hinweis.textContent=`Alle bleiben in ${ziel?tpSlotName(ziel.label):"der Spielform"} eingeteilt. Du holst dir alle ${roll.takt} Min. ${roll.n} ${roll.n===1?"Kind":"Kinder"} heraus und gibst die anderen zurück – in ${dauer} Min. ${alle&&dran>=alle?"kommen alle "+alle+" Kinder dran":"kommen "+dran+" Kinder dran"}. Der Timer meldet jeden Wechsel („🔄 Wechsel Individual“).`;
   }
   if(!reco)return;
@@ -4541,7 +4549,7 @@ function tpSlotsAusZustand(z){
       const t=coaches[`tp-form-${si}-0`]; if(t)o.trainer=t;
       if(typ==="tw"){const an=tw[si]; if(Array.isArray(an))o.tw=ids(an.slice());}
       /* v977: „rollierend“ ohne Kinder; ein Kind wie bisher als ID, mehrere als Liste */
-      else if(roll[si])o.rolliert={n:roll[si].n,takt:roll[si].takt};
+      else if(roll[si])o.rolliert={n:roll[si].n,takt:roll[si].takt,...(roll[si].versetzt?{versetzt:true}:{})};
       else{const k=Array.isArray(kind[si])?kind[si]:(kind[si]?[kind[si]]:[]); if(k.length===1)o.kind=id(k[0]); else if(k.length)o.kind=ids(k.slice());}
     }else if(tpIstHauptteil(typ)){
       /* v881: Felderzahl aus dem Modell (z.felderZahl); ohne sie zählen die Felder des Zustands */
