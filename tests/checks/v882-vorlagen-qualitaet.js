@@ -90,6 +90,7 @@ const HALLE = {
   "L5-9": H(["20 x 24@Joker-Duell – anbieten und freilaufen", "20 x 24@Zwei-Seiten-Spiel – Platz suchen, Seite wechseln"]),
   "L6-6": H(["12 x 12@Duelle auf vier Minitore – frontal und seitlich", "14 x 18@2 gegen 2 – die Verteidiger starten mit dem Pass", "12 x 16@1 gegen 1 – Ball erobert, über die Linie"],
     ["20 x 16@Z", "20 x 16@Z"]),
+  "L5-10": H(["35 x 25@Spielform-Training 4+1 gegen 4+1 – ein Spiel, viele Regeln"]),   // v1041: ein Feld für alle
   "Sonder": H(["40 x 25@Technik-Parcours – acht Stationen, freie Wahl, Laufzettel"])
 };
 const HALLE_MASS = [27, 45], KADER = 14;

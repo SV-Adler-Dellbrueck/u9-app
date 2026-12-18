@@ -324,7 +324,7 @@ module.exports = async function (h) {
   const altU = neuU.filter(n => (bib.uebungen || []).slice(0, bestandU).some(u => u.name === n));
   const altV = neuV.filter(n => (vor.vorlagen || []).slice(0, bestandV).some(v => v.name === n));
   if (altU.length || altV.length) probleme.push("Der Abgleich hat Bestehendes noch einmal angelegt: " + altU.concat(altV).join(", "));
-  const ohneOrdnung = vorPosts.filter(p => !NEUE_ORDNUNGEN.includes(p.ordnung)).map(p => p.name);
+  const ohneOrdnung = vorPosts.filter(p => neueV.some(v => v.name === p.name) && !NEUE_ORDNUNGEN.includes(p.ordnung)).map(p => p.name);   // v1041: nur die Vorlagen dieses Pakets
   if (ohneOrdnung.length) probleme.push("Beim Anlegen ging die Ordnung verloren: " + ohneOrdnung.join(", "));
   const ohneSkizze = uebPosts.filter(p => !p.skizze || typeof p.skizze !== "object").map(p => p.name);
   if (ohneSkizze.length) probleme.push("Beim Anlegen ging die Skizze verloren: " + ohneSkizze.join(", "));

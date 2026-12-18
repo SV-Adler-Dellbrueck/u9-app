@@ -5,12 +5,12 @@
       zusammen 15 Min. → vier Spielform-Blöcke mit der Spielform-Übung → Abschluss; Individual-Block ab 11 Kindern, rollierend 10 Min.
    b) vuPlanAusVorlage mit 10 Kindern: kein Individual-Block; mit 12 Kindern: Individual-Block parallel zu Block 1, rolliert {n:2, takt:10};
       mit 11 Kindern n:1; ohne bekannte Zahl bleibt er (n:2)
-   c) Prüfung meldet falsche ab_kinder/rolliert; ein_feld verhindert „Training füllen“ und das Abspalten von Gruppen (Quelltext) */
+   c) Prüfung meldet falsche ab_anzahl/rolliert; ein_feld verhindert „Training füllen“ und das Abspalten von Gruppen (Quelltext) */
 "use strict";
 const fs = require("fs"), path = require("path");
 module.exports = async function (h) {
-  const titel = "v1041 Vorlage „Ein Spiel, viele Regeln“: Aufwärm-Slots, Spielform, Individual ab 11 Kindern rollierend";
-  const NAME = "Ein Spiel, viele Regeln – 4+1 gegen 4+1 als ganze Einheit";
+  const titel = "v1041 Vorlage „L5-10 Ein Spiel, viele Regeln“: Aufwärm-Slots, Spielform, Individual ab 11 Kindern rollierend";
+  const NAME = "L5-10 Ein Spiel, viele Regeln – 4+1 gegen 4+1 als ganze Einheit";
   const probleme = [], zeilen = [];
   const roh = fs.readFileSync(path.join(h.REPO, "uebungen/vorlagen.json"), "utf8");
   const v = (JSON.parse(roh).vorlagen || []).find(x => x.name === NAME);
@@ -26,8 +26,8 @@ module.exports = async function (h) {
     const p = _evPruefung(JSON.stringify(d)), v = d.vorlagen[0];
     const plan = k => { const e = vuPlanAusVorlage(v, k == null ? undefined : { kinder: k }); const ind = e.slots.find(x => x.typ === "individual");
       return { fehlend: e.fehlend, n: e.slots.length, ind: ind ? { rolliert: ind.rolliert, parallel: ind.parallelZu, partner: ind.parallelZu != null ? e.slots[ind.parallelZu].label : null } : null, abschluss: e.slots.filter(x => x.typ === "abschluss").length }; };
-    const kaputt = JSON.parse(JSON.stringify(d)); kaputt.vorlagen[0].bloecke.find(b => b.typ === "individual").ab_kinder = 1; kaputt.vorlagen[0].bloecke.find(b => b.typ === "individual").rolliert = { takt: 9 };
-    const k2 = JSON.parse(JSON.stringify(d)); k2.vorlagen[0].bloecke[0].ab_kinder = 11;
+    const kaputt = JSON.parse(JSON.stringify(d)); kaputt.vorlagen[0].bloecke.find(b => b.typ === "individual").ab_anzahl = 1; kaputt.vorlagen[0].bloecke.find(b => b.typ === "individual").rolliert = { takt: 9 };
+    const k2 = JSON.parse(JSON.stringify(d)); k2.vorlagen[0].bloecke[0].ab_anzahl = 11;
     return { fehler: p.fehler, k10: plan(10), k11: plan(11), k12: plan(12), kNull: plan(null), kaputt: _evPruefung(JSON.stringify(kaputt)).fehler.length, falscherTyp: _evPruefung(JSON.stringify(k2)).fehler.length };
   }, [roh, NAME, bibRoh]);
   const fe = s.fehler(); await s.schliessen();
@@ -44,7 +44,7 @@ module.exports = async function (h) {
   const src = fs.readFileSync(path.join(h.REPO, "md-einheit-import.js"), "utf8");
   if (r.kaputt < 2 || r.falscherTyp < 1 || !/if\(!einFeld&&typeof tpGenerate/.test(src) || !/bedarf>jetzt&&!\(Array\.isArray\(v\.bloecke\)&&v\.bloecke\.some\(b=>b&&b\.ein_feld===true\)\)/.test(src))
     probleme.push("c) " + JSON.stringify({ kaputt: r.kaputt, falscherTyp: r.falscherTyp }));
-  else zeilen.push("c) falsche ab_kinder/rolliert gemeldet; ein_feld: kein zweites Feld, keine abgespaltene Gruppe");
+  else zeilen.push("c) falsche ab_anzahl/rolliert gemeldet; ein_feld: kein zweites Feld, keine abgespaltene Gruppe");
   if (fe.length) probleme.push("Konsole: " + fe.slice(0, 2).join(" | "));
   return h.ergebnis(titel, !probleme.length, probleme.length ? probleme : zeilen);
 };

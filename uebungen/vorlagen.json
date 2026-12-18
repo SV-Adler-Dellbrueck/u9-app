@@ -2559,13 +2559,15 @@
       ]
     },
     {
-      "name": "Ein Spiel, viele Regeln – 4+1 gegen 4+1 als ganze Einheit",
+      "name": "L5-10 Ein Spiel, viele Regeln – 4+1 gegen 4+1 als ganze Einheit",
       "leitfrage": "Wo stehe ich, wenn wir den Ball haben – und wo, wenn nicht?",
       "ziel_kinder": "Heute spielen wir die ganze Zeit 4+1 – und jede Runde gibt es eine neue Regel.",
-      "tags": [],
+      "folge_nr": 10,
+      "tags": [
+        "halle"
+      ],
       "dauer_min": 80,
       "netto_spielform_min": 41,
-      "ordnung": "Raute (4 gegen 4)",
       "skalierung": {
         "8": "3+1 gegen 3+1 (Aufpasser, ein Flitzer, Jäger) auf ein kleineres Feld 30 × 20 m; die Flitzer-Bahn nur auf einer Seite je Mannschaft. Kein Individual-Block.",
         "10": "4+1 gegen 4+1 wie beschrieben, alle im Spiel. Kein Individual-Block; die Torhüter wechseln nach zwei Blöcken ins Feld.",
@@ -2573,6 +2575,7 @@
         "14": "4+1 gegen 4+1, vier Kinder im Individual-Block, rollierend je zwei; bei drei Trainern lieber ein zweites Spiel 3+1 gegen 3+1 daneben."
       },
       "beobachtung": "Wer stellt sich als Flitzer in seiner Bahn so hin, dass er den Ball und das Tor sieht – und wer läuft ohne Ball wieder in die Raute zurück?",
+      "ordnung": "Raute (4 gegen 4)",
       "bloecke": [
         {
           "typ": "warmup",
@@ -2603,11 +2606,11 @@
           "label": "Individualtraining – rollierend, nur ab 11 Kindern",
           "dauer": 44,
           "uebung_name": "Skillmatte – Pass – Tor",
-          "ab_kinder": 11,
           "rolliert": {
             "takt": 10,
             "im_spiel": 10
-          }
+          },
+          "ab_anzahl": 11
         },
         {
           "typ": "spielform",

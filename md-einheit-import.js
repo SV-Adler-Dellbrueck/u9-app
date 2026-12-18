@@ -387,7 +387,7 @@ function _evNorm(s){ return _eiNorm(s); }
 function _evBlockText(b){
   const st=(b&&Array.isArray(b.stationen)&&b.stationen.length)?b.stationen:null;
   if(st)return st.map((x,i)=>`${i+1}. ${esc(String((x||{}).uebung_name||""))}${((x||{}).rolle==="tw")?" (Torwart, parallel)":""}`).join(" · ");
-  const zusatz=(b&&b.typ==="individual")?[b.ab_kinder?`erst ab ${Number(b.ab_kinder)} Kindern`:"",b.rolliert?`alle rollierend, Wechsel alle ${Number(b.rolliert.takt)} Min.`:""].filter(Boolean).join(" · "):"";
+  const zusatz=(b&&b.typ==="individual")?[b.ab_anzahl?`erst ab ${Number(b.ab_anzahl)} Kindern`:"",b.rolliert?`alle rollierend, Wechsel alle ${Number(b.rolliert.takt)} Min.`:""].filter(Boolean).join(" · "):"";
   return (b&&b.uebung_name?esc(b.uebung_name):"freies Spiel – keine Übung")+(zusatz?" · "+zusatz:"");
 }
 // Wie viele FELDER braucht dieser Block? Die tw-Station zählt nicht mit.
@@ -456,9 +456,9 @@ function _evPruefung(text){
       if(!EI_TYPEN.includes(b.typ))fehler.push(`${bn}: „typ“ ist „${b.typ==null?"":String(b.typ)}“ – erlaubt sind ${EI_TYPEN.join(", ")}.`);
       const dau=Number(b.dauer);
       if(!isFinite(dau)||dau<=0)fehler.push(`${bn}: „dauer“ muss eine Zahl größer als 0 sein.`);
-      /* v1041: Ein Individual-Block kann erst ab einer Kinderzahl entstehen (ab_kinder) und „Alle rollierend“
+      /* v1041: Ein Individual-Block kann erst ab einer Kinderzahl entstehen (ab_anzahl) und „Alle rollierend“
          mitbringen (rolliert {takt, im_spiel}: so viele Kinder spielen, der Rest wechselt im Takt durch). */
-      if(b.ab_kinder!=null&&(b.typ!=="individual"||!Number.isInteger(b.ab_kinder)||b.ab_kinder<2||b.ab_kinder>30))fehler.push(`${bn}: „ab_kinder“ gibt es nur am Individual-Block, als ganze Zahl von 2 bis 30.`);
+      if(b.ab_anzahl!=null&&(b.typ!=="individual"||!Number.isInteger(b.ab_anzahl)||b.ab_anzahl<2||b.ab_anzahl>30))fehler.push(`${bn}: „ab_anzahl“ gibt es nur am Individual-Block, als ganze Zahl von 2 bis 30.`);
       if(b.rolliert!=null){ const ro=b.rolliert, takte=(typeof TP_ROLL_TAKT!=="undefined")?TP_ROLL_TAKT:[3,4,5,6,7,8,10];
         if(b.typ!=="individual"||!ro||typeof ro!=="object"||!takte.includes(Number(ro.takt))||(ro.n!=null&&![1,2,3,4].includes(Number(ro.n)))||(ro.im_spiel!=null&&!(Number.isInteger(ro.im_spiel)&&ro.im_spiel>=2&&ro.im_spiel<=30)))
           fehler.push(`${bn}: „rolliert“ gibt es nur am Individual-Block: {takt: ${takte.join("|")}, dazu n (1–4) oder im_spiel (Kinder im Spiel)}.`); }
@@ -517,7 +517,7 @@ async function _evVorlageAnlegen(v,stand){
       stationen:Array.isArray(b.stationen)&&b.stationen.length
         ?b.stationen.map(st=>({uebung_name:String((st||{}).uebung_name||"").trim(),...(((st||{}).rolle==="tw")?{rolle:"tw"}:{})}))
         :null,
-      ...(b.typ==="individual"&&Number.isInteger(b.ab_kinder)?{ab_kinder:b.ab_kinder}:{}),
+      ...(b.typ==="individual"&&Number.isInteger(b.ab_anzahl)?{ab_anzahl:b.ab_anzahl}:{}),
       ...(b.ein_feld===true?{ein_feld:true}:{}),
       ...(b.typ==="individual"&&b.rolliert&&typeof b.rolliert==="object"?{rolliert:b.rolliert}:{})})),
     stand:stand||null
@@ -885,9 +885,9 @@ function vuAbschlussturnierSichern(slots,vorlage){
    eines Blocks auf einmal). Rückgabe {slots, plan, fehlend}; fehlend nennt eine Übung, die
    es nicht mehr gibt – dann wird nichts geschrieben. */
 function vuPlanAusVorlage(v,opt){
-  /* v1041: opt.kinder = Kinder am Termin (sofern bekannt). Ein Individual-Block mit ab_kinder entfällt darunter. */
+  /* v1041: opt.kinder = Kinder am Termin (sofern bekannt). Ein Individual-Block mit ab_anzahl entfällt darunter. */
   const kinder=(opt&&Number.isFinite(opt.kinder))?opt.kinder:null;
-  const bl=(Array.isArray(v.bloecke)?v.bloecke:[]).filter(b=>!(b&&b.typ==="individual"&&Number.isInteger(b.ab_kinder)&&kinder!=null&&kinder<b.ab_kinder));
+  const bl=(Array.isArray(v.bloecke)?v.bloecke:[]).filter(b=>!(b&&b.typ==="individual"&&Number.isInteger(b.ab_anzahl)&&kinder!=null&&kinder<b.ab_anzahl));
   let mainNr=0;
   const slots=[], plan=[];
   /* v571: Hauptteil 2 und 3 verweisen auf Hauptteil 1 („Regeln wie in Hauptteil 1") und
@@ -985,7 +985,7 @@ async function vorlageUebernehmenSetzen(){
   if(typeof sbToken==="function"&&!sbToken()){ toast("Bitte zuerst als Trainer anmelden","err"); return; }
   const haupt=document.getElementById("vu-haupt");
   if(haupt)haupt.disabled=true;
-  /* v1041: erst wissen, wie viele Kinder kommen – ein Individual-Block mit ab_kinder hängt davon ab */
+  /* v1041: erst wissen, wie viele Kinder kommen – ein Individual-Block mit ab_anzahl hängt davon ab */
   let kinderZahl=null;
   try{ if(typeof tpRsvpBereit==="function")await tpRsvpBereit(datum); if(typeof _tgPool==="function")kinderZahl=_tgPool().namen.length; }catch(e){}
   const {slots,plan,fehlend}=vuPlanAusVorlage(v,{kinder:kinderZahl});
