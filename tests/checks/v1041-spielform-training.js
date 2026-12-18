@@ -22,7 +22,7 @@ module.exports = async function (h) {
     probleme.push("a) " + JSON.stringify({ fehlt, kurz: String(e.kurz).length, pos }));
   else zeilen.push(`a) Schema vollständig, kurz ${String(e.kurz).length} Zeichen, zwölf Überschriften in Reihenfolge`);
   const text = [e.ablauf, e.varianten, e.ablauf_lang].join("\n");
-  const muss = [/Aufwärmen/, /Block 5/, /4\+1 gegen 4\+1/, /Jugendtor/, /Flitzer-Bahn/, /angespielt, aber nicht angegriffen/, /„Stopp!“/, /Individual-Station/, /zwei Trainer/];
+  const muss = [/Phase 5/, /4\+1 gegen 4\+1/, /Jugendtor/, /Flitzer-Bahn/, /angespielt, aber nicht angegriffen/, /„Stopp!“/, /Individualfeld/, /zwei Trainer/];   // v1043: ein Block mit Phasen statt fünf Blöcken, Individualfeld statt -Station
   const fehlen = muss.filter(re => !re.test(text)).map(String);
   if (fehlen.length || /Provokationsregel/.test(text)) probleme.push("b) fehlt: " + fehlen.join(" "));
   else zeilen.push("b) Aufwärmen, fünf Blöcke, 4+1 auf Jugendtore, Flitzer-Bahn geschützt, Stopp, Individual-Station mit zwei Trainern");

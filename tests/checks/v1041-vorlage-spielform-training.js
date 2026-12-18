@@ -31,16 +31,19 @@ module.exports = async function (h) {
     return { fehler: p.fehler, k10: plan(10), k11: plan(11), k12: plan(12), kNull: plan(null), kaputt: _evPruefung(JSON.stringify(kaputt)).fehler.length, falscherTyp: _evPruefung(JSON.stringify(k2)).fehler.length };
   }, [roh, NAME, bibRoh]);
   const fe = s.fehler(); await s.schliessen();
+  /* v1043 (Charles 18.12.: „schlanker“): Straßenfußball, EINE Aufwärm-Kachel mit Adler 1 und 2 (15 Min.), EIN Spielform-Block, kein
+     Abschluss, Individual parallel – die Einzelheiten prüft v1043-l5-10-schlank.js. Hier bleibt: Straßenfußball zuerst, 15 Min.
+     Aufwärmen mit Adler 1 und 2, die Spielform-Übung, Individual ab 11 Kindern und parallel zur Spielform. */
   const bl = v.bloecke, warm = bl.filter(b => b.typ === "warmup");
-  const aufwaerm = warm.filter(b => b.uebung_name).reduce((a, b) => a + b.dauer, 0);
-  if (!/Straßenfußball/.test(warm[0].label) || warm[0].uebung_name || warm.length !== 3 || aufwaerm !== 15 || warm[1].uebung_name !== "Adler 1 – Aktivierung" || warm[2].uebung_name !== "Adler 2 – Dribbelstaffel"
-      || bl.filter(b => b.typ === "spielform" && b.uebung_name === "Spielform-Training 4+1 gegen 4+1 – ein Spiel, viele Regeln").length !== 4 || bl[bl.length - 1].typ !== "abschluss" || r.fehler.length)
-    probleme.push("a) " + JSON.stringify({ fehler: r.fehler, warm, aufwaerm }));
-  else zeilen.push("a) Straßenfußball, zwei Aufwärm-Slots (15 Min., Adler 1 und 2), vier Spielform-Blöcke, Abschluss; Prüfung ohne Befund");
-  if (r.k10.ind || !r.k12.ind || JSON.stringify(r.k12.ind.rolliert) !== '{"n":2,"takt":10}' || !/Block 1/.test(r.k12.ind.partner || "") || JSON.stringify(r.k11.ind && r.k11.ind.rolliert) !== '{"n":1,"takt":10}'
-      || !r.kNull.ind || r.k12.fehlend || r.k12.abschluss !== 1)
+  const aufw = warm.find(b => Array.isArray(b.stationen));
+  if (!/Straßenfußball/.test(warm[0].label) || warm[0].uebung_name || !aufw || aufw.dauer !== 15 || aufw.stationen.map(x => x.uebung_name).join(" | ") !== "Adler 1 – Aktivierung | Adler 2 – Dribbelstaffel"
+      || !bl.some(b => b.typ === "spielform" && b.uebung_name === "Spielform-Training 4+1 gegen 4+1 – ein Spiel, viele Regeln") || r.fehler.length)
+    probleme.push("a) " + JSON.stringify({ fehler: r.fehler, warm }));
+  else zeilen.push("a) Straßenfußball, Aufwärmen 15 Min. (Adler 1 und 2), Spielform 4+1 gegen 4+1; Prüfung ohne Befund");
+  if (r.k10.ind || !r.k12.ind || !r.k11.ind || r.k12.ind.rolliert.n !== 2 || r.k11.ind.rolliert.n !== 1 || !/4\+1 gegen 4\+1/.test(r.k12.ind.partner || "")
+      || !r.kNull.ind || r.k12.fehlend)
     probleme.push("b) " + JSON.stringify(r));
-  else zeilen.push("b) 10 Kinder: kein Individual-Block · 11: einer rollierend · 12: zwei rollierend alle 10 Min., parallel zu Block 1");
+  else zeilen.push("b) 10 Kinder: kein Individual-Block · 11: einer · 12: zwei, parallel zur Spielform");
   const src = fs.readFileSync(path.join(h.REPO, "md-einheit-import.js"), "utf8");
   if (r.kaputt < 2 || r.falscherTyp < 1 || !/if\(!einFeld&&typeof tpGenerate/.test(src) || !/bedarf>jetzt&&!\(Array\.isArray\(v\.bloecke\)&&v\.bloecke\.some\(b=>b&&b\.ein_feld===true\)\)/.test(src))
     probleme.push("c) " + JSON.stringify({ kaputt: r.kaputt, falscherTyp: r.falscherTyp }));
