@@ -311,7 +311,7 @@ Begrüßung im Stundenplan und der Satz zu Beginn jeder Stunde. Ohne Namen des K
 | Stunde 5 | c165c6f0.mp3 | Heute lernen wir: Wo stehe ich, wenn wir den Ball haben – und wo, wenn nicht? Erst schauen wir uns Bilder an. Dann bist du dran! |
 | Stunde 6 | 9ff25f23.mp3 | Heute lernen wir: Wie hole ich mir den Ball zurück? Erst schauen wir uns Bilder an. Dann bist du dran! |
 
-## 4b Trainingsplatz – 19 Abzeichen (Ziel: `audio/schule/`)
+## 4b Trainingsplatz – 20 Abzeichen (Ziel: `audio/schule/`)
 
 Was der Adler zu jedem Technik-Abzeichen sagt: Name, Schritte, Tipp.
 
@@ -335,6 +335,7 @@ Was der Adler zu jedem Technik-Abzeichen sagt: Name, Schritte, Tipp.
 | Luft-Stopper | 036b58a3.mp3 | Luft-Stopper. Mach einen Kreis, so groß wie ein großer Schritt. Wirf den Ball hoch. Stopp ihn mit dem Fuß oder dem Oberschenkel. Er bleibt im Kreis liegen? Schaffst du das 5-mal? Mein Tipp: Nimm den Ball ganz weich an. Wie mit einem Kissen. |
 | Sohlen-Kreis | dc274163.mp3 | Sohlen-Kreis. Stell deine Sohle auf den Ball. Zieh ihn mit kleinen Schritten einmal rund um dich herum. Dann mit dem anderen Fuß in die andere Richtung. Mein Tipp: Kleine Stupser. Der Ball bleibt dicht bei dir. |
 | Ball behalten | 1c1b4944.mp3 | Ball behalten. Mama oder Papa versucht, an den Ball zu kommen. Ohne zu schubsen. Stell deinen Körper zwischen den Ball und Mama oder Papa. Behalte den Ball 30 Sekunden lang. Mein Tipp: Mach die Arme ein bisschen breit. Der Ball bleibt weit weg vom anderen. |
+| Übersteiger | d1a741da.mp3 | Übersteiger. Lauf langsam mit dem Ball los. Steig mit einem Fuß über den Ball. Berühr ihn dabei nicht. Nimm den Ball mit dem anderen Fuß zur anderen Seite mit und lauf weiter. Mein Tipp: Erst im Stehen üben, dann im Gehen, dann im Laufen. |
 | Fußball-Tennis | ff1e31dd.mp3 | Fußball-Tennis. Legt eine Linie zwischen euch. Zum Beispiel ein Seil oder Schuhe. Spielt euch den Ball über die Linie zu. Er darf einmal aufkommen. Schafft ihr 10-mal hin und her? Mein Tipp: Nur mit dem Fuß und dem Oberschenkel. Nicht mit dem Kopf. |
 
 ## 5 Eltern-App – 1 Text(e) (Ziel: `audio/schule/`)

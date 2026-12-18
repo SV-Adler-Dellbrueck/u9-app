@@ -2990,7 +2990,14 @@ const SK_ART={
   spieltag:{a:"#1e3a8a",b:"#0ea5e9",tag:"SPIELTAG"},
   kapitaen:{a:"#78350f",b:"#f59e0b",tag:"KAPITÄN"},
   moment:{a:"#065f46",b:"#10b981",tag:"MOMENT"},
-  weihnachtsfeier:{a:"#0b3d22",b:"#166534",tag:"WEIHNACHTSFEIER 2026"}   // v1005
+  weihnachtsfeier:{a:"#0b3d22",b:"#166534",tag:"WEIHNACHTSFEIER 2026"},   // v1005
+  skill:{a:"#1e1b4b",b:"#0b1026",tag:"SKILL-KARTE"}   // v1044: je abgenommenem Skill des Monats
+};
+/* v1044 (Charles 18.12.2026: „eine spezielle Spieler-Sammelkarte als Cruyff-Karte. Die muss ganz speziell besonders sein … sich
+   irgendwie auf den Cruyff-Turn beziehen“): Satz und drei Schritte je Skill; ohne Eintrag der Titel und ein allgemeiner Satz. */
+const SK_SKILL={
+  ab2_cruyff:{tag:"CRUYFF-KARTE",satz:"Antäuschen, Ball hinters Standbein – und weg!",schritte:["Schuss\ntäuschen","Ball hinters\nStandbein","Drehen\nund weg"],bahn:"dreh"},
+  ab2_uebersteiger:{tag:"ÜBERSTEIGER-KARTE",satz:"Über den Ball steigen – und mit dem anderen Fuß weg!",schritte:["Fuß über\nden Ball","Gewicht\nverlagern","Andere Seite\nund weg"],bahn:"haken"}
 };
 const SK_KAPITAEN_TEXT="Kapitäne begrüßen den Gegner, sagen „Gut gespielt“ und trösten, wenn’s nicht klappt.";
 const SK_MOMENTE=["Erster Spieltag im Adler-Trikot","Zurück nach Verletzung","Erstes Mal im Tor","Großer Teamgeist","Mutig ausprobiert"];
@@ -3004,6 +3011,9 @@ function skTexte(c){
   if(c.art==="kapitaen")return {tag:"KAPITÄN", zeile:"🦅 Kapitän von Adler "+(c.team||1)+" · "+skDatum(c.datum,true), box:SK_KAPITAEN_TEXT,
     chips:[(c.mal||1)+". Mal Kapitän"], binde:true};
   if(c.art==="weihnachtsfeier")return {tag:"WEIHNACHTSFEIER 2026", zeile:"🎄 Ein Geschenk vom Adler-Team", box:"", chips:[], weihnacht:true};
+  if(c.art==="skill"){ const k=SK_SKILL[c.abzeichen]||{};
+    return {tag:k.tag||"SKILL-KARTE", zeile:"„"+(k.satz||((c.titel||"Skill des Monats")+" – geschafft!"))+"“", box:"Abgenommen beim Training am "+skDatum(c.datum,false)+String(c.datum||"").slice(0,4),
+      chips:[], skill:k, skillTitel:c.titel||""}; }
   return {tag:"MOMENT", zeile:"🎉 "+(c.titel||""), box:c.satz||"", chips:[skDatum(c.datum,true)]};
 }
 function _skRR(ctx,x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
@@ -3013,6 +3023,7 @@ function _skZeilen(ctx,text,maxW){ const w=String(text||"").split(/\s+/), z=[]; 
 function sonderkarteDraw(ctx,W,H,c,img){
   const f=W/260, th=SK_ART[c.art]||SK_ART.moment, t=skTexte(c), P=14*f;
   ctx.clearRect(0,0,W,H);
+  if(c.art==="skill"){ _skSkillDraw(ctx,W,H,c,img,t); return; }
   if(c._karte){   // v1014: die persönliche Karte aus dem Weihnachtsvideo – ganz, auf die Kartengröße eingepasst
     const k=c._karte, iw=k.width||k.naturalWidth, ih=k.height||k.naturalHeight, s=Math.max(W/iw,H/ih);
     ctx.save(); _skRR(ctx,0,0,W,H,18*f); ctx.clip(); ctx.fillStyle="#0b1d3a"; ctx.fillRect(0,0,W,H);
@@ -3052,6 +3063,46 @@ function sonderkarteDraw(ctx,W,H,c,img){
     [[P+4*f,H-48*f],[W-P-4*f,H-48*f],[W/2,H-22*f]].forEach(([x,y])=>ctx.fillText("❄",x,y)); ctx.textAlign="left"; }
   ctx.restore();
 }
+/* v1044: Skill-Karte – dunkler Grund, Goldrand, Regenbogen-Schimmer, die Bewegung des Skills als goldene Ball-Spur im Bild */
+function _skSkillDraw(ctx,W,H,c,img,t){
+  const f=W/260, P=14*f, k=t.skill||{};
+  const g=ctx.createRadialGradient(W/2,H*0.38,10*f,W/2,H*0.45,H*0.75); g.addColorStop(0,"#2e1065"); g.addColorStop(0.55,"#1e1b4b"); g.addColorStop(1,"#0b1026");
+  _skRR(ctx,0,0,W,H,18*f); ctx.fillStyle=g; ctx.fill(); ctx.save(); _skRR(ctx,0,0,W,H,18*f); ctx.clip();
+  const fo=ctx.createLinearGradient(0,H*0.15,W,H*0.85);   // Folie (fest; in der Großansicht wandert eine zweite darüber)
+  [["rgba(255,0,170,0)",0.25],["rgba(255,0,170,.16)",0.38],["rgba(0,220,255,.18)",0.48],["rgba(255,240,0,.15)",0.58],["rgba(255,240,0,0)",0.7]].forEach(([c2,o])=>fo.addColorStop(o,c2));
+  ctx.fillStyle=fo; ctx.fillRect(0,0,W,H);
+  ctx.font=`900 ${10*f}px system-ui,sans-serif`; const tw=ctx.measureText(t.tag).width+16*f;
+  const gg=ctx.createLinearGradient(P,0,P+tw,0); gg.addColorStop(0,"#f5c542"); gg.addColorStop(1,"#fff3b0");
+  _skRR(ctx,P,12*f,tw,20*f,10*f); ctx.fillStyle=gg; ctx.fill(); ctx.fillStyle="#3b2a00"; ctx.textBaseline="middle"; ctx.fillText(t.tag,P+8*f,22.5*f);
+  ctx.font=`900 ${26*f}px system-ui,sans-serif`; ctx.textAlign="right"; ctx.fillStyle="#f5c542"; ctx.fillText(c.nr!=null?"#"+c.nr:"",W-P,23*f); ctx.textAlign="left";
+  const fy=42*f, fh=160*f, fw=W-2*P;
+  ctx.save(); _skRR(ctx,P,fy,fw,fh,12*f); ctx.clip();
+  if(img){ const iw=img.width||img.naturalWidth, ih=img.height||img.naturalHeight, s=Math.max(fw/iw,fh/ih); ctx.drawImage(img,P+(fw-iw*s)/2,fy+(fh-ih*s)/2,iw*s,ih*s); }
+  else { ctx.fillStyle="#334155"; ctx.fillRect(P,fy,fw,fh); ctx.fillStyle="#64748b"; ctx.beginPath(); ctx.arc(W/2,fy+62*f,26*f,0,Math.PI*2); ctx.fill(); _skRR(ctx,W/2-45*f,fy+94*f,90*f,80*f,38*f); ctx.fill(); }
+  ctx.fillStyle="rgba(11,16,38,.25)"; ctx.fillRect(P,fy,fw,fh);
+  // Ball-Spur: Dreh-Bogen (Cruyff) oder Haken (Übersteiger)
+  ctx.setLineDash([6*f,6*f]); ctx.lineWidth=4*f; ctx.strokeStyle="#f5c542"; ctx.beginPath();
+  const x0=P+22*f, y0=fy+fh-20*f, x1=W-P-30*f, y1=fy+fh-40*f;
+  if(k.bahn==="haken"){ ctx.moveTo(x0,y0); ctx.lineTo(W/2,fy+fh-70*f); ctx.lineTo(x1,y0-10*f); }
+  else { ctx.moveTo(x0,y0); ctx.bezierCurveTo(x0+30*f,fy+10*f,x1-20*f,fy+10*f,x1,y1); }
+  ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle="#f5c542"; ctx.beginPath(); ctx.moveTo(x1+8*f,y1+4*f); ctx.lineTo(x1-8*f,y1+2*f); ctx.lineTo(x1-1*f,y1-11*f); ctx.closePath(); ctx.fill();
+  ctx.fillStyle="#fff"; ctx.beginPath(); ctx.arc(x0,y0,8*f,0,Math.PI*2); ctx.fill();
+  ctx.restore();
+  let y=fy+fh+24*f; ctx.fillStyle="#fff"; ctx.font=`900 ${22*f}px system-ui,sans-serif`; ctx.fillText(c.name||"",P,y);
+  y+=22*f; ctx.font=`italic 600 ${11.5*f}px system-ui,sans-serif`; _skZeilen(ctx,t.zeile,fw).slice(0,2).forEach(z=>{ ctx.fillText(z,P,y); y+=15*f; });
+  ctx.font=`500 ${10.5*f}px system-ui,sans-serif`; ctx.fillStyle="rgba(255,255,255,.85)"; ctx.fillText(t.box,P,y); y+=12*f;
+  const sch=(k.schritte||[]).slice(0,3);
+  if(sch.length){ const bw=(fw-2*6*f)/3, by=y; ctx.font=`700 ${9.5*f}px system-ui,sans-serif`; ctx.textAlign="center";
+    sch.forEach((txt,i)=>{ const bx=P+i*(bw+6*f); _skRR(ctx,bx,by,bw,44*f,8*f); ctx.fillStyle="rgba(255,255,255,.12)"; ctx.fill(); ctx.fillStyle="#f5c542"; ctx.fillText(String(i+1),bx+bw/2,by+10*f);
+      ctx.fillStyle="#fff"; String(txt).split("\n").forEach((z,j)=>ctx.fillText(z,bx+bw/2,by+23*f+j*11*f)); });
+    ctx.textAlign="left"; }
+  else if(t.skillTitel){ ctx.font=`800 ${12*f}px system-ui,sans-serif`; ctx.fillStyle="#f5c542"; ctx.fillText("⭐ "+t.skillTitel,P,y+14*f); }
+  ctx.font=`900 ${9.5*f}px system-ui,sans-serif`; ctx.fillStyle="#f5c542"; ctx.fillText("⭐ SKILL DES MONATS · SV ADLER DELLBRÜCK",P,H-14*f);
+  ctx.restore();
+  _skRR(ctx,2*f,2*f,W-4*f,H-4*f,17*f); ctx.lineWidth=3.5*f; const rg=ctx.createLinearGradient(0,0,W,H); rg.addColorStop(0,"#f5c542"); rg.addColorStop(0.5,"#fff3b0"); rg.addColorStop(1,"#d97706");
+  ctx.strokeStyle=rg; ctx.stroke();
+}
 async function sonderkartenLaden(sid){
   try{ const r=await fetch(`${SB_URL}/rest/v1/rpc/sonderkarten_kind`,{method:"POST",headers:{...sbAuthHeaders(),'Content-Type':'application/json'},body:JSON.stringify({p_spieler:Number(sid)})});
     const v=r.ok?await r.json():null; return Array.isArray(v)?v.map(x=>(x&&x.spieler_id==null)?{...x,spieler_id:Number(sid)}:x):null; }catch(e){ return null; }   // v1014: spieler_id für die Weihnachtskarte
@@ -3060,7 +3111,7 @@ function _skCanvas(c,breite){
   const cv=document.createElement("canvas"); cv.width=520; cv.height=800; const ctx=cv.getContext("2d");
   sonderkarteDraw(ctx,520,800,c,null);
   cv.style.cssText=`width:${breite}px;height:${Math.round(breite*800/520)}px;border-radius:${Math.round(breite/14)}px;display:block`;
-  cv.setAttribute("role","img"); cv.setAttribute("aria-label",(SK_ART[c.art]?{spieltag:"Spieltagskarte",kapitaen:"Kapitänskarte",moment:"Momentkarte",weihnachtsfeier:"Weihnachtskarte"}[c.art]:"Sonderkarte")+" vom "+skDatum(c.datum,false));
+  cv.setAttribute("role","img"); cv.setAttribute("aria-label",(SK_ART[c.art]?{spieltag:"Spieltagskarte",kapitaen:"Kapitänskarte",moment:"Momentkarte",weihnachtsfeier:"Weihnachtskarte",skill:(c.titel||"Skill")+"-Karte"}[c.art]:"Sonderkarte")+" vom "+skDatum(c.datum,false));
   if(c.foto_path&&typeof fotoLoadImage==="function")fotoLoadImage(c.foto_path).then(img=>{ if(img){ c._img=img; sonderkarteDraw(ctx,520,800,c,img); } }).catch(()=>{});
   /* v1014 (Charles 07.12.2026: „die Kinderkarte aus dem Weihnachtsvideo in die Kabine als Sonderkarte“): Liegt die Karte des
      Kindes unter <id>/album/weihnachtskarte-<Jahr>.jpg, ersetzt sie die allgemeine Weihnachtsgrafik. Lesen dürfen sie nur das
@@ -3096,7 +3147,7 @@ function sonderkarteGross(c,opt){
   const innen=document.createElement("div"); innen.style.cssText="margin:auto;display:flex;flex-direction:column;align-items:center;gap:14px";
   m.onclick=e=>{ if(e.target===m||e.target===innen)m.remove(); };
   const cv=_skCanvas(c,280); if(c._img)sonderkarteDraw(cv.getContext("2d"),520,800,c,c._img);
-  innen.appendChild(cv);
+  innen.appendChild(c.art==="skill"?_skSkillBuehne(cv,c):cv);
   /* v745: fremde Karten (Team-Galerie) nur ansehen, nie speichern; in der Kabine ohnehin kein Teilen */
   const inKabine=(typeof isKidsMode!=="undefined"&&isKidsMode)||!!opt.fremd;
   const bar=document.createElement("div"); bar.style.cssText="display:flex;gap:8px;flex-wrap:wrap;justify-content:center";
@@ -3106,6 +3157,39 @@ function sonderkarteGross(c,opt){
   if(tb)tb.onclick=()=>cv.toBlob(async b=>{ if(!b)return; const file=new File([b],"adler-sonderkarte.png",{type:"image/png"});
     if(navigator.canShare&&navigator.canShare({files:[file]})){ try{ await navigator.share({files:[file],title:"Adler-Sonderkarte"}); }catch(e){} return; }
     const a=document.createElement("a"); a.href=URL.createObjectURL(b); a.download="adler-sonderkarte.png"; a.click(); },"image/png");
+}
+/* v1044: Bühne der Skill-Karte in der Großansicht. Beim Öffnen macht die Karte den Skill vor (Cruyff: antäuschen, dann die halbe
+   Drehung von der Rückseite nach vorn), eine Regenbogen-Folie folgt Finger oder Maus. Bei „weniger Bewegung“ steht sie still. */
+function _skSkillStil(){
+  if(document.getElementById("sk-skill-stil"))return;
+  const st=document.createElement("style"); st.id="sk-skill-stil";
+  st.textContent=`.sk-buehne{perspective:900px;width:280px}
+.sk-dreher{position:relative;transform-style:preserve-3d;animation:skDreh 1.9s cubic-bezier(.3,.7,.2,1) both}
+.sk-dreher>canvas,.sk-rueck{backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.sk-rueck{position:absolute;inset:0;transform:rotateY(180deg);border-radius:20px;background:radial-gradient(circle,#4c1d95,#0b1026 70%);box-shadow:inset 0 0 0 4px #f5c542;display:flex;align-items:center;justify-content:center;font-size:96px}
+.sk-folie{position:absolute;inset:0;border-radius:20px;pointer-events:none;mix-blend-mode:screen;opacity:.75;background:linear-gradient(115deg,transparent 25%,rgba(255,0,170,.35) 40%,rgba(0,220,255,.38) 50%,rgba(255,240,0,.32) 60%,transparent 75%);background-size:250% 250%;background-position:var(--fx,100%) var(--fy,50%);animation:skFolie 4s ease-in-out 1.9s infinite alternate}
+.sk-funken{position:absolute;inset:-20px;pointer-events:none}
+.sk-funken i{position:absolute;width:8px;height:8px;border-radius:50%;background:#f5c542;opacity:0;animation:skFunke 1.2s ease-out 1.5s both}
+@keyframes skDreh{0%{transform:rotateY(180deg)}22%{transform:rotateY(200deg) translateX(-14px)}38%{transform:rotateY(170deg) translateX(10px)}100%{transform:rotateY(360deg)}}
+@keyframes skFolie{to{background-position:0% 50%}}
+@keyframes skFunke{0%{opacity:1;transform:translate(0,0) scale(1)}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.3)}}
+@media (prefers-reduced-motion:reduce){.sk-dreher,.sk-folie,.sk-funken i{animation:none}.sk-funken{display:none}}`;
+  document.head.appendChild(st);
+}
+function _skSkillBuehne(cv,c){
+  _skSkillStil();
+  const b=document.createElement("div"); b.className="sk-buehne";
+  const d=document.createElement("div"); d.className="sk-dreher";
+  const r=document.createElement("div"); r.className="sk-rueck"; r.setAttribute("aria-hidden","true"); r.textContent=(typeof abzeichenFinden==="function"&&abzeichenFinden(c.abzeichen)||{}).emo||"⭐";
+  const fo=document.createElement("div"); fo.className="sk-folie"; fo.setAttribute("aria-hidden","true");
+  const fu=document.createElement("div"); fu.className="sk-funken"; fu.setAttribute("aria-hidden","true");
+  fu.innerHTML=Array.from({length:14},(_,i)=>{ const w=i/14*Math.PI*2; return `<i style="left:50%;top:45%;--dx:${Math.round(Math.cos(w)*170)}px;--dy:${Math.round(Math.sin(w)*230)}px"></i>`; }).join("");
+  d.appendChild(cv); d.appendChild(r); d.appendChild(fo); b.appendChild(d); b.appendChild(fu);
+  const zug=e=>{ const q=b.getBoundingClientRect(), p=e.touches?e.touches[0]:e; if(!p)return;
+    fo.style.animation="none"; fo.style.setProperty("--fx",Math.round((p.clientX-q.left)/q.width*100)+"%"); fo.style.setProperty("--fy",Math.round((p.clientY-q.top)/q.height*100)+"%"); };
+  b.addEventListener("pointermove",zug); b.addEventListener("touchmove",zug,{passive:true});
+  b.style.position="relative";
+  return b;
 }
 /* v1014: Weihnachtskarten auf einmal hochladen (Trainer, im Fenster „Album-Karten-Fotos“). Dateiname = Vorname des Kindes
    („Kind.jpg“, Groß- und Kleinschreibung egal); jede Datei landet unter <id>/album/weihnachtskarte-<Jahr>.jpg (Lesen: Kind,

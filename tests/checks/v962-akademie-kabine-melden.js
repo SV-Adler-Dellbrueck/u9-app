@@ -140,7 +140,7 @@ module.exports = async function (h) {
   // ── g) h) Liste und Migration ────────────────────────────────────────────────────────
   const j = spawnSync(process.execPath, [path.join(h.REPO, "tools", "quiz-audio-namen.js"), "--json"], { encoding: "utf8", maxBuffer: 64 << 20 });
   let platz = []; try { platz = JSON.parse(j.stdout || "[]").filter(x => /^Trainingsplatz: /.test(x.quelle)); } catch (e) {}
-  if (platz.length !== 19 || platz.some(x => x.ordner !== "audio/schule")) probleme.push("g) Sprechtexte Trainingsplatz: " + platz.length);
+  if (platz.length !== 20 || platz.some(x => x.ordner !== "audio/schule")) probleme.push("g) Sprechtexte Trainingsplatz: " + platz.length);   // v1044: dazu Übersteiger
   const migPfad = path.join(h.REPO, "supabase/migrations/20261124_v962_abzeichen_meldung.sql");
   const mig = fs.existsSync(migPfad) ? fs.readFileSync(migPfad, "utf8") : "";
   if (!/enable row level security/.test(mig) || !/is_kind_selbst\(spieler_id\) and public\.kind_zeit_uebrig\(\)/.test(mig) || !/for delete to authenticated\s+using \(public\.is_trainer\(\) or public\.is_parent_of\(spieler_id\)\)/.test(mig))
