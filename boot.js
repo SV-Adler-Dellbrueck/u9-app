@@ -908,7 +908,7 @@ function awRenderList(){
   awRenderStats();
   awZaehlen();
   if(typeof skillAbnahmeRender==="function")skillAbnahmeRender(datum);   // v980: Skill des Monats abnehmen
-  if(typeof teeAnwesenheitRender==="function")teeAnwesenheitRender();   // v981: Tee-Kannen
+  if(typeof teeAnwesenheitRender==="function")teeAnwesenheitRender((vorab&&vorab.terminId)||null);   // v981: Tee-Kannen · v1042: Stand zum Termin
 }
 function awZaehlen(){
   const alle=[...document.querySelectorAll("#aw-list .aw-tile")], da=alle.filter(b=>b.classList.contains("on")).length, fehlt=alle.length-da;

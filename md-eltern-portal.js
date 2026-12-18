@@ -2648,6 +2648,18 @@ async function teeVormerken(terminId,an){
   if(an){ try{navigator.vibrate&&navigator.vibrate(30);}catch(x){} if(typeof adlerDank==="function")adlerDank(); }
   _teeNeu(terminId);
 }
+/* v1042 · Kannen-Bestätigung am Trainingstag (Charles 18.12., Entwurf freigegeben): „Heute nicht“ wird gespeichert – alle sehen
+   „heute kein Tee“ an der Kanne, die Kanne bleibt bei der Familie. heute = tee_kanne_heute(): [{nr, nicht, status}] (status nur
+   für die eigene Kanne und Trainer). Ohne Antwort der Datenbank (vor der Migration) bleibt es beim alten „Diesmal nicht“ auf dem Gerät. */
+async function teeHeuteStand(t){
+  const e=await _teeRpc("tee_kanne_heute",{p_termin_id:Number(t.id)});
+  return e.ok&&Array.isArray(e.v)&&e.v.length?e.v:null;
+}
+async function teeKanneHeuteNicht(nr,terminId,an){
+  const e=await _teeRpc("tee_kanne_heute_nicht",{p_nr:Number(nr),p_termin_id:Number(terminId),p_an:!!an});
+  if(!e.ok){ toast(e.netz?"Kein Netz – nochmal versuchen":"Konnte nicht eintragen – hat der Termin schon begonnen?","err"); return; }
+  _teeNeu(terminId);
+}
 function teeVormerkHtml(t,vm,kommt,begonnen){
   if(!vm||begonnen)return "";
   const n=Number(vm.anzahl)||0, tid=Number(t.id), wort=teeTypWort(t);
@@ -2656,9 +2668,10 @@ function teeVormerkHtml(t,vm,kommt,begonnen){
   if(!kommt||n>=2)return zeile;
   return zeile+`<button class="btn btn-p tee-vormerk-an" onclick="teeVormerken(${tid},true)" style="width:100%;justify-content:center;margin-top:8px;min-height:48px">🙋 Wir nehmen nach dem ${esc(wort)} eine Kanne mit</button>`;
 }
-function teeKannenHtml(t,stand,kommt,extra,vm){
+function teeKannenHtml(t,stand,kommt,extra,vm,heute){
   if(!stand||!stand.length)return "";
   const mein=stand.find(k=>k.mein), begonnen=teeBegonnen(t), tid=Number(t.id);
+  const hz=nr=>(heute||[]).find(x=>Number(x.nr)===Number(nr))||null;   // v1042
   const ex=teeExtraHtml(t,extra,kommt);
   const box=(innen,id)=>`<div id="${id}" class="tee-kannen" role="group" aria-label="Tee-Staffel" style="border:2px solid #b45309;background:#fffbeb;border-radius:12px;padding:10px 12px;margin-top:10px;font-size:var(--s-text);line-height:1.45;color:#1f2937">${innen}${ex}</div>`;
   const kopf=txt=>`<div style="font-weight:800;font-size:var(--s-karte);color:#1f2937">🫖 ${txt}</div>`;
@@ -2666,16 +2679,22 @@ function teeKannenHtml(t,stand,kommt,extra,vm){
   if(mein){
     const nr=Number(mein.nr), seit=mein.seit?`seit ${esc(_teeDatum(mein.seit))}`:"";
     if(Number(mein.tee_termin_id)===tid)
-      return box(`${kopf(`Ihr bringt ${TEE_KANNE(nr)} mit warmem Tee mit`)}Danke! Mit Beginn des Termins ist die Kanne wieder „am Platz“.${knopf("Doch nicht – austragen",`teeKanneNichtBringen(${nr},${tid})`)}`,"tee-mein");
+      return box(`${kopf(`Ihr bringt ${TEE_KANNE(nr)} mit warmem Tee mit`)}Danke! Mit Beginn des Termins ist die Kanne wieder „am Platz“.${knopf("Doch nicht – austragen",heute&&!begonnen?`teeKanneHeuteNicht(${nr},${tid},true)`:`teeKanneNichtBringen(${nr},${tid})`)}`,"tee-mein");
     if(mein.tee_termin_id)return box(`${kopf(`Ihr habt ${TEE_KANNE(nr)}`)}${seit?seit+" – ":""}ihr bringt sie zu einem anderen Termin mit Tee mit.`,"tee-mein");
     let nicht=false; try{ nicht=localStorage.getItem(_teeNichtKey(t.id))==="1"; }catch(e){}
+    const wann=teeHeute(t)?"heute":"zum "+teeTypWort(t)+" am "+esc(teeWann(t));
+    if(heute&&!begonnen&&kommt){   // v1042: Antwort wird gespeichert
+      if((hz(nr)||{}).nicht)
+        return box(`${kopf(`Ihr habt ${TEE_KANNE(nr)}`)}Ihr bringt ${wann} keinen Tee mit – alle sehen „heute kein Tee“. Die Kanne bleibt bei euch fürs nächste Mal.${knopf("Doch – wir bringen Tee mit",`teeKanneBringen(${nr},${tid})`)}`,"tee-mein-nicht");
+      return box(`${kopf(`Ihr habt ${TEE_KANNE(nr)}`)}${seit?seit+" – ":""}bringt ihr sie ${wann} mit warmem Tee mit?${knopf("Ja, wir bringen Tee mit",`teeKanneBringen(${nr},${tid})`,true)}${knopf("Heute nicht – wir sagen Bescheid",`teeKanneHeuteNicht(${nr},${tid},true)`)}`,"tee-mein");
+    }
     if(!begonnen&&kommt&&!nicht)
-      return box(`${kopf(`Ihr habt ${TEE_KANNE(nr)}`)}${seit?seit+" – ":""}bringt ihr sie ${teeHeute(t)?"heute":"zum "+teeTypWort(t)+" am "+esc(teeWann(t))} mit warmem Tee mit?${knopf("Ja, wir bringen Tee mit",`teeKanneBringen(${nr},${tid})`,true)}${knopf("Diesmal nicht – nächstes Mal",`teeKanneNicht(${tid})`)}`,"tee-mein");
+      return box(`${kopf(`Ihr habt ${TEE_KANNE(nr)}`)}${seit?seit+" – ":""}bringt ihr sie ${wann} mit warmem Tee mit?${knopf("Ja, wir bringen Tee mit",`teeKanneBringen(${nr},${tid})`,true)}${knopf("Diesmal nicht – nächstes Mal",`teeKanneNicht(${tid})`)}`,"tee-mein");
     if(begonnen)return box(`${kopf(`Ihr habt ${TEE_KANNE(nr)}`)}Danke! Beim nächsten Termin, zu dem euer Kind kommt, fragt die App hier, ob ihr sie mit warmem Tee mitbringt.`,"tee-mein-ok");
     return ex?box(kopf("Tee-Staffel"),"tee-extra-box"):"";   // Kind kommt nicht oder „Diesmal nicht“: kein Hinweis zur Kanne (v1032: eigene Kanne bleibt möglich)
   }
-  const chip=k=>{ const kommtTee=!k.frei&&Number(k.tee_termin_id)===tid;
-    const [txt,farbe]=k.frei?["am Platz","#475569;color:#334155;background:#fff"]:kommtTee?["kommt mit Tee","#b45309;color:#92400e;background:#fff7ed"]:["unterwegs","#b45309;color:#92400e;background:#fff7ed"];
+  const chip=k=>{ const kommtTee=!k.frei&&Number(k.tee_termin_id)===tid, keinTee=!k.frei&&!kommtTee&&!!(hz(k.nr)||{}).nicht;
+    const [txt,farbe]=k.frei?["am Platz","#475569;color:#334155;background:#fff"]:kommtTee?["kommt mit Tee","#b45309;color:#92400e;background:#fff7ed"]:keinTee?["heute kein Tee","#b91c1c;color:#991b1b;background:#fef2f2"]:["unterwegs","#b45309;color:#92400e;background:#fff7ed"];
     return `<span class="tee-chip" style="flex:none;font-size:var(--s-klein);font-weight:700;border-radius:99px;padding:3px 10px;border:1.5px solid ${farbe}">${txt}</span>`; };
   const zeilen=stand.map(k=>`<div class="tee-kanne" style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px"><span>${TEE_KANNE(k.nr)}</span>${chip(k)}</div>`).join("");
   const frei=stand.find(k=>k.frei), darf=teeHeute(t)&&begonnen&&kommt;
@@ -2684,7 +2703,9 @@ function teeKannenHtml(t,stand,kommt,extra,vm){
     :kommen.length?`Nach dem ${teeTypWort(t)} kann jemand Kanne ${kommen.join(" oder ")} für das nächste Mal übernehmen.`
     :"Ab Beginn des Termins kann eine Familie, deren Kind dabei ist, eine Kanne mit Bechern mitnehmen – ganz freiwillig.";
   const vmh=teeVormerkHtml(t,vm,kommt,begonnen);
-  return box(`${kopf("Tee-Staffel")}${text}${zeilen}${vmh}${darf&&frei?knopf(`Ich nehme ${TEE_KANNE(frei.nr)} mit`,`teeKanneNehmen(${Number(frei.nr)},${tid})`,true):""}`,/tee-vormerk-mein/.test(vmh)?"tee-vormerk-box-mein":"tee-kannen");
+  const fehlt=stand.some(k=>!k.frei&&Number(k.tee_termin_id)!==tid&&(hz(k.nr)||{}).nicht);   // v1042
+  const fehltH=fehlt?`<div class="tee-fehlt" style="margin-top:8px"><b>${teeHeute(t)?"Heute":"Diesmal"} fehlt eine Kanne.</b> Habt ihr eine eigene Kanne? Dann bringt gern Tee mit.</div>`:"";
+  return box(`${kopf("Tee-Staffel")}${text}${zeilen}${fehltH}${vmh}${darf&&frei?knopf(`Ich nehme ${TEE_KANNE(frei.nr)} mit`,`teeKanneNehmen(${Number(frei.nr)},${tid})`,true):""}`,/tee-vormerk-mein/.test(vmh)?"tee-vormerk-box-mein":"tee-kannen");
 }
 /* v1028: eine Box für beide Orte – Startkarte (tee-card) und Termin-Fenster (td-tee). Auf der Startkarte bleibt die bloße
    Übersicht eine Zeile zum Aufklappen (v926: Seite kurz halten); offen steht, was die Familie jetzt tun kann oder was kommt. */
@@ -2692,13 +2713,13 @@ async function teeKachelLoad(t,slotId){
   const slot=document.getElementById(slotId); if(!slot)return;
   if(!teeTermin(t)||(typeof terminVorbei==="function"&&terminVorbei(t))){ slot.innerHTML=""; return; }
   _teeOffen[Number(t.id)]=t;
-  let stand=null, kommt=false, extra=null, vm=null;
+  let stand=null, kommt=false, extra=null, vm=null, heute=null;
   try{ vm=await teeVormerkStand(t); }catch(e){}   // v1034: zuerst – nach Beginn teilt sie Vormerkungen zu
-  try{ [stand,kommt,extra]=await Promise.all([teeKannenStand(),teeKindKommt(t),teeExtraStand(t)]); }catch(e){}
+  try{ [stand,kommt,extra,heute]=await Promise.all([teeKannenStand(),teeKindKommt(t),teeExtraStand(t),teeHeuteStand(t)]); }catch(e){}
   const pre=slotId==="td-tee"?"tee-":"hk-tee-inhalt-";
-  const h=teeKannenHtml(t,stand,kommt,extra,vm).replace(/id="tee-/g,`id="${pre}`);
+  const h=teeKannenHtml(t,stand,kommt,extra,vm,heute).replace(/id="tee-/g,`id="${pre}`);
   if(!h){ slot.innerHTML=""; return; }
-  const offen=slotId==="td-tee"||/-mein"/.test(h)||/teeKanneNehmen\(/.test(h)||/kommt mit Tee/.test(h)||/tee-extra-mein/.test(h)||/tee-vormerk-/.test(h);
+  const offen=slotId==="td-tee"||/-mein"/.test(h)||/teeKanneNehmen\(/.test(h)||/kommt mit Tee/.test(h)||/tee-extra-mein/.test(h)||/tee-vormerk-/.test(h)||/tee-fehlt/.test(h)||/-mein-nicht"/.test(h);
   if(offen){ slot.innerHTML=slotId==="td-tee"?h:`<div id="hk-tee">${h}</div>`; return; }
   const unterwegs=(stand||[]).filter(k=>!k.frei).length;
   slot.innerHTML=`<details class="tk-erledigt" id="hk-tee" style="margin-top:10px"><summary>🫖 Tee-Staffel: ${unterwegs?unterwegs+" unterwegs":"beide Kannen am Platz"}</summary>${h}</details>`;
