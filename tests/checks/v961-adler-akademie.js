@@ -59,9 +59,9 @@ module.exports = async function (h) {
   const fe = s.fehler(); await s.schliessen();
   if (r.alt) return h.ergebnis(titel, false, ["Akademie fehlt (Stand vor v961)"]);
   if (r.fehler) return h.ergebnis(titel, false, ["Fehler im Ablauf: " + r.fehler]);
-  if (r.a.bronze.length !== 9 || r.a.bronze.includes("ab_kopfball") || r.a.silber.length !== 10 || r.a.silber.some(x => !/^ab2_/.test(x)) || r.a.ohneSchritte || r.a.kopf.length) probleme.push("a) " + JSON.stringify(r.a));
+  if (r.a.bronze.length !== 9 || r.a.bronze.includes("ab_kopfball") || r.a.silber.length !== 11 /* v1044: dazu Übersteiger */ || r.a.silber.some(x => !/^ab2_/.test(x)) || r.a.ohneSchritte || r.a.kopf.length) probleme.push("a) " + JSON.stringify(r.a));
   if (!/Noch 1 Bronze/.test(r.b.zu) || r.b.knoepfe !== 0) probleme.push(`b) 7 Bronze: „${r.b.zu}“, Abhak-Knöpfe im Kindermodus ${r.b.knoepfe}`);
-  if (r.b.offen !== 10) probleme.push("b) mit Kopfball (8) ist Silber nicht offen: " + r.b.offen + " Zeilen");
+  if (r.b.offen !== 11) probleme.push("b) mit Kopfball (8) ist Silber nicht offen: " + r.b.offen + " Zeilen");
   if (!/Adler-Akademie/.test(r.d.titel) || !/Theorie\s*Unterricht/.test(r.d.theorie) || !/Praxis\s*Trainingsplatz/.test(r.d.praxis)) probleme.push("d) Start " + JSON.stringify(r.d).slice(0, 200));
   if (JSON.stringify(r.b.stufen.map(x => x.split(" ")[1])) !== JSON.stringify(["Bronze", "Silber", "Gold"])) probleme.push("d) Stufen " + JSON.stringify(r.b.stufen));
   if (r.d.detail.schritte < 2 || !r.d.detail.tipp || r.d.detail.eintragen) probleme.push("d) Detail " + JSON.stringify(r.d.detail));

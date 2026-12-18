@@ -35,6 +35,7 @@ const TECHNIK_SILBER=[
   {id:"ab2_luftstopp",emo:"🛑",name:"Luft-Stopper",desc:"Wirf den Ball hoch und stopp ihn 5-mal in einem Kreis.",schritte:["Mach einen Kreis, so groß wie ein großer Schritt.","Wirf den Ball hoch. Stopp ihn mit dem Fuß oder dem Oberschenkel.","Er bleibt im Kreis liegen? Schaffst du das 5-mal?"],tipp:"Nimm den Ball ganz weich an. Wie mit einem Kissen."},
   {id:"ab2_sohlenkreis",emo:"↩️",name:"Sohlen-Kreis",desc:"Roll den Ball mit der Sohle einmal um dich herum. Mit beiden Füßen.",schritte:["Stell deine Sohle auf den Ball.","Zieh ihn mit kleinen Schritten einmal rund um dich herum.","Dann mit dem anderen Fuß in die andere Richtung."],tipp:"Kleine Stupser. Der Ball bleibt dicht bei dir."},
   {id:"ab2_abschirmen",emo:"🛡️",name:"Ball behalten",desc:"Behalte den Ball 30 Sekunden. Mama oder Papa will ihn haben.",schritte:["Mama oder Papa versucht, an den Ball zu kommen. Ohne zu schubsen.","Stell deinen Körper zwischen den Ball und Mama oder Papa.","Behalte den Ball 30 Sekunden lang."],tipp:"Mach die Arme ein bisschen breit. Der Ball bleibt weit weg vom anderen."},
+  {id:"ab2_uebersteiger",emo:"👣",name:"Übersteiger",desc:"Mach 5 Übersteiger hintereinander. Mal nach links, mal nach rechts.",schritte:["Lauf langsam mit dem Ball los.","Steig mit einem Fuß über den Ball. Berühr ihn dabei nicht.","Nimm den Ball mit dem anderen Fuß zur anderen Seite mit und lauf weiter."],tipp:"Erst im Stehen üben, dann im Gehen, dann im Laufen."},   // v1044: Skill des Monats Januar 2027
   {id:"ab2_tennis",emo:"🎾",name:"Fußball-Tennis",desc:"Spielt euch den Ball 10-mal über eine Linie zu. Nur mit dem Fuß.",schritte:["Legt eine Linie zwischen euch. Zum Beispiel ein Seil oder Schuhe.","Spielt euch den Ball über die Linie zu. Er darf einmal aufkommen.","Schafft ihr 10-mal hin und her?"],tipp:"Nur mit dem Fuß und dem Oberschenkel. Nicht mit dem Kopf."}
 ];
 /* Was die Adler-Stimme zu einem Abzeichen sagt (dieselbe Funktion nutzt tools/quiz-audio-namen.js für die Dateinamen). */
@@ -252,6 +253,63 @@ async function skillAbnehmen(sid,btn){
   const d=(_skillMonat&&_skillMonat.id)?await xpAward(sid,"skillwoche",_skillMonat.id):0;
   if(!a&&typeof toast==="function")toast(d>0?`⭐ Abgenommen – +${d} ${typeof XP_LABEL!=="undefined"?XP_LABEL:"Federn"}`:"Schon abgenommen");
   const de=document.getElementById("aw-date"); skillAbnahmeRender(de?de.value:"");
+}
+/* ═══ v1044 · Skill des Monats feiern (Charles 18.12.2026: „Alle Kinder haben am heutigen Tag die Prüfung vom Skill des Monats
+   bestanden … Das soll in der App gefeiert werden … in der Kabine eine Art Stempelbuch“). Entwurf freigegeben 18.12.
+   skill_feier(): der jüngste Skill, den alle aktiven Kinder haben, letzte Abnahme höchstens 7 Tage her (nur Zahl und Titel).
+   Skill-Pass: je abgenommenem Skill ein Stempel – aus den Skill-Karten (sonderkarten_kind, Art „skill“), keine eigene Tabelle. */
+let _skillFeier;
+async function skillFeierLaden(){
+  if(_skillFeier!==undefined)return _skillFeier;
+  try{ const r=await fetch(`${SB_URL}/rest/v1/rpc/skill_feier`,{method:"POST",headers:{...sbAuthHeaders(),'Content-Type':'application/json'},body:"{}"});
+    const v=r.ok?await r.json():null; _skillFeier=(v&&typeof v==="object"&&v.titel)?v:null; }catch(e){ _skillFeier=null; }
+  return _skillFeier;
+}
+function skillFeierHtml(fe,kids){
+  if(!fe)return "";
+  const a=abzeichenFinden(fe.abzeichen), emo=a?a.emo:"⭐", d=String(fe.datum||""), tag=d?d.slice(8,10)+"."+d.slice(5,7)+".":"";
+  const knopf=(kids||[]).filter(k=>k&&k.spieler_id!=null).map(k=>{ const n=(k.kader&&k.kader.name)||k.name||"eurem Kind";
+    return `<button type="button" class="btn skf-karte" onclick="skillKarteZeigen(${Number(k.spieler_id)},${Number(fe.id)})">🃏 ${esc(fe.titel)}-Karte von ${esc(String(n).split(/\s+/)[0])} ansehen</button>`; }).join("");
+  return `<section class="skf" role="group" aria-label="Skill des Monats geschafft" style="border-radius:16px;padding:14px;margin:0 0 12px;color:#fff;background:linear-gradient(135deg,#1e3a8a,#7c3aed 60%,#be185d)">
+    <div style="font-weight:900;font-size:var(--s-karte);line-height:1.3">${emo} Alle Adler können die ${esc(fe.titel)}! 🎉</div>
+    <div style="font-size:var(--s-text);line-height:1.5;margin-top:4px">Beim Training hat jedes Kind den Skill des Monats gezeigt. Danke fürs Üben zu Hause!</div>
+    <div style="display:inline-block;margin-top:8px;background:rgba(255,255,255,.2);border-radius:99px;padding:4px 10px;font-size:var(--s-klein);font-weight:700">${Number(fe.n)} von ${Number(fe.n)}${tag?" · "+tag:""}</div>
+    ${knopf}</section>`;
+}
+/* Eltern-Startseite: ganz vorn in „Für euch“, solange skill_feier() etwas liefert (7 Tage) */
+async function skillFeierEltern(kids){
+  const slot=document.getElementById("skill-feier-slot"); if(!slot)return;
+  const fe=await skillFeierLaden();
+  if(document.getElementById("skill-feier-slot"))document.getElementById("skill-feier-slot").innerHTML=skillFeierHtml(fe,kids||window._elternKids||[]);
+}
+async function skillKarteZeigen(spielerId,skillId){
+  if(typeof sonderkartenLaden!=="function"||typeof sonderkarteGross!=="function")return;
+  const l=await sonderkartenLaden(spielerId)||[];
+  const c=l.find(x=>x&&x.art==="skill"&&Number(x.id)===Number(skillId));
+  if(c)sonderkarteGross(c); else if(typeof toast==="function")toast("Die Karte ist noch nicht da – später nochmal versuchen");
+}
+/* Kabine (Trainingsplatz): Skill-Pass mit Stempeln, darüber die Feier, wenn alle es geschafft haben */
+const SKILL_PASS_PLAETZE=6;
+async function skillPassInto(spielerId,hostId){
+  const host=document.getElementById(hostId); if(!host||spielerId==null)return;
+  const [l,fe]=await Promise.all([typeof sonderkartenLaden==="function"?sonderkartenLaden(spielerId):null,skillFeierLaden()]);
+  const karten=(l||[]).filter(x=>x&&x.art==="skill").sort((a,b)=>String(a.datum).localeCompare(String(b.datum)));
+  const mon=d=>{ const m=["Jan","Feb","Mär","Apr","Mai","Jun","Jul","Aug","Sep","Okt","Nov","Dez"][Number(String(d).slice(5,7))-1]||""; return m+" "+String(d).slice(2,4); };
+  const stempel=karten.map(c=>{ const a=abzeichenFinden(c.abzeichen);
+    return `<button type="button" class="skp-stempel skp-da" onclick='sonderkarteGross(${JSON.stringify(c).replace(/'/g,"&#39;")})' aria-label="${esc((c.titel||"Skill")+", geschafft "+mon(c.datum)+" – Karte ansehen")}"><span aria-hidden="true">${a?a.emo:"⭐"}</span>${esc(String(c.titel||"").split(/[\s-]/)[0])}<br>${esc(mon(c.datum))}</button>`; });
+  for(let i=karten.length;i<Math.max(SKILL_PASS_PLAETZE,karten.length+1);i++)stempel.push(`<div class="skp-stempel skp-leer" aria-hidden="true">?</div>`);
+  if(!document.getElementById(hostId))return;
+  host.innerHTML=`${fe?`<div class="skp-feier" style="border-radius:14px;padding:10px 12px;margin:0 0 10px;color:#fff;background:linear-gradient(135deg,#1e3a8a,#7c3aed 60%,#be185d);font-weight:800;line-height:1.4">🎉 Alle Adler können die ${esc(fe.titel)}! Tipp deinen Stempel an – da ist deine Karte.</div>`:""}
+    <section class="skp" aria-label="Mein Skill-Pass" style="border:2px solid #7c3aed;border-radius:16px;padding:12px;margin:0 0 12px;background:#f5f3ff;color:#1f2937">
+    <div style="font-weight:900;font-size:var(--s-karte)">⭐ Mein Skill-Pass</div>
+    <div style="font-size:var(--s-klein);color:#475569">Jeden Monat ein neuer Skill – für jeden geschafften gibt es einen Stempel und eine Karte.</div>
+    <div class="skp-reihe" style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px">${stempel.join("")}</div></section>`;
+  if(!document.getElementById("skp-stil")){ const st=document.createElement("style"); st.id="skp-stil";
+    st.textContent=`.skp-stempel{aspect-ratio:1;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:var(--s-klein);font-weight:800;line-height:1.15;text-align:center;min-height:44px;padding:0}
+.skp-stempel span{font-size:var(--s-seite)}.skp-da{border:3px solid #7c3aed;color:#5b21b6;background:#fff;transform:rotate(-8deg);cursor:pointer;animation:skpLand .6s cubic-bezier(.3,1.6,.5,1) both}
+.skp-leer{border:2.5px dashed #94a3b8;color:#475569;font-size:var(--s-seite)}
+@keyframes skpLand{0%{transform:scale(1.8) rotate(-30deg);opacity:0}100%{transform:rotate(-8deg);opacity:1}}
+@media (prefers-reduced-motion:reduce){.skp-da{animation:none}}`; document.head.appendChild(st); }
 }
 async function abzeichenAward(spielerId,badgeId,btn,quelle){
   if(btn)btn.disabled=true;

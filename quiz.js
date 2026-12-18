@@ -1700,7 +1700,7 @@ function akademieStartHtml(pp){
 function akademiePraxisHtml(){
   const id=_akKindId();
   return `<div class="ak-platz-intro">Üb mit dem Ball – zu Hause oder im Garten. Tipp ein Abzeichen an. Dann zeigt dir der Adler, wie es geht.<br><b>Geschafft?</b> Zeig es Mama oder Papa. Sie haken es ab.</div>
-    <div id="ak-skill"></div>
+    <div id="ak-skill"></div><div id="ak-skill-pass"></div>
     <div id="abzeichen-list" class="ak-platz" data-spieler="${id==null?"":Number(id)}" data-kids="1"><div style="color:var(--text3);font-size:14px">Lädt …</div></div>
     <button class="btn btn-sm ak-zurueck" style="margin-top:12px" onclick="akademieBereich(null)"><i class="ti ti-arrow-left"></i>Zurück zur Akademie</button>`;
 }
@@ -1712,6 +1712,7 @@ async function akademiePraxisLaden(){
   if(_akBereich==="praxis"){
     if(typeof abzeichenRender==="function")await abzeichenRender(id,true);
     const b=document.getElementById("ak-skill"); if(b&&sk)b.innerHTML=skillMonatKarteHtml(sk,id,true);
+    if(typeof skillPassInto==="function")skillPassInto(id,"ak-skill-pass");   // v1044: Stempel je geschafftem Skill
     return;
   }
   await abzeichenStandLaden(id);
@@ -1719,9 +1720,9 @@ async function akademiePraxisLaden(){
   if(ns&&sk)ns.innerHTML=`<button type="button" class="ak-naechst ak-skill-zeile" onclick="akademieBereich('praxis')"><span class="ak-n-emo" aria-hidden="true">⭐</span><span class="ak-n-txt"><b>Skill des Monats: ${esc(sk.titel||"")}</b><small>${skillVideoArt(sk.video_url)?"Mit Video – schau es dir an und üb es zu Hause.":"Üb es zu Hause – im Training machen wir es zusammen."}</small></span><span class="ak-n-pfeil" aria-hidden="true">›</span></button>`;
   const st=_abzStand[id]; if(!st||typeof abzeichenBronzeZahl!=="function")return;
   const br=abzeichenBronzeZahl(st), si=st.silber.size;
-  const k=document.querySelector("#ak-praxis .ak-stand"); if(k)k.textContent=`🥉 ${br}/9${si||br>=ABZ_SILBER_AB?` · 🥈 ${si}/10`:""}`;
+  const k=document.querySelector("#ak-praxis .ak-stand"); if(k)k.textContent=`🥉 ${br}/9${si||br>=ABZ_SILBER_AB?` · 🥈 ${si}/${TECHNIK_SILBER.length}`:""}`;
   const pb=document.getElementById("ak-balken-praxis");
-  if(pb)pb.innerHTML=`<div class="ak-balken-z"><span>⚽ Trainingsplatz</span><span class="ak-balken" role="img" aria-label="${br+si} von 19"><i style="width:${Math.round((br+si)/19*100)}%"></i></span><b>${br+si}/19</b></div>`;
+  if(pb)pb.innerHTML=`<div class="ak-balken-z"><span>⚽ Trainingsplatz</span><span class="ak-balken" role="img" aria-label="${br+si} von ${9+TECHNIK_SILBER.length}"><i style="width:${Math.round((br+si)/(9+TECHNIK_SILBER.length)*100)}%"></i></span><b>${br+si}/19</b></div>`;
   const n=(typeof abzeichenNaechstes==="function")?abzeichenNaechstes(st):null, box=document.getElementById("ak-naechst-praxis");
   if(box&&n)box.innerHTML=`<button type="button" class="ak-naechst" onclick="abzeichenDetail('${n.id}',${Number(id)},1)"><span class="ak-n-emo" aria-hidden="true">${n.emo}</span><span class="ak-n-txt"><b>Üben: ${esc(n.name)}</b><small>${esc(n.desc)}</small></span><span class="ak-n-pfeil" aria-hidden="true">›</span></button>`;
 }
