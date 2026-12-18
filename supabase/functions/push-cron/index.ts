@@ -2,6 +2,7 @@
    Zusage-Erinnerung für morgen samt Wetterwarnung, Helfer-Vorabend-Push und die
    48-Stunden-Erinnerungen.
    v981: Tee-Kannen – am Vortag die Familie mit einer Kanne, deren Kind morgen kommt (ersetzt die v969-Staffel).
+   v1042: {"teil":"tee_heute"} (stündlich, pg_cron „adler-tee-heute“) – am Termintag drei Stunden vorher, wer noch nicht geantwortet hat.
    v705: beachtet die Ruhezeit je Empfänger (push_ruhende, Warteschlange).
 
    NIE von Hand mit dem echten Cron-Schlüssel aufrufen – das verdoppelt die Mitteilungen an
@@ -65,6 +66,28 @@ Deno.serve(async (req) => {
       try { await webpush.sendNotification({ endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } } as any, JSON.stringify(payload)); return true; }
       catch (e: any) { const c = e?.statusCode; if (c === 404 || c === 410 || c === 403) gone.push(sub.endpoint); return false; }
     };
+
+    /* v1042 · Kannen-Bestätigung am Trainingstag (Charles 18.12., Entwurf freigegeben): eigener Lauf {"teil":"tee_heute"} aus dem
+       stündlichen pg_cron „adler-tee-heute“. Erinnert die Familie mit einer Kanne, deren Kind zu einem Termin kommt, der in den
+       nächsten drei Stunden beginnt, und die weder „Ja“ noch „Heute nicht“ getippt hat – einmal je Kanne und Termin
+       (tee_heute_erinnern protokolliert). Der tägliche Lauf bleibt unverändert. */
+    let teil = "";
+    try { const b = await req.json(); teil = String((b && b.teil) || ""); } catch (_e) { /* leerer Körper: täglicher Lauf */ }
+    if (teil === "tee_heute") {
+      const { data: offen, error } = await admin.rpc("tee_heute_erinnern");
+      if (error) return json({ error: error.message }, 500);
+      let teeHeute = 0;
+      for (const k of (offen || []) as any[]) {
+        const was = k.typ === "training" ? "Training" : (k.typ === "turnier" ? "Turnier" : "Spiel");
+        const zeit = k.uhrzeit ? ` um ${String(k.uhrzeit).slice(0, 5)} Uhr` : "";
+        for (const s of subs || []) {
+          if ((s as any).user_id !== k.user_id) continue;
+          if (await send(s, { title: `🫖 Heute ${was} – ihr habt Kanne ${k.nr}`, body: `Bringt ihr sie${zeit} mit warmem Tee mit? Kurz im Termin antworten: „Ja“ oder „Heute nicht“.`, url: "./eltern/", tag: "tee" })) teeHeute++;
+        }
+      }
+      if (gone.length) await admin.from("push_subscriptions").delete().in("endpoint", gone);
+      return json({ ok: true, teil, kannen: (offen || []).length, tee_heute: teeHeute, wartet, removed: gone.length });
+    }
 
     // Familien-Zuordnung einmal laden (Teil 1 und Teil 3 brauchen sie)
     const { data: ek } = await admin.from("eltern_kinder").select("email,spieler_id");
@@ -177,7 +200,11 @@ Deno.serve(async (req) => {
           const st: Record<number, string> = {}; for (const r of rm || []) st[(r as any).spieler_id] = (r as any).status;
           const kommt = (kids: number[]) => kids.some((id) => st[id] === "zugesagt" || (tM.typ === "training" && !st[id]));
           const was = tM.typ === "training" ? "Training" : (tM.typ === "turnier" ? "Turnier" : "Spiel");
+          /* v1042: wer für morgen schon „Heute nicht“ getippt hat, wird nicht gefragt */
+          const { data: nicht } = await admin.from("tee_kanne_nicht").select("nr").eq("termin_id", tM.id);
+          const nichtNr = new Set((nicht || []).map((x: any) => Number(x.nr)));
           for (const k of kannen as any[]) {
+            if (nichtNr.has(Number(k.nr))) continue;
             const email = uidEmail[k.user_id]; const kids = email ? emailKids[email] : null;
             if (!kids || !kids.length || !kommt(kids)) continue;
             for (const s of subs || []) {
