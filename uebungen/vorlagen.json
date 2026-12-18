@@ -1,6 +1,6 @@
 {
   "schema": "adler-vorlagen/1",
-  "stand": "2026-12-04-1",
+  "stand": "2026-12-18-1",
   "vorlagen": [
     {
       "name": "L1-1 Ball behalten – Duell um zwei Tore",
@@ -2555,6 +2555,85 @@
           "typ": "abschluss",
           "label": "Abschlussturnier 3 gegen 3 auf vier Minitore – Ballgewinn zählt einen Punkt, Trainer schauen nur zu",
           "dauer": 18
+        }
+      ]
+    },
+    {
+      "name": "Ein Spiel, viele Regeln – 4+1 gegen 4+1 als ganze Einheit",
+      "leitfrage": "Wo stehe ich, wenn wir den Ball haben – und wo, wenn nicht?",
+      "ziel_kinder": "Heute spielen wir die ganze Zeit 4+1 – und jede Runde gibt es eine neue Regel.",
+      "tags": [],
+      "dauer_min": 80,
+      "netto_spielform_min": 41,
+      "ordnung": "Raute (4 gegen 4)",
+      "skalierung": {
+        "8": "3+1 gegen 3+1 (Aufpasser, ein Flitzer, Jäger) auf ein kleineres Feld 30 × 20 m; die Flitzer-Bahn nur auf einer Seite je Mannschaft. Kein Individual-Block.",
+        "10": "4+1 gegen 4+1 wie beschrieben, alle im Spiel. Kein Individual-Block; die Torhüter wechseln nach zwei Blöcken ins Feld.",
+        "12": "4+1 gegen 4+1, die zwei übrigen Kinder beim zweiten Trainer im Individual-Block; alle 10 Minuten wechseln zwei Kinder aus dem Spiel dorthin (rollierend).",
+        "14": "4+1 gegen 4+1, vier Kinder im Individual-Block, rollierend je zwei; bei drei Trainern lieber ein zweites Spiel 3+1 gegen 3+1 daneben."
+      },
+      "beobachtung": "Wer stellt sich als Flitzer in seiner Bahn so hin, dass er den Ball und das Tor sieht – und wer läuft ohne Ball wieder in die Raute zurück?",
+      "bloecke": [
+        {
+          "typ": "warmup",
+          "label": "Ankommen und Straßenfußball-Fenster",
+          "dauer": 10
+        },
+        {
+          "typ": "warmup",
+          "label": "Aufwärmen 1 – Aktivierung (änderbar)",
+          "dauer": 7,
+          "uebung_name": "Adler 1 – Aktivierung"
+        },
+        {
+          "typ": "warmup",
+          "label": "Aufwärmen 2 – Dribbelstaffel (änderbar)",
+          "dauer": 8,
+          "uebung_name": "Adler 2 – Dribbelstaffel"
+        },
+        {
+          "typ": "spielform",
+          "label": "Block 1 – 4+1 gegen 4+1 frei spielen, nur beobachten",
+          "dauer": 10,
+          "uebung_name": "Spielform-Training 4+1 gegen 4+1 – ein Spiel, viele Regeln",
+          "ein_feld": true
+        },
+        {
+          "typ": "individual",
+          "label": "Individualtraining – rollierend, nur ab 11 Kindern",
+          "dauer": 44,
+          "uebung_name": "Skillmatte – Pass – Tor",
+          "ab_kinder": 11,
+          "rolliert": {
+            "takt": 10,
+            "im_spiel": 10
+          }
+        },
+        {
+          "typ": "spielform",
+          "label": "Block 2 – Zusatzregel Flitzer-Bahn: anspielen ja, angreifen nein",
+          "dauer": 12,
+          "uebung_name": "Spielform-Training 4+1 gegen 4+1 – ein Spiel, viele Regeln",
+          "ein_feld": true
+        },
+        {
+          "typ": "spielform",
+          "label": "Block 3 – Flitzer-Bahn plus: Tor nach Seitenwechsel zählt doppelt",
+          "dauer": 12,
+          "uebung_name": "Spielform-Training 4+1 gegen 4+1 – ein Spiel, viele Regeln",
+          "ein_feld": true
+        },
+        {
+          "typ": "spielform",
+          "label": "Block 4 – Bahnen weg, Shot Clock: 6 Sekunden nach Ballgewinn",
+          "dauer": 10,
+          "uebung_name": "Spielform-Training 4+1 gegen 4+1 – ein Spiel, viele Regeln",
+          "ein_feld": true
+        },
+        {
+          "typ": "abschluss",
+          "label": "Block 5 – freies Spiel 4+1 gegen 4+1, zum Schluss: „Was hat heute geklappt?“",
+          "dauer": 10
         }
       ]
     }

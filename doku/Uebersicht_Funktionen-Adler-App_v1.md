@@ -1,6 +1,6 @@
 # Adler-App – Übersicht der Funktionen und Features
 
-**Stand:** App-Version v1041 (v1041: neue Spielform „Spielform-Training 4+1 gegen 4+1 – ein Spiel, viele Regeln“ in der Übungsbibliothek – trägt die ganze Einheit: Aufwärmen, fünf Regelblöcke mit Flitzer-Bahn, Seitenwechsel-Bonus und Shot Clock, kurzes Einfrieren, Individual-Station bei zwei Trainern. Davor v1040: neue Adler-Stimme.)
+**Stand:** App-Version v1041 (v1041: neue Spielform „Spielform-Training 4+1 gegen 4+1 – ein Spiel, viele Regeln“ und die Vorlage „Ein Spiel, viele Regeln – 4+1 gegen 4+1 als ganze Einheit“ – Straßenfußball, zwei änderbare Aufwärm-Slots, vier Regelblöcke mit Flitzer-Bahn, Seitenwechsel-Bonus und Shot Clock, freies Spiel zum Schluss; Vorlagen kennen jetzt `ab_kinder` und `rolliert` am Individual-Block (ab 11 Kindern, rollierend) und `ein_feld` (kein zweites Feld, keine abgespaltene Gruppe). Davor v1040: neue Adler-Stimme.)
 
 Die Adler-App ist die Team-App der U9 des SV Adler Dellbrück. Sie läuft als Progressive Web App im Browser und lässt sich auf jedem Handy wie eine App installieren. Ein Codebestand bedient drei Zugänge: das **Trainerteam**, die **Eltern** und – über einen abgesicherten Kinder-Modus – die **Kinder** selbst. Dazu kommen öffentliche Seiten, die ohne Anmeldung funktionieren (Liveticker, Turnierseite). Das Adler Nest ist seit v733 nur noch nach der Anmeldung lesbar.
 
