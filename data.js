@@ -6402,6 +6402,7 @@ const PROVOKATIONEN={
   "Passtor im Quadrat":["Durch jedes Hütchentor nur einmal hintereinander passen.","Höchstens zwei Kontakte vor dem Pass."],
   "2+1 gegen 2+1 auf Jugendtore":["Ein Tor nach Pass vom Torwart zählt doppelt.","Der Torwart darf den Ball nur flach mit dem Fuß ins Spiel bringen."],
   "3 gegen 3 – Dreieck (Grundform)":["Ein Tor zählt nur, wenn beim Abschluss alle drei im Dreieck stehen.","Höchstens drei Kontakte pro Spieler."],
+  "Spielform-Training 4+1 gegen 4+1 – ein Spiel, viele Regeln":["Flitzer-Bahn: Flitzer dürfen in ihrer Bahn angespielt, aber nicht angegriffen werden.","Nach Ballgewinn 6 Sekunden bis zum Tor (Shot Clock)."],   // v1041
   "4+1 gegen 4+1 – Raute (Steigerung)":["Tor nach Seitenwechsel über den Aufpasser zählt doppelt.","Der Torwart muss vor dem Abwurf zur Seite zeigen – dorthin geht der erste Pass."],
   "3 gegen 3 auf vier Minitore – Pass zählt doppelt":["Nur noch zwei Kontakte pro Spieler.","Ein Tor nach Doppelpass zählt drei."],
   "Dreieckspassen mit Abschluss":["Ein Verteidiger stört ab dem dritten Durchgang halbaktiv.","Abschluss nur direkt nach dem letzten Pass."],
@@ -6581,6 +6582,7 @@ const UEBUNG_ART_VORSCHLAG={
   "FUNiño 1 gegen 0 bis 4 gegen 4 – der Angreifer wird Verteidiger":"spiel",
   "Eishockey-Reihentausch – 6 gegen 6 in zwei Reihen":"spiel",
   "FUNiño mit umgedrehten Toren – ums Tor herum":"spiel",   // v1036: Spielform aus der Bibliothek
+  "Spielform-Training 4+1 gegen 4+1 – ein Spiel, viele Regeln":"spiel",   // v1041: Spielform für die ganze Einheit
   "Korb-Chaos-Funino (360°-Variante)":"spiel",   // v700: Lehrgang 5.2 – 3 gegen 3 als Wurfspiel
   "Endzone und Fähnchen":"spiel",   // v700: L5-7 – Endzonenspiel 4 gegen 4
   /* v684 – Lehrgangsabgabe 4.0: Trainingsform für ERWACHSENE (Ü32), aus PR #210. Im Namen steht
@@ -6786,6 +6788,8 @@ const UEBUNG_BETREUUNG_VORSCHLAG={
   "Endzone und Fähnchen":"allein",
   /* v700: Lehrgang 5.2 – der Trainer wirft nach jedem Treffer einen neuen Ball ein und zählt in Runde 2 */
   "Korb-Chaos-Funino (360°-Variante)":"feld",
+  /* v1041: der Trainer wechselt die Zusatzregeln, friert ein und zählt die Shot Clock */
+  "Spielform-Training 4+1 gegen 4+1 – ein Spiel, viele Regeln":"fuehrt",
   /* v684: der Trainer zählt die 8 Sekunden und friert in den ersten Durchgängen ein */
   "Lehrgang Erwachsene (Ü32) – 4 gegen 4 + Torhüter: Umschalten nach Ballgewinn":"fuehrt",
   /* v832: C-Lizenz 3.1 – der Trainer an der Mittellinie entscheidet, ob vor dem Tor ein Seitenwechsel per Pass war */

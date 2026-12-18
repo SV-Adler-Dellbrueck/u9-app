@@ -387,7 +387,8 @@ function _evNorm(s){ return _eiNorm(s); }
 function _evBlockText(b){
   const st=(b&&Array.isArray(b.stationen)&&b.stationen.length)?b.stationen:null;
   if(st)return st.map((x,i)=>`${i+1}. ${esc(String((x||{}).uebung_name||""))}${((x||{}).rolle==="tw")?" (Torwart, parallel)":""}`).join(" · ");
-  return b&&b.uebung_name?esc(b.uebung_name):"freies Spiel – keine Übung";
+  const zusatz=(b&&b.typ==="individual")?[b.ab_anzahl?`erst ab ${Number(b.ab_anzahl)} Kindern`:"",b.rolliert?`alle rollierend, Wechsel alle ${Number(b.rolliert.takt)} Min.`:""].filter(Boolean).join(" · "):"";
+  return (b&&b.uebung_name?esc(b.uebung_name):"freies Spiel – keine Übung")+(zusatz?" · "+zusatz:"");
 }
 // Wie viele FELDER braucht dieser Block? Die tw-Station zählt nicht mit.
 function _evFelderBedarf(b){
@@ -455,6 +456,12 @@ function _evPruefung(text){
       if(!EI_TYPEN.includes(b.typ))fehler.push(`${bn}: „typ“ ist „${b.typ==null?"":String(b.typ)}“ – erlaubt sind ${EI_TYPEN.join(", ")}.`);
       const dau=Number(b.dauer);
       if(!isFinite(dau)||dau<=0)fehler.push(`${bn}: „dauer“ muss eine Zahl größer als 0 sein.`);
+      /* v1041: Ein Individual-Block kann erst ab einer Kinderzahl entstehen (ab_anzahl) und „Alle rollierend“
+         mitbringen (rolliert {takt, im_spiel}: so viele Kinder spielen, der Rest wechselt im Takt durch). */
+      if(b.ab_anzahl!=null&&(b.typ!=="individual"||!Number.isInteger(b.ab_anzahl)||b.ab_anzahl<2||b.ab_anzahl>30))fehler.push(`${bn}: „ab_anzahl“ gibt es nur am Individual-Block, als ganze Zahl von 2 bis 30.`);
+      if(b.rolliert!=null){ const ro=b.rolliert, takte=(typeof TP_ROLL_TAKT!=="undefined")?TP_ROLL_TAKT:[3,4,5,6,7,8,10];
+        if(b.typ!=="individual"||!ro||typeof ro!=="object"||!takte.includes(Number(ro.takt))||(ro.n!=null&&![1,2,3,4].includes(Number(ro.n)))||(ro.im_spiel!=null&&!(Number.isInteger(ro.im_spiel)&&ro.im_spiel>=2&&ro.im_spiel<=30)))
+          fehler.push(`${bn}: „rolliert“ gibt es nur am Individual-Block: {takt: ${takte.join("|")}, dazu n (1–4) oder im_spiel (Kinder im Spiel)}.`); }
       /* Paket B: Ein Block trägt ENTWEDER eine Übung für alle Felder (uebung_name)
          ODER eine Liste von Stationen. Beides zusammen wäre zweideutig – welche gilt? */
       const hatStationen=Array.isArray(b.stationen)&&b.stationen.length;
@@ -509,7 +516,10 @@ async function _evVorlageAnlegen(v,stand){
       // Paket B: Stationen bleiben erhalten; ohne sie steht wie bisher null.
       stationen:Array.isArray(b.stationen)&&b.stationen.length
         ?b.stationen.map(st=>({uebung_name:String((st||{}).uebung_name||"").trim(),...(((st||{}).rolle==="tw")?{rolle:"tw"}:{})}))
-        :null})),
+        :null,
+      ...(b.typ==="individual"&&Number.isInteger(b.ab_anzahl)?{ab_anzahl:b.ab_anzahl}:{}),
+      ...(b.ein_feld===true?{ein_feld:true}:{}),
+      ...(b.typ==="individual"&&b.rolliert&&typeof b.rolliert==="object"?{rolliert:b.rolliert}:{})})),
     stand:stand||null
   };
   const r=await fetch(`${SB_URL}/rest/v1/trainingsvorlagen`,{method:"POST",headers:sbAuthHeaders({'Prefer':'return=minimal'}),body:JSON.stringify(zeile)});
@@ -686,7 +696,7 @@ function vuThemen(){
   });
   const nr=f=>{ const x=/^L(\d+)-/.exec(String((m.get(f)[0]||{}).name||"")); return x?Number(x[1]):99; };
   return [...m.keys()].sort((a,b)=>nr(a)-nr(b)).map(f=>({frage:f,kuerzel:nr(f)<99?"L"+nr(f):"",
-    einheiten:m.get(f).slice().sort((a,b)=>(Number(a.folge_nr)||0)-(Number(b.folge_nr)||0)||String(a.name).localeCompare(String(b.name)))}));
+    einheiten:m.get(f).slice().sort((a,b)=>(Number(a.folge_nr)||999)-(Number(b.folge_nr)||999)||String(a.name).localeCompare(String(b.name)))}));
 }
 /* „L4-1 Passen – den freien Mitspieler finden“ → „den freien Mitspieler finden“ */
 function vuKurztitel(name){
@@ -694,7 +704,7 @@ function vuKurztitel(name){
   const t=s.split(/\s+–\s+/);
   return (t.length>1?t.slice(1).join(" – "):s).trim();
 }
-/* v833: nurFolgen (Blockplanung) – nur Themen mit einer Leitfragen-Folge (folge_nr > 0). Eine Sondereinheit ohne Folge
+/* v1041: eine Einheit ohne Folge steht am Ende ihrer Leitfrage. v833: nurFolgen (Blockplanung) – nur Themen mit einer Leitfragen-Folge (folge_nr > 0). Eine Sondereinheit ohne Folge
    steht im Vorlagen-Fenster, als Block-Thema wäre „Block erfassen“ gesperrt. Der Index bleibt der aus vuThemen(). */
 function vuThemenKacheln(wahl,aktiv,nurFolgen){
   return `<div class="vu-themen" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px">${vuThemen().map((t,i)=>{
@@ -874,8 +884,10 @@ function vuAbschlussturnierSichern(slots,vorlage){
    Genutzt von „Vorlage übernehmen“ (ein Termin) und von der Blockplanung (alle Trainings
    eines Blocks auf einmal). Rückgabe {slots, plan, fehlend}; fehlend nennt eine Übung, die
    es nicht mehr gibt – dann wird nichts geschrieben. */
-function vuPlanAusVorlage(v){
-  const bl=Array.isArray(v.bloecke)?v.bloecke:[];
+function vuPlanAusVorlage(v,opt){
+  /* v1041: opt.kinder = Kinder am Termin (sofern bekannt). Ein Individual-Block mit ab_anzahl entfällt darunter. */
+  const kinder=(opt&&Number.isFinite(opt.kinder))?opt.kinder:null;
+  const bl=(Array.isArray(v.bloecke)?v.bloecke:[]).filter(b=>!(b&&b.typ==="individual"&&Number.isInteger(b.ab_anzahl)&&kinder!=null&&kinder<b.ab_anzahl));
   let mainNr=0;
   const slots=[], plan=[];
   /* v571: Hauptteil 2 und 3 verweisen auf Hauptteil 1 („Regeln wie in Hauptteil 1") und
@@ -908,7 +920,10 @@ function vuPlanAusVorlage(v){
        stand das Torwarttraining neben „Stufe 1 – frei“ statt neben Stufe 3. */
     let parallel=null;
     if(typeof tpKannParallel==="function"&&tpKannParallel(b.typ)&&typeof tpIstHauptteil==="function"){ slots.forEach((x,i)=>{ if(x&&tpIstHauptteil(x.typ)&&x.parallelZu==null)parallel=i; }); }
-    slots.push({label,dauer:Number(b.dauer),farbe:_eiFarbe(b.typ,mainNr),typ:b.typ,...(parallel!=null?{parallelZu:parallel}:{}),...(feldStationen>1?{stationen:feldStationen}:{}),...(felder?{felder}:{})});
+    /* v1041: „Alle rollierend“ aus der Vorlage – n fest oder aus den Kindern, die nicht im Spiel sind */
+    const ro=(b.typ==="individual"&&b.rolliert&&typeof b.rolliert==="object")?b.rolliert:null;
+    const roN=ro?(ro.n!=null?Number(ro.n):(kinder!=null&&Number.isInteger(ro.im_spiel)?Math.max(1,Math.min(4,kinder-ro.im_spiel)):2)):null;
+    slots.push({label,dauer:Number(b.dauer),farbe:_eiFarbe(b.typ,mainNr),typ:b.typ,...(parallel!=null?{parallelZu:parallel}:{}),...(ro?{rolliert:{n:roN,takt:Number(ro.takt)}}:{}),...(feldStationen>1?{stationen:feldStationen}:{}),...(felder?{felder}:{})});
     if(st){
       /* Paket B: verschiedene Übungen je Station. Die Reihenfolge der Liste ist die
          Reihenfolge der Felder. Gibt es am Termin weniger Felder als Stationen, fällt
@@ -970,7 +985,10 @@ async function vorlageUebernehmenSetzen(){
   if(typeof sbToken==="function"&&!sbToken()){ toast("Bitte zuerst als Trainer anmelden","err"); return; }
   const haupt=document.getElementById("vu-haupt");
   if(haupt)haupt.disabled=true;
-  const {slots,plan,fehlend}=vuPlanAusVorlage(v);
+  /* v1041: erst wissen, wie viele Kinder kommen – ein Individual-Block mit ab_anzahl hängt davon ab */
+  let kinderZahl=null;
+  try{ if(typeof tpRsvpBereit==="function")await tpRsvpBereit(datum); if(typeof _tgPool==="function")kinderZahl=_tgPool().namen.length; }catch(e){}
+  const {slots,plan,fehlend}=vuPlanAusVorlage(v,{kinder:kinderZahl});
   if(fehlend){
     toast(`Die Übung „${fehlend}“ gibt es nicht mehr – nichts geändert`,"err");
     if(haupt)haupt.disabled=false; return;
@@ -1011,7 +1029,7 @@ async function vorlageUebernehmenSetzen(){
     const bedarf=(typeof tgBedarf==="function")?tgBedarf(undefined,maxSt):0;
     const tg=(typeof tgFor==="function")?tgFor():null;
     const jetzt=(tg&&Array.isArray(tg.gruppen))?tg.gruppen.length:0;
-    if(bedarf>jetzt){
+    if(bedarf>jetzt&&!(Array.isArray(v.bloecke)&&v.bloecke.some(b=>b&&b.ein_feld===true))){   // v1041: ein Spiel für alle – keine Gruppen abspalten
       if(jetzt&&typeof tgErweitern==="function")tgErweitern(bedarf);
       else if(typeof tgBilden==="function")tgBilden(bedarf);
       gruppenText=` · ${bedarf} Gruppen`;
@@ -1022,7 +1040,10 @@ async function vorlageUebernehmenSetzen(){
   /* v713 (PO 01.10.): Nennt die Vorlage eine Übung für alle Felder, spielten bei zwei oder drei
      Trainern alle Gruppen dasselbe. „Training füllen“ gibt jedem weiteren Feld eine eigene
      Übung passend zu Gruppengröße und Thema – Feld 1 und eigene Stationen der Vorlage bleiben. */
-  if(typeof tpGenerate==="function"&&typeof tpGetTrainerCount==="function"&&tpGetTrainerCount()>=2)await tpGenerate();
+  /* v1041: Ein Block mit ein_feld (ein Spiel für alle, z. B. 4+1 gegen 4+1) bekommt kein zweites Feld – der zweite
+     Trainer gehört dann an den Individual-Block. */
+  const einFeld=(Array.isArray(v.bloecke)?v.bloecke:[]).some(b=>b&&b.ein_feld===true);
+  if(!einFeld&&typeof tpGenerate==="function"&&typeof tpGetTrainerCount==="function"&&tpGetTrainerCount()>=2)await tpGenerate();
   /* v959: montags der Torwart-Block (Welle 1, geprüft) – die Vorlage kennt ihn nicht */
   try{ if(typeof tpTorwartMontag==="function"&&await tpTorwartMontag(datum)&&typeof tpGeaendert==="function")tpGeaendert({speichern:"verzoegert"}); }catch(e){}
 }
