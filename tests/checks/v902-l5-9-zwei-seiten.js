@@ -104,7 +104,7 @@ module.exports = async function (h) {
     const karten = [...box.querySelectorAll("button[aria-expanded]")];
     const k = karten.find(b => b.textContent.includes(NAME));
     out.karte = k ? k.textContent.replace(/\s+/g, " ").trim() : null;
-    out.nachbarn = karten.map(b => b.textContent.replace(/\s+/g, " ").trim()).filter(t => /\bL5-\d/.test(t)).map(t => t.match(/L5-\d/)[0]);
+    out.nachbarn = karten.map(b => b.textContent.replace(/\s+/g, " ").trim()).filter(t => /\bL5-\d/.test(t) && !/\bL5-10 /.test(t)).map(t => t.match(/L5-\d+/)[0]);
     if (k) { k.click(); await warte(200); }
     out.steckbrief = box.textContent.replace(/\s+/g, " ");
     return out;

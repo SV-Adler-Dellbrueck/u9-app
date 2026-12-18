@@ -370,7 +370,7 @@ function _tbLeitfragen(){
   return [...m.entries()].sort((a,b)=>a[1]-b[1]).map(e=>e[0]);
 }
 function _tbFolge(leitfrage){
-  return (typeof VORLAGEN!=="undefined"?VORLAGEN:[]).filter(v=>String(v.leitfrage||"")===leitfrage)
+  return (typeof VORLAGEN!=="undefined"?VORLAGEN:[]).filter(v=>String(v.leitfrage||"")===leitfrage&&Number(v.folge_nr)>0)   // v1041: eine Einheit ohne Folge (L5-10) gehört nicht in den Block
     .sort((a,b)=>(Number(a.folge_nr)||0)-(Number(b.folge_nr)||0)||String(a.name).localeCompare(String(b.name)));
 }
 /* Reihenfolge A, B, C = Reihenfolge in der Folge der Leitfrage – nicht die Klick-Reihenfolge.

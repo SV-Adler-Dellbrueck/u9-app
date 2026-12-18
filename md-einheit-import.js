@@ -696,7 +696,7 @@ function vuThemen(){
   });
   const nr=f=>{ const x=/^L(\d+)-/.exec(String((m.get(f)[0]||{}).name||"")); return x?Number(x[1]):99; };
   return [...m.keys()].sort((a,b)=>nr(a)-nr(b)).map(f=>({frage:f,kuerzel:nr(f)<99?"L"+nr(f):"",
-    einheiten:m.get(f).slice().sort((a,b)=>(Number(a.folge_nr)||0)-(Number(b.folge_nr)||0)||String(a.name).localeCompare(String(b.name)))}));
+    einheiten:m.get(f).slice().sort((a,b)=>(Number(a.folge_nr)||999)-(Number(b.folge_nr)||999)||String(a.name).localeCompare(String(b.name)))}));
 }
 /* „L4-1 Passen – den freien Mitspieler finden“ → „den freien Mitspieler finden“ */
 function vuKurztitel(name){
@@ -704,7 +704,7 @@ function vuKurztitel(name){
   const t=s.split(/\s+–\s+/);
   return (t.length>1?t.slice(1).join(" – "):s).trim();
 }
-/* v833: nurFolgen (Blockplanung) – nur Themen mit einer Leitfragen-Folge (folge_nr > 0). Eine Sondereinheit ohne Folge
+/* v1041: eine Einheit ohne Folge steht am Ende ihrer Leitfrage. v833: nurFolgen (Blockplanung) – nur Themen mit einer Leitfragen-Folge (folge_nr > 0). Eine Sondereinheit ohne Folge
    steht im Vorlagen-Fenster, als Block-Thema wäre „Block erfassen“ gesperrt. Der Index bleibt der aus vuThemen(). */
 function vuThemenKacheln(wahl,aktiv,nurFolgen){
   return `<div class="vu-themen" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px">${vuThemen().map((t,i)=>{

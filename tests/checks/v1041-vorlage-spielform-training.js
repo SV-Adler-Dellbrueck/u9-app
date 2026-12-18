@@ -45,6 +45,10 @@ module.exports = async function (h) {
   if (r.kaputt < 2 || r.falscherTyp < 1 || !/if\(!einFeld&&typeof tpGenerate/.test(src) || !/bedarf>jetzt&&!\(Array\.isArray\(v\.bloecke\)&&v\.bloecke\.some\(b=>b&&b\.ein_feld===true\)\)/.test(src))
     probleme.push("c) " + JSON.stringify({ kaputt: r.kaputt, falscherTyp: r.falscherTyp }));
   else zeilen.push("c) falsche ab_anzahl/rolliert gemeldet; ein_feld: kein zweites Feld, keine abgespaltene Gruppe");
+  /* d) ganze Einheit (80 Min.) ohne Folgenummer: nicht im Stufenraster der Leitfrage 5, nicht in der Blockplanung */
+  const blk = fs.readFileSync(path.join(h.REPO, "md-block.js"), "utf8");
+  if (v.folge_nr !== null || !/===leitfrage&&Number\(v\.folge_nr\)>0\)/.test(blk)) probleme.push(`d) folge_nr ${v.folge_nr}, Blockfolge ohne Filter`);
+  else zeilen.push("d) ohne Folgenummer: nicht in der Blockplanung, im Vorlagen-Fenster am Ende der Leitfrage 5");
   if (fe.length) probleme.push("Konsole: " + fe.slice(0, 2).join(" | "));
   return h.ergebnis(titel, !probleme.length, probleme.length ? probleme : zeilen);
 };
