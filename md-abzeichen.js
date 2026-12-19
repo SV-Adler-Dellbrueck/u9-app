@@ -237,10 +237,26 @@ async function skillAbnahmeRender(datum){
     <div style="font-weight:800;font-size:var(--s-karte)">⭐ Skill des Monats abnehmen</div>
     <div style="font-size:var(--s-klein);color:var(--text2);margin-top:2px">${a?`${a.emo} ${esc(a.name)} · zweimal tippen = abgenommen (Abzeichen, ${(silber?20:10)+50} Federn)`:`${esc(sk.titel||"")} · zweimal tippen = abgenommen (50 Federn)`}</div>
     ${kids.length?kids.map(zeile).join(""):'<div style="font-size:var(--s-text);color:var(--text2);margin-top:8px">Erst die Anwesenheit abhaken – dann stehen hier die Kinder, die da sind.</div>'}
+  </section>${await skillNachholenHtml(sk,kids,st)}`;
+}
+/* v1045 (Charles 19.12.: nur wer beim Training war, hat den Skill bestanden): Läuft die Feier eines früheren Skills noch und fehlt er
+   einem anwesenden Kind, lässt er sich hier nachholen – dieselbe Abnahme (Abzeichen, Federn, Skill-Karte) wie für den aktiven Skill. */
+async function skillNachholenHtml(sk,kids,st){
+  const fe=await skillFeierLaden();
+  if(!fe||!sk||Number(fe.id)===Number(sk.id)||Number(fe.n)>=Number(fe.gesamt||fe.n))return "";
+  const fehlt=kids.filter(k=>!(st(k).skill&&st(k).skill.has(String(fe.id))));
+  if(!fehlt.length)return "";
+  const a=fe.abzeichen?abzeichenFinden(fe.abzeichen):null;
+  return `<section id="skab-nach" style="border:var(--border-s);border-radius:14px;padding:12px;margin-top:10px" aria-label="Skill nachholen">
+    <div style="font-weight:800;font-size:var(--s-karte)">${a?a.emo+" ":""}Nachholen: ${esc(fe.titel)}</div>
+    <div style="font-size:var(--s-klein);color:var(--text2);margin-top:2px">Für Kinder, die beim Abnehmen nicht da waren · zweimal tippen = abgenommen</div>
+    ${fehlt.map(k=>`<button type="button" class="btn btn-zeile skab-zeile" data-sid="${k.id}" onclick="skillAbnehmen(${k.id},this,${Number(fe.id)})" style="justify-content:space-between;margin-top:8px"><span>${esc(k.name)}</span><span class="skab-hin" style="font-size:var(--s-klein);color:var(--text2)">antippen</span></button>`).join("")}
   </section>`;
 }
-async function skillAbnehmen(sid,btn){
-  const a=_skillMonat&&_skillMonat.abzeichen?abzeichenFinden(_skillMonat.abzeichen):null; if(!_skillMonat||!btn)return;
+async function skillAbnehmen(sid,btn,nachId){
+  /* v1045: nachId = ein früherer Skill aus der laufenden Feier (Nachholen) statt des aktiven */
+  const sk=nachId!=null?(_skillFeier&&Number(_skillFeier.id)===Number(nachId)?_skillFeier:null):_skillMonat;
+  const a=sk&&sk.abzeichen?abzeichenFinden(sk.abzeichen):null; if(!sk||!btn)return;
   if(btn.dataset.sicher!=="1"){
     btn.dataset.sicher="1"; const hin=btn.querySelector(".skab-hin"), alt=hin?hin.textContent:""; if(hin)hin.textContent="nochmal tippen = abgenommen";
     clearTimeout(btn._t); btn._t=setTimeout(()=>{ btn.dataset.sicher=""; if(hin)hin.textContent=alt; },3500);
@@ -250,7 +266,8 @@ async function skillAbnehmen(sid,btn){
   if(a)await abzeichenAward(sid,a.id,btn,TECHNIK_SILBER.includes(a)?"abzeichen_silber":"abzeichen");
   else btn.disabled=true;
   /* wie früher die Eltern-Freigabe (v963): dazu die Federn des Skills (50), je Kind und Skill nur einmal */
-  const d=(_skillMonat&&_skillMonat.id)?await xpAward(sid,"skillwoche",_skillMonat.id):0;
+  const d=(sk&&sk.id)?await xpAward(sid,"skillwoche",sk.id):0;
+  if(nachId!=null)_skillFeier=undefined;   // v1045: Zahl der Feier neu holen
   if(!a&&typeof toast==="function")toast(d>0?`⭐ Abgenommen – +${d} ${typeof XP_LABEL!=="undefined"?XP_LABEL:"Federn"}`:"Schon abgenommen");
   const de=document.getElementById("aw-date"); skillAbnahmeRender(de?de.value:"");
 }
@@ -265,22 +282,31 @@ async function skillFeierLaden(){
     const v=r.ok?await r.json():null; _skillFeier=(v&&typeof v==="object"&&v.titel)?v:null; }catch(e){ _skillFeier=null; }
   return _skillFeier;
 }
-function skillFeierHtml(fe,kids){
+/* v1045 (Charles 19.12.: nur die Kinder, die beim Training waren, haben bestanden): „Alle Adler …“ nur, wenn alle es haben; sonst die
+   Zahl. hatKarte(spielerId) sagt je Kind, ob es die Karte schon hat – ohne Karte ein Satz zum Nachholen statt des Knopfs. */
+function skillFeierHtml(fe,kids,hatKarte){
   if(!fe)return "";
   const a=abzeichenFinden(fe.abzeichen), emo=a?a.emo:"⭐", d=String(fe.datum||""), tag=d?d.slice(8,10)+"."+d.slice(5,7)+".":"";
-  const knopf=(kids||[]).filter(k=>k&&k.spieler_id!=null).map(k=>{ const n=(k.kader&&k.kader.name)||k.name||"eurem Kind";
-    return `<button type="button" class="btn skf-karte" onclick="skillKarteZeigen(${Number(k.spieler_id)},${Number(fe.id)})">🃏 ${esc(fe.titel)}-Karte von ${esc(String(n).split(/\s+/)[0])} ansehen</button>`; }).join("");
+  const n=Number(fe.n), g=Number(fe.gesamt||fe.n), alle=n>=g;
+  const knopf=(kids||[]).filter(k=>k&&k.spieler_id!=null).map(k=>{ const v=String((k.kader&&k.kader.name)||k.name||"Euer Kind").split(/\s+/)[0];
+    if(hatKarte&&!hatKarte(Number(k.spieler_id)))return `<div class="skf-nach" style="font-size:var(--s-text);line-height:1.5;margin-top:8px;background:rgba(255,255,255,.15);border-radius:10px;padding:8px 10px">🙋 ${esc(v)} kann die ${esc(fe.titel)} beim nächsten Training zeigen – dann gibt es auch die Karte.</div>`;
+    return `<button type="button" class="btn skf-karte" onclick="skillKarteZeigen(${Number(k.spieler_id)},${Number(fe.id)})">🃏 ${esc(fe.titel)}-Karte von ${esc(v)} ansehen</button>`; }).join("");
   return `<section class="skf" role="group" aria-label="Skill des Monats geschafft" style="border-radius:16px;padding:14px;margin:0 0 12px;color:#fff;background:linear-gradient(135deg,#1e3a8a,#7c3aed 60%,#be185d)">
-    <div style="font-weight:900;font-size:var(--s-karte);line-height:1.3">${emo} Alle Adler können die ${esc(fe.titel)}! 🎉</div>
-    <div style="font-size:var(--s-text);line-height:1.5;margin-top:4px">Beim Training hat jedes Kind den Skill des Monats gezeigt. Danke fürs Üben zu Hause!</div>
-    <div style="display:inline-block;margin-top:8px;background:rgba(255,255,255,.2);border-radius:99px;padding:4px 10px;font-size:var(--s-klein);font-weight:700">${Number(fe.n)} von ${Number(fe.n)}${tag?" · "+tag:""}</div>
+    <div style="font-weight:900;font-size:var(--s-karte);line-height:1.3">${emo} ${alle?"Alle":n} Adler können ${alle?"":"jetzt "}die ${esc(fe.titel)}! 🎉</div>
+    <div style="font-size:var(--s-text);line-height:1.5;margin-top:4px">${alle?"Beim Training hat jedes Kind den Skill des Monats gezeigt.":"Beim Training haben "+n+" Kinder den Skill des Monats gezeigt."} Danke fürs Üben zu Hause!</div>
+    <div style="display:inline-block;margin-top:8px;background:rgba(255,255,255,.2);border-radius:99px;padding:4px 10px;font-size:var(--s-klein);font-weight:700">${n} von ${g}${tag?" · "+tag:""}</div>
     ${knopf}</section>`;
 }
 /* Eltern-Startseite: ganz vorn in „Für euch“, solange skill_feier() etwas liefert (7 Tage) */
 async function skillFeierEltern(kids){
   const slot=document.getElementById("skill-feier-slot"); if(!slot)return;
-  const fe=await skillFeierLaden();
-  if(document.getElementById("skill-feier-slot"))document.getElementById("skill-feier-slot").innerHTML=skillFeierHtml(fe,kids||window._elternKids||[]);
+  const fe=await skillFeierLaden(); kids=kids||window._elternKids||[];
+  /* v1045: je Kind nachsehen, ob die Karte schon da ist (nur wenn nicht alle sie haben) */
+  const mit=new Set();
+  if(fe&&Number(fe.n)<Number(fe.gesamt||fe.n)&&typeof sonderkartenLaden==="function")
+    await Promise.all(kids.filter(k=>k&&k.spieler_id!=null).map(async k=>{ const l=await sonderkartenLaden(k.spieler_id)||[]; if(l.some(x=>x&&x.art==="skill"&&Number(x.id)===Number(fe.id)))mit.add(Number(k.spieler_id)); }));
+  const hat=fe&&Number(fe.n)<Number(fe.gesamt||fe.n)?(id=>mit.has(id)):null;
+  if(document.getElementById("skill-feier-slot"))document.getElementById("skill-feier-slot").innerHTML=skillFeierHtml(fe,kids,hat);
 }
 async function skillKarteZeigen(spielerId,skillId){
   if(typeof sonderkartenLaden!=="function"||typeof sonderkarteGross!=="function")return;
@@ -299,7 +325,8 @@ async function skillPassInto(spielerId,hostId){
     return `<button type="button" class="skp-stempel skp-da" onclick='sonderkarteGross(${JSON.stringify(c).replace(/'/g,"&#39;")})' aria-label="${esc((c.titel||"Skill")+", geschafft "+mon(c.datum)+" – Karte ansehen")}"><span aria-hidden="true">${a?a.emo:"⭐"}</span>${esc(String(c.titel||"").split(/[\s-]/)[0])}<br>${esc(mon(c.datum))}</button>`; });
   for(let i=karten.length;i<Math.max(SKILL_PASS_PLAETZE,karten.length+1);i++)stempel.push(`<div class="skp-stempel skp-leer" aria-hidden="true">?</div>`);
   if(!document.getElementById(hostId))return;
-  host.innerHTML=`${fe?`<div class="skp-feier" style="border-radius:14px;padding:10px 12px;margin:0 0 10px;color:#fff;background:linear-gradient(135deg,#1e3a8a,#7c3aed 60%,#be185d);font-weight:800;line-height:1.4">🎉 Alle Adler können die ${esc(fe.titel)}! Tipp deinen Stempel an – da ist deine Karte.</div>`:""}
+  const meine=fe&&karten.some(c=>Number(c.id)===Number(fe.id)), alleF=fe&&Number(fe.n)>=Number(fe.gesamt||fe.n);   // v1045
+  host.innerHTML=`${fe?`<div class="skp-feier" style="border-radius:14px;padding:10px 12px;margin:0 0 10px;color:#fff;background:linear-gradient(135deg,#1e3a8a,#7c3aed 60%,#be185d);font-weight:800;line-height:1.4">🎉 ${alleF?"Alle":Number(fe.n)} Adler können ${alleF?"":"jetzt "}die ${esc(fe.titel)}! ${meine?"Tipp deinen Stempel an – da ist deine Karte.":"Zeig sie beim nächsten Training – dann bekommst du deinen Stempel und deine Karte."}</div>`:""}
     <section class="skp" aria-label="Mein Skill-Pass" style="border:2px solid #7c3aed;border-radius:16px;padding:12px;margin:0 0 12px;background:#f5f3ff;color:#1f2937">
     <div style="font-weight:900;font-size:var(--s-karte)">⭐ Mein Skill-Pass</div>
     <div style="font-size:var(--s-klein);color:#475569">Jeden Monat ein neuer Skill – für jeden geschafften gibt es einen Stempel und eine Karte.</div>
