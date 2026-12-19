@@ -84,7 +84,7 @@ module.exports = async function (h) {
   else {
     pruef(!r.pr.length, "a) _evPruefung ohne Befund", "a) Prüfung: " + r.pr.slice(0, 3).join(" | "));
     pruef(JSON.stringify(r.takt) === "[[11,5],[12,4],[13,3],[14,3]]", "b) Takt versetzt: 11 → 5 Min., 12 → 4, 13 → 3, 14 → 3", "b) " + JSON.stringify(r.takt));
-    const sl = r.slots.map(x => `${x.typ}:${x.dauer}`).join(" ");
+    const sl = r.slots.filter(x => x.typ !== "tw").map(x => `${x.typ}:${x.dauer}`).join(" ");   // v1045: montags kommt der Torwart-Block dazu (v959) – das Datum liegt zwei Tage voraus
     const ok = sl === "warmup:10 warmup:15 spielform:55 individual:55" && r.slots[3].parallelZu === 2 && r.slots[2].einFeld === true
       && r.aufw.length === 2 && /Adler 1/.test(r.aufw[0]) && /Adler 2/.test(r.aufw[1])
       && r.spiel.length === 1 && r.spiel[0].includes("Spielform-Training 4+1")
