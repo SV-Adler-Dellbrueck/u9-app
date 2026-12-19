@@ -3040,7 +3040,7 @@ function sonderkarteDraw(ctx,W,H,c,img){
   const fy=46*f, fh=178*f, fw=W-2*P;
   ctx.save(); _skRR(ctx,P,fy,fw,fh,12*f); ctx.clip();
   if(img){ const iw=img.width||img.naturalWidth, ih=img.height||img.naturalHeight, s=Math.max(fw/iw,fh/ih);
-    ctx.drawImage(img,P+(fw-iw*s)/2,fy+(fh-ih*s)/2,iw*s,ih*s); }
+    ctx.drawImage(img,P+(fw-iw*s)/2,fy+_skBildOben(fh,ih*s),iw*s,ih*s); }
   else { const pg=ctx.createLinearGradient(0,fy,0,fy+fh); pg.addColorStop(0,"#cbd5e1"); pg.addColorStop(1,"#94a3b8"); ctx.fillStyle=pg; ctx.fillRect(P,fy,fw,fh);
     ctx.fillStyle="rgba(71,85,105,.75)"; ctx.beginPath(); ctx.arc(W/2,fy+70*f,30*f,0,Math.PI*2); ctx.fill(); _skRR(ctx,W/2-55*f,fy+108*f,110*f,90*f,40*f); ctx.fill(); }
   ctx.restore();
@@ -3064,6 +3064,8 @@ function sonderkarteDraw(ctx,W,H,c,img){
   ctx.restore();
 }
 /* v1044: Skill-Karte – dunkler Grund, Goldrand, Regenbogen-Schimmer, die Bewegung des Skills als goldene Ball-Spur im Bild */
+/* v1046 · Charles 19.12.: Hochformat nicht mittig, sondern oben ansetzen – das Gesicht steht fast immer im oberen Drittel. */
+function _skBildOben(fh,bh){ return bh>fh?(fh-bh)*0.18:(fh-bh)/2; }
 function _skSkillDraw(ctx,W,H,c,img,t){
   const f=W/260, P=14*f, k=t.skill||{};
   const g=ctx.createRadialGradient(W/2,H*0.38,10*f,W/2,H*0.45,H*0.75); g.addColorStop(0,"#2e1065"); g.addColorStop(0.55,"#1e1b4b"); g.addColorStop(1,"#0b1026");
@@ -3077,7 +3079,7 @@ function _skSkillDraw(ctx,W,H,c,img,t){
   ctx.font=`900 ${26*f}px system-ui,sans-serif`; ctx.textAlign="right"; ctx.fillStyle="#f5c542"; ctx.fillText(c.nr!=null?"#"+c.nr:"",W-P,23*f); ctx.textAlign="left";
   const fy=42*f, fh=160*f, fw=W-2*P;
   ctx.save(); _skRR(ctx,P,fy,fw,fh,12*f); ctx.clip();
-  if(img){ const iw=img.width||img.naturalWidth, ih=img.height||img.naturalHeight, s=Math.max(fw/iw,fh/ih); ctx.drawImage(img,P+(fw-iw*s)/2,fy+(fh-ih*s)/2,iw*s,ih*s); }
+  if(img){ const iw=img.width||img.naturalWidth, ih=img.height||img.naturalHeight, s=Math.max(fw/iw,fh/ih); ctx.drawImage(img,P+(fw-iw*s)/2,fy+_skBildOben(fh,ih*s),iw*s,ih*s); }
   else { ctx.fillStyle="#334155"; ctx.fillRect(P,fy,fw,fh); ctx.fillStyle="#64748b"; ctx.beginPath(); ctx.arc(W/2,fy+62*f,26*f,0,Math.PI*2); ctx.fill(); _skRR(ctx,W/2-45*f,fy+94*f,90*f,80*f,38*f); ctx.fill(); }
   ctx.fillStyle="rgba(11,16,38,.25)"; ctx.fillRect(P,fy,fw,fh);
   // Ball-Spur: Dreh-Bogen (Cruyff) oder Haken (Übersteiger)

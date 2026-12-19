@@ -1,6 +1,6 @@
 # Adler-App – Übersicht der Funktionen und Features
 
-**Stand:** App-Version v1045 (v1045: Skill-Feier mit Zahl statt „Alle“, Hinweis für Familien ohne Karte, „Nachholen“ in der Anwesenheit. Davor v1044: Skill des Monats feiern, Cruyff-Karte, Skill-Pass, Übersteiger.)
+**Stand:** App-Version v1046 (v1046: Skill-Karte zeigt das Porträt, Fotos auf Sonderkarten werden oben statt mittig zugeschnitten. Davor v1045: Skill-Feier mit Zahl statt „Alle“, Hinweis für Familien ohne Karte, „Nachholen“ in der Anwesenheit.)
 
 Die Adler-App ist die Team-App der U9 des SV Adler Dellbrück. Sie läuft als Progressive Web App im Browser und lässt sich auf jedem Handy wie eine App installieren. Ein Codebestand bedient drei Zugänge: das **Trainerteam**, die **Eltern** und – über einen abgesicherten Kinder-Modus – die **Kinder** selbst. Dazu kommen öffentliche Seiten, die ohne Anmeldung funktionieren (Liveticker, Turnierseite). Das Adler Nest ist seit v733 nur noch nach der Anmeldung lesbar.
 
