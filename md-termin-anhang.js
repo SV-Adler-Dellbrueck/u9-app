@@ -376,7 +376,7 @@ async function tvEntfernen(terminId){
   toast("Video entfernt"); tvTrainerOpen(terminId);
 }
 /* ── v1049 · Clips vom Spieltag (Charles 20.12.2026, Entwurf freigegeben) ─────────────────────────────────────────────────
-   Eltern laden bei Spiel und Turnier kurze Clips hoch (bis 30 s, höchstens 3 je Familie, ab dem Spieltag bis 7 Tage danach).
+   Eltern laden bei Training, Spiel und Turnier kurze Clips hoch (bis 30 s, höchstens 3 je Familie, ab dem Termin, auch später).
    Sichtbar für angemeldete Adler-Familien und Trainer, gelöscht wird nichts automatisch. Die Datei liegt in Cloudflare R2
    (Worker tools/clips-worker/worker.mjs, 10 GB frei, Ansehen ohne Datenverkehrs-Grenze) unter clips/<termin>/<konto>/;
    die Zeile in termin_clip über die RPCs clip_darf / clip_anmelden / clip_entfernen. Abspielen über eine signierte Adresse
@@ -394,7 +394,7 @@ async function tcLaden(terminId){
     return r.ok?((await r.json())||[]):[]; }catch(e){ return []; }
 }
 function tcSlotHtml(t){
-  if(!t||!(t.typ==="spiel"||t.typ==="turnier"))return "";
+  if(!t||!(t.typ==="training"||t.typ==="spiel"||t.typ==="turnier"))return "";
   return `<div id="td-clips" data-termin="${Number(t.id)}"></div>`;
 }
 async function tcEltern(t){
@@ -405,7 +405,7 @@ async function tcEltern(t){
   if(!document.getElementById("td-clips"))return;
   window._tcClips=window._tcClips||{}; window._tcClips[t.id]=clips;
   const ich=_tcUid(), d=darf.ok&&darf.v&&typeof darf.v==="object"?darf.v:{darf:false,frei:0,grund:"netz"};
-  const wort=t.typ==="turnier"?"Turnier":"Spieltag";
+  const wort=t.typ==="turnier"?"Turnier":t.typ==="training"?"Training":"Spieltag";
   if(!clips.length&&!d.darf){ box.innerHTML=""; return; }
   const kachel=c=>`<button type="button" class="tc-clip" onclick="tcAbspielen(${Number(t.id)},${Number(c.id)})" aria-label="Clip abspielen, ${_tcDauer(c.dauer_s)} lang${c.uploader===ich?", euer Clip":""}" style="position:relative;aspect-ratio:3/4;border:none;border-radius:10px;background:linear-gradient(160deg,#334155,#0f172a);color:#fff;font-size:var(--s-seite);cursor:pointer;min-height:44px">▶${c.uploader===ich?`<span style="position:absolute;left:5px;top:4px;font-size:var(--s-klein);font-weight:800;background:#fef3c7;color:#78350f;border-radius:6px;padding:1px 5px">EUER</span>`:""}<span style="position:absolute;right:5px;bottom:4px;font-size:var(--s-klein);background:rgba(0,0,0,.6);border-radius:6px;padding:1px 5px">${_tcDauer(c.dauer_s)}</span></button>`;
   box.innerHTML=`<div class="tc-box" style="margin-top:14px">

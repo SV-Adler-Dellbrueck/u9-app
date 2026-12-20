@@ -3,7 +3,7 @@
    Abfrage oder auch zukünftige Themen platzieren … Wenn man sich eingetragen hat, sollte man es ausblenden können. Die
    Liste sollte aber im Termin immer aufrufbar sein.“ – Bild freigegeben.
    a) „📌 Für euch“ steht ganz oben vor der Terminkarte: Weihnachtsfeier und Steckbrief als Karten einer Bahn,
-      „1 von 2“ und zwei Punkte; die nächste Karte schaut hervor (Karte schmaler als die Bahn); kein Querscrollen der Seite.
+      „1 von 2“ und zwei Punkte; seit v1049 (Charles 20.12.: „immer die eine Kachel voll sehen“) füllt die Karte die Bahn, keine Nachbarkarte schaut hervor; kein Querscrollen der Seite.
    b) „✕“ an der Feier: Karte weg, Meldung mit „Rückgängig“, gemerkt am Gerät; „Rückgängig“ holt sie zurück.
       Danach eine Karte: kein Zähler, volle Breite.
    c) Im Termin „Weihnachtsfeier“ steht die Mitbringliste weiter (td-feier), auch wenn die Karte ausgeblendet ist.
@@ -70,7 +70,7 @@ module.exports = async function (h) {
   const nK = r.karten.length, iF = r.karten.indexOf("feier-karte"), iS = r.karten.indexOf("sb-karte");
   if (!r.sichtbar || iF < 0 || iS < iF || r.zahl !== `1 von ${nK}` || r.punkte !== nK) probleme.push(`a) Karussell: sichtbar ${r.sichtbar}, „${r.zahl}“, ${r.punkte} Punkte, Karten ${r.karten.join(",")}`);
   if (!r.vorTermin) probleme.push("a) „Für euch“ steht nicht vor der Terminkarte");
-  if (!(r.erste < r.bahnBreite - 20) || r.querScroll) probleme.push(`a) nächste Karte schaut nicht hervor (${r.erste}/${r.bahnBreite} px) oder Seite scrollt quer (${r.querScroll})`);
+  if (Math.abs(r.erste - r.bahnBreite) > 2 || r.querScroll) probleme.push(`a) Karte füllt die Bahn nicht (${r.erste}/${r.bahnBreite} px) oder Seite scrollt quer (${r.querScroll})`);
   if (r.xHoch < 44 || !/Termin/.test(r.xName) || r.knopfHoch < 56) probleme.push(`b) ✕ ${r.xHoch} px „${r.xName}“, Hauptknopf ${r.knopfHoch} px`);
   const n = r.nachX;
   if (n.feier || n.gemerkt !== "1" || !/Mitbringliste steht im Termin/.test(n.toast) || !/Rückgängig/.test(n.toast) || n.zahl !== (nK - 1 > 1 ? `1 von ${nK - 1}` : "") || n.einzeln !== (nK - 1 === 1)) probleme.push(`b) nach ✕: ${JSON.stringify(n)}`);

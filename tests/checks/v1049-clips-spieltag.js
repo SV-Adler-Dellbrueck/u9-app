@@ -7,6 +7,8 @@
       clip_entfernen, danach DELETE am Worker; fremder Clip ohne Löschen.
    e) Migration: Tabelle mit RLS ohne Ablauf (Charles: „nichts löschen“), RPCs ohne anon, Grenze 3 je Familie, 7 Tage,
       clip_rolle und clip_speicher; kein Supabase-Speicher; Tabelle in der Sicherung; Service Worker cacht den Worker nicht.
+   g) „Alle Termine“ → Reiter „Vergangene“: Saison rückwärts mit Monatskopf, Zahl der Fotos und Clips, „📸 Fotos“ und
+      „🎬 Clips“ (≥ 44 px), abgesagter Termin ohne Knöpfe; Reiter mit aria-pressed und ✓.
    f) Worker (tools/clips-worker/worker.mjs) mit nachgebautem R2 und Supabase: ohne Anmeldung 401, fremder Pfad 403,
       falsches Format 415, zu groß 413, „voll“ 403, Hochladen 201; Signieren nur für angemeldete Clips; Range 206;
       falsche oder abgelaufene Signatur 403; Löschen erst ohne Zeile, fremd nur als Trainer; ein einziger Schlüssel. */
@@ -70,14 +72,19 @@ async function wProbe(datei) {
   } catch (x) { return { fehler: String(x) }; }
 }
 module.exports = async function (h) {
-  const titel = "v1049 Clips vom Spieltag: Eltern laden bis 30 s hoch, 3 je Familie, 60 Tage";
+  const titel = "v1049 Clips vom Spieltag: Eltern laden bis 30 s hoch, 3 je Familie, vergangene Termine, Ablage in R2";
   const probleme = [], zeilen = [];
   const pruef = (bed, ok, nein) => bed ? zeilen.push(ok) : probleme.push(nein);
   const UID = "11111111-1111-1111-1111-111111111111";
   const tok = "x." + Buffer.from(JSON.stringify({ sub: UID })).toString("base64") + ".y";
   const rpcs = [], uploads = [];
   const s = await h.starten({ start: "/eltern/index.html", warten: 1000, breite: 390, hoehe: 900, supabase: h.supabaseAttrappe({ kader: h.kaderZeilen(),
-    termin_clip: [{ id: 7, pfad: "clips/301/" + UID + "/a.mp4", dauer_s: 12, uploader: UID, created_at: "2026-12-20T10:00:00Z" }, { id: 8, pfad: "clips/301/x/b.mp4", dauer_s: 24, uploader: "andere", created_at: "2026-12-20T11:00:00Z" }],
+    termine: (u) => /datum=lte/.test(u.search) ? [
+      { id: 501, typ: "turnier", titel: "Hallenturnier", datum: "2026-12-19", ort: "Hallenweg 3, 50389 Wesseling" },
+      { id: 502, typ: "training", titel: "", datum: "2026-12-18", platz: "Käfig" },
+      { id: 503, typ: "training", titel: "", datum: "2026-12-14", platz_status: "abgesagt" }] : [],
+    termin_media: (u) => /termin_id=in/.test(u.search) ? [{ termin_id: 501 }, { termin_id: 501 }] : [],
+    termin_clip: (u) => /termin_id=in/.test(u.search) ? [{ termin_id: 501 }] : [{ id: 7, pfad: "clips/301/" + UID + "/a.mp4", dauer_s: 12, uploader: UID, created_at: "2026-12-20T10:00:00Z" }, { id: 8, pfad: "clips/301/x/b.mp4", dauer_s: 24, uploader: "andere", created_at: "2026-12-20T11:00:00Z" }],
     rpc: { clip_darf: { darf: true, frei: 2, grund: null }, clip_anmelden: (u, q) => { rpcs.push(["an", JSON.parse(q.postData() || "{}")]); return 9; }, clip_entfernen: (u, q) => { rpcs.push(["weg", JSON.parse(q.postData() || "{}")]); return "clips/301/" + UID + "/a.mp4"; } } }) });
   const loeschungen = [];
   await s.page.route(/adler-clips\./, (route, req) => {
@@ -96,7 +103,7 @@ module.exports = async function (h) {
     const T = { id: 301, typ: "turnier", titel: "Turnier", datum: heute }, V = { id: 302, typ: "turnier", datum: morgen }, TR = { id: 303, typ: "training", datum: heute };
     ELTERN_TERMINE = [T, V, TR];
     const o = {};
-    o.slot = [tcSlotHtml(T) !== "", tcSlotHtml(TR) === ""];
+    o.slot = [tcSlotHtml(T) !== "", tcSlotHtml(TR) !== "", tcSlotHtml({ id: 9, typ: "event" }) === ""];
     const box = document.createElement("div"); box.style.cssText = "position:fixed;inset:0;z-index:10003;background:#fff;width:390px;overflow:auto"; document.body.appendChild(box);
     box.innerHTML = tcSlotHtml(V); await tcEltern(V); o.vorher = txt(document.getElementById("td-clips"));
     box.innerHTML = tcSlotHtml(T); await tcEltern(T);
@@ -117,20 +124,37 @@ module.exports = async function (h) {
     await tcAbspielen(301, 8); await w(100); const m2 = document.getElementById("tv-modal"); o.d.fremdWeg = !!(m2 && m2.querySelector(".tc-weg")); m2 && m2.remove();
     return o;
   }, [tok, tag(0), tag(1)]).catch(x => ({ fehler: String(x) }));
+  // g) vergangene Termine
+  const g = await s.page.evaluate(async () => {
+    const w = ms => new Promise(x => setTimeout(x, ms)), txt = e => e ? e.textContent.replace(/\s+/g, " ").trim() : "";
+    if (typeof elternTermineOpen !== "function") return { fehlt: true };
+    await elternTermineOpen(); await w(200);
+    const vk = document.querySelector('.et-reiter [data-r="v"]'); if (!vk) return { reiter: false };
+    vk.click(); for (let i = 0; i < 30 && !document.querySelector(".et-v-karte"); i++) await w(100);
+    const kk = [...document.querySelectorAll(".et-v-karte")];
+    const o = { reiter: vk.getAttribute("aria-pressed") === "true" && /✓/.test(vk.textContent), kommendVersteckt: document.getElementById("et-kommend").hidden,
+      monate: [...document.querySelectorAll(".et-v-monat")].map(txt), karten: kk.map(k => [k.dataset.termin, txt(k.querySelector(".et-v-zahl")), !!k.querySelector(".et-v-fotos"), !!k.querySelector(".et-v-clips")]),
+      h: kk[0] && kk[0].querySelector(".et-v-fotos") ? Math.round(kk[0].querySelector(".et-v-fotos").getBoundingClientRect().height) : 0 };
+    document.getElementById("et-modal")?.remove();
+    return o;
+  }).catch(x => ({ fehler: String(x) }));
   const fe = s.fehler(); await s.schliessen();
   if (r.fehlt || r.fehler) return h.ergebnis(titel, false, [r.fehlt || r.fehler]);
   pruef(r.slot[0] && r.slot[1] && r.vorher === "" && /Clips vom Turnier/.test(r.a.text) && r.a.kacheln === 2 && r.a.euer.join() === "true,false" && r.a.h >= 44 && /noch 2 von 3 Clips frei/.test(r.a.text),
-    "a) Bereich mit 2 Kacheln (eigener mit „EUER“), Knopf " + r.a.h + " px, „noch 2 von 3“; vorher und beim Training nichts", "a) " + JSON.stringify([r.slot, r.vorher, r.a]));
+    "a) Bereich mit 2 Kacheln (eigener mit „EUER“), Knopf " + r.a.h + " px, „noch 2 von 3“; vor dem Termin nichts, Training hat den Bereich (v1049: Clips auch beim Training)", "a) " + JSON.stringify([r.slot, r.vorher, r.a]));
   pruef(/1:15 lang/.test(r.b) && /höchstens 30 Sekunden/.test(r.b), "b) zu langer Clip abgewiesen", "b) " + r.b);
   const an = rpcs.find(x => x[0] === "an");
   pruef(uploads.length === 1 && new RegExp("^clips/301/" + UID + "/[A-Za-z0-9_-]+\\.mp4$").test(uploads[0][0]) && /^Bearer x\./.test(uploads[0][1]) && an && an[1].p_dauer === 12 && an[1].p_termin === 301 && an[1].p_groesse === 2048,
     "c) PUT an den Worker in den eigenen Pfad mit Anmeldung, clip_anmelden mit 12 s", "c) " + JSON.stringify({ uploads, an }));
   pruef(r.d.dialog && r.d.nodl && r.d.weg && !r.d.fremdWeg && /adler-clips\..*\/v\/x\?exp=1&sig=ab$/.test(r.d.src) && rpcs.some(x => x[0] === "weg" && x[1].p_id === 7) && loeschungen.some(x => /a\.mp4$/.test(x)),
     "d) Abspielen über die signierte Worker-Adresse ohne Download, eigener Clip löschbar (Zeile, dann Datei), fremder nicht", "d) " + JSON.stringify([r.d, rpcs, loeschungen]));
+  const gk = (g.karten || []);
+  pruef(g.reiter && g.kommendVersteckt && gk.length === 3 && gk[0][0] === "501" && /📸 2 Fotos · 🎬 1 Clip/.test(gk[0][1]) && gk[0][2] && gk[0][3] && /noch keine Fotos/.test(gk[1][1]) && !gk[2][2] && /fällt aus/.test(gk[2][1]) && g.h >= 44 && (g.monate || []).length >= 1,
+    "g) „Vergangene“: 3 Termine rückwärts mit Zahlen, Fotos/Clips-Knöpfe " + g.h + " px, abgesagter ohne Knöpfe", "g) " + JSON.stringify(g));
   const m = fs.readFileSync(path.join(h.REPO, "supabase/migrations/20261220_v1049_termin_clips.sql"), "utf8");
   const vw = fs.readFileSync(path.join(h.REPO, "views.js"), "utf8"), ta = fs.readFileSync(path.join(h.REPO, "md-termin-anhang.js"), "utf8");
   const sw = fs.readFileSync(path.join(h.REPO, "sw.js"), "utf8");
-  pruef(/enable row level security/.test(m) && !/interval '60 days'/.test(m) && /using \(public\.sitzung_gueltig\(\)\)/.test(m) && /v_n < 3/.test(m) && /v_tag \+ 7/.test(m) && !/to anon/.test(m) && /from public, anon/.test(m)
+  pruef(/enable row level security/.test(m) && !/interval '60 days'/.test(m) && /using \(public\.sitzung_gueltig\(\)\)/.test(m) && /v_n < 3/.test(m) && /v_heute < v_tag then/.test(m) && !/v_tag \+ 7/.test(m) && /'training','spiel','turnier'/.test(m) && !/to anon/.test(m) && /from public, anon/.test(m)
       && /function public\.clip_rolle/.test(m) && /function public\.clip_speicher/.test(m) && !/storage\.(objects|buckets)/.test(m) && /"termin_clip"/.test(vw)
       && !/clips_abgelaufen/.test(ta) && /url\.includes\("adler-clips\."\)\)return/.test(sw),
     "e) Migration ohne Ablauf und ohne Supabase-Speicher, Sicherung, Service Worker lässt den Worker durch", "e) Migration/Sicherung/Service Worker unvollständig");

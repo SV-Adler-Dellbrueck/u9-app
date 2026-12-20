@@ -1,6 +1,6 @@
 -- v1049 · Clips vom Spieltag (Charles 20.12.2026, Entwurf freigegeben; Ablage auf seinen Wunsch kostenlos und dauerhaft)
--- Eltern laden bei Spiel und Turnier kurze Clips hoch: bis 30 Sekunden, höchstens 3 je Familie und Termin, ab dem Spieltag
--- bis 7 Tage danach. Sichtbar sofort für angemeldete Adler-Familien und Trainer (alle aktiven Kinder haben die
+-- Eltern laden bei Training, Spiel und Turnier kurze Clips hoch: bis 30 Sekunden, höchstens 3 je Familie und Termin, ab dem
+-- Termin, auch bei vergangenen Terminen (Charles 20.12.: „Eltern sollen auch vergangene Termine sehen … Fotos und Videos hochladen“). Sichtbar sofort für angemeldete Adler-Familien und Trainer (alle aktiven Kinder haben die
 -- Video-Einwilligung), nie öffentlich. Gelöscht wird nichts automatisch („R2, nichts löschen“).
 -- Die Dateien liegen NICHT im Supabase-Speicher, sondern in Cloudflare R2 (Worker tools/clips-worker/worker.mjs,
 -- EU-Rechtsraum): 10 GB frei und Ansehen ohne Datenverkehrs-Grenze. Hier stehen nur Liste, Regeln und Rechte; der Worker
@@ -24,7 +24,7 @@ grant usage, select on sequence public.termin_clip_id_seq to authenticated;
 drop policy if exists tc_lesen on public.termin_clip;
 create policy tc_lesen on public.termin_clip for select to authenticated
   using (public.sitzung_gueltig());
-comment on table public.termin_clip is 'v1049: Clips der Eltern zu Spiel und Turnier (bis 30 s, 3 je Familie); Dateien in Cloudflare R2.';
+comment on table public.termin_clip is 'v1049: Clips der Eltern zu Training, Spiel und Turnier (bis 30 s, 3 je Familie); Dateien in Cloudflare R2.';
 
 -- Familie = kleinste Kind-ID des angemeldeten Kontos (Eltern mit mehreren Kindern zählen einmal)
 create or replace function public._clip_familie() returns bigint
@@ -41,10 +41,10 @@ declare t record; v_fam bigint; v_n int; v_heute date := (now() at time zone 'Eu
 begin
   if not public.ist_eltern_oder_trainer() then return jsonb_build_object('darf',false,'frei',0,'grund','anmeldung'); end if;
   select id, typ, datum into t from public.termine where id = p_termin;
-  if t.id is null or t.typ not in ('spiel','turnier') or t.datum !~ '^\d{4}-\d{2}-\d{2}' then
+  if t.id is null or t.typ not in ('training','spiel','turnier') or t.datum !~ '^\d{4}-\d{2}-\d{2}' then
     return jsonb_build_object('darf',false,'frei',0,'grund','termin'); end if;
   v_tag := left(t.datum,10)::date;
-  if not public.is_trainer() and (v_heute < v_tag or v_heute > v_tag + 7) then
+  if not public.is_trainer() and v_heute < v_tag then
     return jsonb_build_object('darf',false,'frei',0,'grund','zeit'); end if;
   if public.is_trainer() then return jsonb_build_object('darf',true,'frei',99,'grund',null); end if;
   v_fam := public._clip_familie();
