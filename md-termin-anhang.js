@@ -375,5 +375,115 @@ async function tvEntfernen(terminId){
   fetch(`${SB_URL}/storage/v1/object/videos/${v.pfad}`,{method:"DELETE",headers:{'Authorization':'Bearer '+sbToken()}}).catch(()=>{});
   toast("Video entfernt"); tvTrainerOpen(terminId);
 }
+/* ── v1049 · Clips vom Spieltag (Charles 20.12.2026, Entwurf freigegeben) ─────────────────────────────────────────────────
+   Eltern laden bei Spiel und Turnier kurze Clips hoch (bis 30 s, höchstens 3 je Familie, ab dem Spieltag bis 7 Tage danach).
+   Sichtbar für angemeldete Adler-Familien und Trainer, nach 60 Tagen weg. Datei im geschützten Speicher „videos“ unter
+   clips/<termin>/<konto>/, Zeile in termin_clip über die RPCs clip_darf / clip_anmelden / clip_entfernen. Abspielen wie das
+   Termin-Video über eine zeitlich begrenzte Adresse ohne Download-Knopf. */
+const TC_MAX_S=30, TC_MAX_MB=50;
+function _tcUid(){ try{ return (typeof _sbUid==="function"?_sbUid():null)||(typeof sbUserId==="function"?sbUserId():null); }catch(e){ return null; } }
+function _tcDauer(s){ s=Math.max(0,Math.round(Number(s)||0)); return Math.floor(s/60)+":"+String(s%60).padStart(2,"0"); }
+async function _tcRpc(name,body){
+  try{ const r=await fetch(`${SB_URL}/rest/v1/rpc/${name}`,{method:"POST",headers:{...sbAuthHeaders(),"Content-Type":"application/json"},body:JSON.stringify(body||{})});
+    let d=null; try{ d=await r.json(); }catch(e){} return { ok:r.ok, v:d }; }catch(e){ return { ok:false, netz:true }; }
+}
+async function tcLaden(terminId){
+  try{ const r=await fetch(`${SB_URL}/rest/v1/termin_clip?termin_id=eq.${Number(terminId)}&select=id,pfad,dauer_s,uploader,created_at&order=created_at.asc`,{headers:sbAuthHeaders()});
+    return r.ok?((await r.json())||[]):[]; }catch(e){ return []; }
+}
+function tcSlotHtml(t){
+  if(!t||!(t.typ==="spiel"||t.typ==="turnier"))return "";
+  return `<div id="td-clips" data-termin="${Number(t.id)}"></div>`;
+}
+async function tcEltern(t){
+  const box=document.getElementById("td-clips"); if(!box||!t)return;
+  const heute=isoLokal();   // Ortszeit, nicht UTC (v707)
+  if(String(t.datum||"").slice(0,10)>heute){ box.innerHTML=""; return; }
+  const [clips,darf]=await Promise.all([tcLaden(t.id),_tcRpc("clip_darf",{p_termin:Number(t.id)})]);
+  if(!document.getElementById("td-clips"))return;
+  window._tcClips=window._tcClips||{}; window._tcClips[t.id]=clips;
+  const ich=_tcUid(), d=darf.ok&&darf.v&&typeof darf.v==="object"?darf.v:{darf:false,frei:0,grund:"netz"};
+  const wort=t.typ==="turnier"?"Turnier":"Spieltag";
+  if(!clips.length&&!d.darf){ box.innerHTML=""; return; }
+  const kachel=c=>`<button type="button" class="tc-clip" onclick="tcAbspielen(${Number(t.id)},${Number(c.id)})" aria-label="Clip abspielen, ${_tcDauer(c.dauer_s)} lang${c.uploader===ich?", euer Clip":""}" style="position:relative;aspect-ratio:3/4;border:none;border-radius:10px;background:linear-gradient(160deg,#334155,#0f172a);color:#fff;font-size:var(--s-seite);cursor:pointer;min-height:44px">▶${c.uploader===ich?`<span style="position:absolute;left:5px;top:4px;font-size:var(--s-klein);font-weight:800;background:#fef3c7;color:#78350f;border-radius:6px;padding:1px 5px">EUER</span>`:""}<span style="position:absolute;right:5px;bottom:4px;font-size:var(--s-klein);background:rgba(0,0,0,.6);border-radius:6px;padding:1px 5px">${_tcDauer(c.dauer_s)}</span></button>`;
+  box.innerHTML=`<div class="tc-box" style="margin-top:14px">
+    <div style="font-size:var(--s-karte);font-weight:900">🎬 Clips vom ${wort}</div>
+    <div style="font-size:var(--s-klein);color:var(--text2);margin-top:2px">Nur für Adler-Familien · bitte nicht weitergeben · bleiben 60 Tage</div>
+    ${clips.length?`<div class="tc-raster" style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px">${clips.map(kachel).join("")}</div>`:""}
+    ${d.darf?`<label class="btn btn-p tc-hoch" style="width:100%;min-height:52px;justify-content:center;margin-top:10px;cursor:pointer"><input type="file" accept="video/mp4,video/quicktime,video/*" onchange="tcHochladen(${Number(t.id)},this)" style="position:absolute;opacity:0;width:1px;height:1px">🎥 Clip hochladen (bis ${TC_MAX_S} s)</label>
+      <div class="tc-frei" style="font-size:var(--s-klein);color:var(--text2);text-align:center;margin-top:4px">${d.frei>=99?"Als Trainer ohne Grenze":`Ihr habt noch ${d.frei} von 3 Clips frei`}</div>`
+      :(d.grund==="voll"?`<div class="tc-frei" style="font-size:var(--s-klein);color:var(--text2);text-align:center;margin-top:8px">Ihr habt schon 3 Clips hochgeladen – zum Tauschen einen eigenen löschen.</div>`:"")}
+    <div id="tc-status" role="status" aria-live="polite" style="font-size:var(--s-text);margin-top:8px"></div>
+  </div>`;
+}
+function _tcDauerLesen(f){
+  return new Promise(res=>{ try{ const u=URL.createObjectURL(f), v=document.createElement("video"); v.preload="metadata"; v.muted=true;
+    const fertig=x=>{ try{URL.revokeObjectURL(u);}catch(e){} res(x); };
+    v.onloadedmetadata=()=>fertig(isFinite(v.duration)?v.duration:null); v.onerror=()=>fertig(null); setTimeout(()=>fertig(null),8000); v.src=u; }catch(e){ res(null); } });
+}
+function _tcMeldung(html,rot){ const s=document.getElementById("tc-status"); if(s)s.innerHTML=html?`<div style="${rot?"background:#fef2f2;border:1.5px solid #fca5a5;color:#7f1d1d;":""}border-radius:10px;padding:${rot?"10px":"0"}">${html}</div>`:""; }
+async function tcHochladen(terminId,input){
+  const f=input.files&&input.files[0]; if(!f)return; input.value="";
+  const t=(typeof ELTERN_TERMINE!=="undefined"&&ELTERN_TERMINE||[]).find(x=>Number(x.id)===Number(terminId))||{id:terminId};
+  if(f.size>TC_MAX_MB*1048576){ _tcMeldung(`<b>Der Clip ist ${Math.round(f.size/1048576)} MB groß.</b> Höchstens ${TC_MAX_MB} MB – bitte am Handy kürzen und nochmal wählen.`,true); return; }
+  const dauer=await _tcDauerLesen(f);
+  if(dauer==null){ _tcMeldung("<b>Das Video ließ sich nicht lesen.</b> Bitte ein Video aus der Galerie wählen (MP4 oder vom iPhone).",true); return; }
+  if(dauer>TC_MAX_S+0.5){ _tcMeldung(`<b>Der Clip ist ${_tcDauer(dauer)} lang.</b> Bitte am Handy auf höchstens ${TC_MAX_S} Sekunden kürzen (Video öffnen → Bearbeiten) und dann nochmal wählen.`,true); return; }
+  const uid=_tcUid(); if(!uid){ toast("Bitte erst anmelden","err"); return; }
+  const mov=/quicktime/.test(f.type)||/\.mov$/i.test(f.name||"");
+  const name=String((crypto&&crypto.randomUUID)?crypto.randomUUID():Date.now()).replace(/[^A-Za-z0-9_-]/g,"");
+  const pfad=`clips/${Number(terminId)}/${uid}/${name}.${mov?"mov":"mp4"}`;
+  _tcMeldung(`🎥 Clip wird hochgeladen … ${_tcDauer(dauer)} · ${Math.max(1,Math.round(f.size/1048576))} MB<div style="height:10px;border-radius:6px;background:#e2e8f0;overflow:hidden;margin-top:6px"><div id="tc-balken" style="width:0;height:100%;background:#1e3a8a"></div></div><div id="tc-prozent" style="font-size:var(--s-klein);color:var(--text2);margin-top:4px">0 % – App bitte offen lassen</div>`);
+  const ok=await new Promise(res=>{ const x=new XMLHttpRequest(); x.open("POST",`${SB_URL}/storage/v1/object/videos/${pfad}`);
+    x.setRequestHeader("Authorization","Bearer "+sbToken()); x.setRequestHeader("Content-Type",mov?"video/quicktime":"video/mp4");
+    x.upload.onprogress=e=>{ if(!e.lengthComputable)return; const p=Math.round(e.loaded/e.total*100);
+      const b=document.getElementById("tc-balken"), z=document.getElementById("tc-prozent"); if(b)b.style.width=p+"%"; if(z)z.textContent=p+" % – App bitte offen lassen"; };
+    x.onload=()=>res(x.status>=200&&x.status<300); x.onerror=()=>res(false); x.send(f); });
+  if(!ok){ _tcMeldung("<b>Hochladen hat nicht geklappt.</b> Bitte im WLAN nochmal versuchen.",true); return; }
+  const an=await _tcRpc("clip_anmelden",{p_termin:Number(terminId),p_pfad:pfad,p_dauer:Math.max(1,Math.round(dauer)),p_groesse:f.size});
+  if(!an.ok){
+    fetch(`${SB_URL}/storage/v1/object/videos/${pfad}`,{method:"DELETE",headers:{'Authorization':'Bearer '+sbToken()}}).catch(()=>{});
+    const voll=/voll/.test(JSON.stringify(an.v||""));
+    _tcMeldung(voll?"<b>Ihr habt schon 3 Clips</b> zu diesem Termin hochgeladen.":"<b>Der Clip wurde nicht gespeichert.</b> Bitte später nochmal versuchen.",true); return;
+  }
+  toast("🎬 Clip ist für die Adler-Familien da");
+  try{ if(typeof adlerDank==="function")adlerDank(); }catch(e){}
+  tcEltern(t);
+}
+async function tcAbspielen(terminId,id){
+  const c=((window._tcClips||{})[terminId]||[]).find(x=>Number(x.id)===Number(id)); if(!c){ toast("Der Clip ist gerade nicht erreichbar","err"); return; }
+  const url=typeof tvAdresse==="function"?await tvAdresse(c.pfad):null; if(!url){ toast("Der Clip ließ sich nicht laden – bitte später nochmal","err"); return; }
+  const darfWeg=c.uploader===_tcUid()||(typeof authRole==="function"&&(await authRole().catch(()=>null))==="trainer");
+  document.getElementById("tv-modal")?.remove();
+  const m=document.createElement("div"); m.id="tv-modal"; m.setAttribute("role","dialog"); m.setAttribute("aria-modal","true"); m.setAttribute("aria-label","Clip");
+  m.style.cssText="position:fixed;inset:0;background:#000;z-index:10080;display:flex;flex-direction:column";
+  m.innerHTML=`<div style="display:flex;align-items:center;gap:10px;padding:10px 12px;color:#fff"><div style="flex:1;min-width:0;font-weight:800">🎬 Clip · ${_tcDauer(c.dauer_s)}</div>
+      ${darfWeg?`<button type="button" class="btn btn-d tc-weg" onclick="tcEntfernen(${Number(terminId)},${Number(id)})" style="min-height:44px">🗑 Löschen</button>`:""}
+      <button type="button" class="btn" onclick="document.getElementById('tv-modal')?.remove()" aria-label="Schließen" style="min-width:44px;min-height:44px">✕</button></div>
+    <video src="${esc(url)}" controls playsinline controlsList="nodownload noremoteplayback" disablePictureInPicture oncontextmenu="return false" style="flex:1;min-height:0;width:100%;background:#000"></video>`;
+  document.body.appendChild(m);
+  const vid=m.querySelector("video"); try{ vid.play().catch(()=>{}); }catch(e){}
+}
+async function tcEntfernen(terminId,id){
+  if(typeof frageJaNein==="function"&&!await frageJaNein({emoji:"🗑️",ton:"rot",titel:"Clip löschen?",text:"Die anderen Familien sehen ihn danach nicht mehr.",ja:"Löschen"}))return;
+  const r=await _tcRpc("clip_entfernen",{p_id:Number(id)});
+  if(!r.ok||!r.v){ toast("Nicht gelöscht","err"); return; }
+  fetch(`${SB_URL}/storage/v1/object/videos/${r.v}`,{method:"DELETE",headers:{'Authorization':'Bearer '+sbToken()}}).catch(()=>{});
+  document.getElementById("tv-modal")?.remove(); toast("Clip gelöscht");
+  const t=(typeof ELTERN_TERMINE!=="undefined"&&ELTERN_TERMINE||[]).find(x=>Number(x.id)===Number(terminId))||{id:terminId,typ:"spiel"};
+  tcEltern(t);
+}
+/* Trainer-App: abgelaufene Clips (älter als 60 Tage) löschen – Datei über die Speicher-Schnittstelle, dann die Zeile. */
+async function tcAufraeumen(){
+  if(typeof authRole!=="function"||(await authRole().catch(()=>null))!=="trainer")return 0;
+  const r=await _tcRpc("clips_abgelaufen",{}); if(!r.ok||!Array.isArray(r.v)||!r.v.length)return 0;
+  let n=0;
+  for(const c of r.v){
+    const d=await fetch(`${SB_URL}/storage/v1/object/videos/${c.pfad}`,{method:"DELETE",headers:{'Authorization':'Bearer '+sbToken()}}).catch(()=>null);
+    if(d&&(d.ok||d.status===404||d.status===400)){ const e=await _tcRpc("clip_entfernen",{p_id:Number(c.id)}); if(e.ok)n++; }
+  }
+  return n;
+}
+if(typeof location!=="undefined"&&/\/trainer\//.test(location.pathname))setTimeout(()=>{ tcAufraeumen().catch(()=>{}); },30000);
 /* ganz unten: Modulwache (Loader prüft, dass die Datei bis hierher gelaufen ist) */
 function terminAnhangFertig() { return true; }

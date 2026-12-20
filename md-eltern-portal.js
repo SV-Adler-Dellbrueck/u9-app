@@ -1297,6 +1297,7 @@ async function elternDashLoad(){
       ${(termin.datum===heute&&(termin.typ==="spiel"||termin.typ==="turnier"))?elternTickerHtml(termin):""}
       <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
         ${termin.datum>heute?"":`<button onclick="galerieOpen(${termin.id},'${(termin.titel||termin.gegner||m.label).replace(/'/g,'')}')" class="btn" style="flex:1;min-width:130px;justify-content:center">📸 ${fotoLabel(termin.typ)}</button>`}<!-- v926: vor dem Termin kein Fotoknopf (die Spieltagsgalerie steht unter „Mehr vom Team“) -->
+        ${termin.datum>heute||!(termin.typ==="spiel"||termin.typ==="turnier")?"":`<button type="button" onclick="terminDetailOpen(${termin.id})" class="btn el-clips-knopf" style="flex:1;min-width:130px;justify-content:center">🎬 Clips</button>`}<!-- v1049 -->
         <!-- „Alle Termine" entfernt: die Kachel „Alle Termine & Kalender-Abo" darunter kann dasselbe + mehr (PO) -->
       </div>
       ${elternMehrHtml(termin)}
@@ -2134,6 +2135,7 @@ function tdDetailUnten(t){
     ${(t.typ==="event"&&t.eltern_turnier)?'<div id="td-mitspieler"></div>':""}
     ${(t.typ==="event"&&typeof feierFuerTermin==="function"&&feierFuerTermin(t))?'<div id="td-feier"></div>':""}
     ${t.typ==="event"?'<div id="td-mitbring"></div>':""}
+    ${typeof tcSlotHtml==="function"?tcSlotHtml(t):""}<!-- v1049: Clips vom Spieltag -->
     ${t.datum>isoLokal()?"":`<button onclick="galerieOpen(${Number(t.id)},'${(t.titel||t.gegner||"").replace(/'/g,"")}')" class="btn" style="width:100%;justify-content:center;margin-top:14px">📸 ${fotoLabel(t.typ)} ansehen &amp; hochladen</button>`}
 `;
 }
@@ -2143,6 +2145,7 @@ function tdDetailLaden(t,kids){
   if(t.datum){ if(elternHalle(t))elternHalleHinweis("td-wetter",t); else wetterInto("td-wetter",t.datum,t.ort,t.uhrzeit); }   // v1022
   if(typeof taEltern==="function")taEltern(t.id);   // v789: Anhänge am Termin (z. B. Spielplan der Gastgeber)
   if(typeof tvEltern==="function")tvEltern(t.id);   // v1016: Video zum Termin (md-termin-anhang.js, Welle 2)
+  if(typeof tcEltern==="function")tcEltern(t);   // v1049: Clips vom Spieltag (md-termin-anhang.js, Welle 2)
   tdNomLoad(t,kids);
   if(t.typ==="training")tdBetreuungLoad(t,kids);
   if(istSpiel&&t.heim===true)tdBuedchenLoad(t);
