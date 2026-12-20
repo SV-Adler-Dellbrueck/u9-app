@@ -111,7 +111,7 @@ module.exports = async function (h) {
   const r = A.r;
   // a)
   const src = fs.readFileSync(path.join(h.REPO, "md-eltern-portal.js"), "utf8");
-  if (!/2 Autos · 3 Plätze frei · 2 Kinder suchen/.test(r.zeile) || !/Ich fahre/.test(r.zeile) || !/Wir suchen/.test(r.zeile) || r.knoepfe.length !== 2 || r.knoepfe.some(x => x < 44)
+  if (!/Mitfahrt · 3 Plätze frei · 2 Kinder suchen/.test(r.zeile) || !/Ich fahre/.test(r.zeile) || !/Suchen/.test(r.zeile)   /* v1048: Stand und Knöpfe in einer Zeile, ohne Autozahl */ || r.knoepfe.length !== 2 || r.knoepfe.some(x => x < 44)
       || r.heimZeile || /🚗 Fahrgemeinschaft<\/button>/.test(src))
     probleme.push("a) " + JSON.stringify({ zeile: r.zeile, knoepfe: r.knoepfe, heim: r.heimZeile }));
   else zeilen.push(`a) Zeile „${r.zeile.slice(0, 60)}…“, Knöpfe ${r.knoepfe.join("/")} px; Heimtraining ohne Zeile; alter Knopf je Kind weg`);

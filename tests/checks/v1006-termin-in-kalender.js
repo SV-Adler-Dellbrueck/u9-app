@@ -22,6 +22,8 @@ module.exports = async function (h) {
     ELTERN_TERMINE = [A, B]; window._elternKids = [];
     const box = document.createElement("div"); box.style.cssText = "position:fixed;inset:0;z-index:10003;background:#fff;width:390px;overflow:auto";
     box.innerHTML = elternTerminKarteKlein(A, [], {}) + elternTerminKarteKlein(B, [], {}); document.body.appendChild(box);
+    /* v1048: Der Kalender-Knopf steht in der Karussellkarte unter „Alle Details“ */
+    tkDetailsZeigen(801); tkDetailsZeigen(802);
     const k = id => box.querySelector(`.tk-karte-klein[data-termin="${id}"] .el-kal-knopf`);
     const o = { a: k(801) ? Math.round(k(801).getBoundingClientRect().height) : 0, aText: txt(k(801)), b: !!k(802) };
     const f = document.createElement("div"); f.innerHTML = tdDetailOben(A); o.fenster = !!f.querySelector(".el-kal-knopf");

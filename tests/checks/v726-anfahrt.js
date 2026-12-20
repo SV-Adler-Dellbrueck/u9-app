@@ -62,9 +62,9 @@ module.exports = async function (h) {
   const c2 = await fall({ id: 93, datum: h.tagePlus(1), typ: "spiel", titel: "Auswärts", uhrzeit: "11:00:00", heim: false, ort: "Neue Straße 1, 50000 Köln", anfahrt_km: 12, anfahrt_min: 20, anfahrt_ort: "Alte Straße 1, 50000 Köln" });
   const f = [].concat(ft, b.f, c1.f, c2.f); if (f.length) probleme.push("Konsole: " + f.slice(0, 2).join(" | "));
   const br = b.r || {};
-  if (!/🚗 ca\. 22 km · 26 Min\. ab Platz Dellbrück \(ohne Verkehr\) · Abfahrt spätestens 8:55 Uhr/.test(br.text || "")) probleme.push("b) " + (br.text || "keine Karte").slice(0, 260));
+  if (!/🚗 26 Min\. · los spätestens 8:55 Uhr/.test(br.text || "") || !/Fahrzeit ohne Verkehr ab Platz Dellbrück/.test(br.text || ""))   /* v1048: eine Zeile, Erklärung unter „Mehr“ */ probleme.push("b) " + (br.text || "keine Karte").slice(0, 260));
   else if (!/OpenStreetMap/.test(br.text) || !/google\.com\/maps\/dir\/.*destination=Merianstra/.test(br.href || "") || br.hoehe < 44) probleme.push(`b) Quelle/Knopf: ${br.href} ${br.hoehe}px`);
-  else zeilen.push(`b) „ca. 22 km · 26 Min. … Abfahrt spätestens 8:55 Uhr“, Quelle genannt, „Route starten“ ${br.hoehe} px`);
+  else zeilen.push(`b) „26 Min. · los spätestens 8:55 Uhr“, Quelle unter „Mehr“, „Route starten“ ${br.hoehe} px`);
   const t1 = (c1.r || {}).text || "", t2 = (c2.r || {}).text || "";
   if (/🚗|Route starten/.test(t1)) probleme.push("c) Heimspiel zeigt Anfahrt: " + t1.slice(0, 200));
   else if (/🚗/.test(t2) || !(c2.r || {}).href) probleme.push("c) geänderte Adresse: " + t2.slice(0, 200));

@@ -31,7 +31,7 @@ module.exports = async function (h) {
   const karte = src.slice(src.indexOf('else terminHtml=`<div id="termin-card"'));
   const iTee = karte.indexOf('id="tee-card"'), iRsvp = karte.indexOf("${faelltAus?\"\":rsvpRows}"), iHelfer = karte.indexOf('id="helfer-card"');
   const oben = src.slice(src.indexOf("function tdDetailOben"), src.indexOf("function tdDetailUnten"));
-  pruef(iTee > 0 && iTee < iRsvp && iTee < iHelfer && /id="td-tee"/.test(oben) && !/eigenen Becher<\/b>/.test(src) && !/\{t:"🫖 Tee mitbringen"/.test(src),
+  pruef(iTee > 0 && iTee > iRsvp && iTee < iHelfer   /* v1048 (Entwurf freigegeben): Rückmeldung zuerst, Tee nach der Mitfahrt */ && /id="td-tee"/.test(oben) && !/eigenen Becher<\/b>/.test(src) && !/\{t:"🫖 Tee mitbringen"/.test(src),
     "a) Box weit oben (Startkarte vor Rückmeldung und Helfern, Termin-Fenster oben), keine Helfer-Aufgabe „Tee mitbringen“, kein Becher-Hinweis",
     "a) " + JSON.stringify({ iTee, iRsvp, iHelfer, td: /id="td-tee"/.test(oben) }));
 
