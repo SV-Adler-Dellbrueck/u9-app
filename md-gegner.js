@@ -1271,8 +1271,8 @@ function tmEditSf(btn){
 function tmEditTurnierFelder(t){
   const ug=t.untergrund||(/halle/i.test(String(t.titel||""))?"halle":null), tz=Math.max(1,Number(t.teams)||1);
   const k=(cls,grp,val,txt,an,fn)=>`<button type="button" class="seg-btn ${cls}${an?" active":""}" data-val="${val}" aria-pressed="${an}" onclick="tmEditSeg(this,'${grp}')">${txt}</button>`;
-  return `<div style="margin-top:8px"><div id="te-ug-lbl" style="font-size:var(--s-klein);color:var(--text2);margin-bottom:3px">Halle oder Platz?</div>
-      <div class="seg-ctrl" id="te-untergrund" role="group" aria-labelledby="te-ug-lbl">${k("te-ug-k","te-untergrund","halle","🏟️ Halle",ug==="halle")}${k("te-ug-k","te-untergrund","platz","🌳 Platz",ug==="platz")}</div></div>
+  return `<div style="margin-top:8px"><div id="te-ug-lbl" style="font-size:var(--s-klein);color:var(--text2);margin-bottom:3px">Wo wird gespielt?</div>
+      <div class="seg-ctrl" id="te-untergrund" role="group" aria-labelledby="te-ug-lbl">${k("te-ug-k","te-untergrund","halle","🏟️ Halle",ug==="halle")}${k("te-ug-k","te-untergrund","kunstrasen_halle","🏟️ Halle mit Kunstrasen",ug==="kunstrasen_halle")}${k("te-ug-k","te-untergrund","platz","🌳 Platz",ug==="platz")}</div></div>
     <div style="margin-top:8px"><div id="te-tz-lbl" style="font-size:var(--s-klein);color:var(--text2);margin-bottom:3px">Wie viele Teams melden wir?</div>
       <div class="seg-ctrl" id="te-teams" role="group" aria-labelledby="te-tz-lbl">${[1,2,3].map(n=>k("te-tz-k","te-teams",n,n===1?"1 Team":n+" Teams",tz===n)).join("")}</div></div>`;
 }
@@ -1292,8 +1292,9 @@ function belastungChips(t){
 }
 function tmEditBelastungFelder(t){
   const k=(cls,grp,val,txt,an,id)=>`<button type="button"${id?` id="${id}"`:""} class="seg-btn ${cls}${an?" active":""}" data-val="${val}" aria-pressed="${an}" onclick="tmEditSeg(this,'${grp}')">${txt}</button>`;
-  return `<div style="margin-top:8px"><div id="te-bl-lbl" style="font-size:var(--s-klein);color:var(--text2);margin-bottom:3px">Belastung (nur für Trainer sichtbar)</div>
-      <div class="seg-ctrl" id="te-belastung" role="group" aria-labelledby="te-bl-lbl" style="flex-wrap:wrap">${["RT","TT","FF","SPIEL"].map(v=>k("te-bl-k","te-belastung",v,BELASTUNG[v].t,t.belastung===v)).join("")}</div></div>
+  /* v1047 · Charles 20.12.: Belastung ist eine Trainingsgröße – bei Spiel, Turnier und Festival nicht wählbar. */
+  return `${t.typ==="training"?`<div style="margin-top:8px"><div id="te-bl-lbl" style="font-size:var(--s-klein);color:var(--text2);margin-bottom:3px">Belastung (nur für Trainer sichtbar)</div>
+      <div class="seg-ctrl" id="te-belastung" role="group" aria-labelledby="te-bl-lbl" style="flex-wrap:wrap">${["RT","TT","FF","SPIEL"].map(v=>k("te-bl-k","te-belastung",v,BELASTUNG[v].t,t.belastung===v)).join("")}</div></div>`:""}
     <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap">
       ${t.typ==="training"?`<div class="seg-ctrl" id="te-twpar-grp" role="group" aria-label="Torwart-Einheit parallel">${k("te-tw-k","te-twpar-grp","1","+TW · Torwart parallel",!!t.tw_parallel,"te-twpar")}</div>`:""}
       <div class="seg-ctrl" id="te-platzhalter-grp" role="group" aria-label="Platzhalter">${k("te-ph-k","te-platzhalter-grp","1","⏳ Platzhalter – noch offen",!!t.platzhalter,"te-platzhalter")}</div></div>`;
@@ -1840,7 +1841,7 @@ async function homeNominierung(){
   slot.innerHTML=freiHtml+tt.map(t=>{
     const g=!!t.nominierung_gesendet_at, zu=rm.filter(x=>x.termin_id===t.id&&x.status==="zugesagt").length, offen=Math.max(0,kinder-rm.filter(x=>x.termin_id===t.id).length);
     const tz=Math.max(1,Number(t.teams)||1), pl=typeof kaderGroesse==="function"?kaderGroesse(t.spielform,t.wechsler,t.teams):null;
-    const kopf=[dat(t.datum),tz+(tz>1?" Teams":" Team"),pl?pl+" Plätze":"alle Zugesagten",t.untergrund==="halle"?"🏟️ Halle":t.untergrund==="platz"?"🌳 Platz":""].filter(Boolean).join(" · ");
+    const kopf=[dat(t.datum),tz+(tz>1?" Teams":" Team"),pl?pl+" Plätze":"alle Zugesagten",t.untergrund==="halle"?"🏟️ Halle":t.untergrund==="kunstrasen_halle"?"🏟️ Halle mit Kunstrasen":t.untergrund==="platz"?"🌳 Platz":""].filter(Boolean).join(" · ");
     const los=t.wechsler!=null?`turnierEinteilungOpen(${Number(t.id)})`:`nomAlleSenden(${Number(t.id)})`;
     const chip=(txt,farbe)=>`<span style="display:inline-flex;font-size:var(--s-klein);font-weight:700;color:var(--text);border:1.5px solid ${farbe};border-radius:20px;padding:1px 9px;margin:6px 4px 0 0">${txt}</span>`;
     return g?`<div class="card nom-karte nom-gesendet" style="padding:12px 14px;margin-bottom:10px;border-left:4px solid #15803d">

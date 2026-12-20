@@ -1966,11 +1966,9 @@ async function elternTickerLoad(termin){
   try{ const r=await fetch(`${SB_URL}/rest/v1/matchday?datum=eq.${encodeURIComponent(tKey)}&select=ticker_open`,{headers:sbAuthHeaders()});
     if(r.ok){ const m=await r.json(); tickerAn=!!(m&&m[0]&&m[0].ticker_open===true); } }catch(e){}
   if(!tickerAn){
-    const spruch=ELTERN_TICKER_SPRUECHE[[...String(datum)].reduce((a,c)=>a+c.charCodeAt(0),0)%ELTERN_TICKER_SPRUECHE.length];
-    const aus=`<div role="note" aria-disabled="true" style="width:100%;min-height:48px;margin-top:6px;padding:12px;border:1.5px dashed var(--rand-bedien,#94a3b8);border-radius:10px;background:#f1f5f9;color:#475569;font-size:var(--s-text);font-weight:700;text-align:center;box-sizing:border-box">${spruch}</div>`;
-    const kopf=`<div style="border-top:1px solid #f1f5f9;margin-top:12px;padding-top:10px"><div style="font-size:var(--s-text);font-weight:700;color:#475569;margin-bottom:2px">📣 Liveticker · heute aus</div>`;
-    const teamZeile=eigenesTeam?`<div style="font-size:var(--s-klein);color:#64748b;margin-bottom:2px">Dein Kind spielt heute in <b>Adler ${eigenesTeam}</b>.</div>${trainerZeile(eigenesTeam)}`:(anzahl>1?"":trainerZeile(1));
-    slot.innerHTML=kopf+teamZeile+aus+`</div>`;
+    /* v1047 · Charles 20.12.: Ist der Ticker für den Termin nicht eingeschaltet, bleibt die Kachel schlank – kein
+       Liveticker-Block mehr. Bei mehreren Teams steht nur noch, in welchem Team das Kind spielt. */
+    slot.innerHTML=(eigenesTeam&&anzahl>1)?`<div style="margin-top:8px;font-size:var(--s-text);color:#475569">Dein Kind spielt heute in <b>Adler ${eigenesTeam}</b>.</div>`:"";
     elternHelferAnhaengen(slot,datum);   // v728: Ticker-Helfer sehen „Ticker bedienen“ trotzdem
     return;
   }
