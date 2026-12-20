@@ -37,7 +37,7 @@ const AUSNAHMEN = [
   [/teamTrainerOpen\(\$\{t\}\)/, "Team ohne Trainer: Warnfarbe am Rand, der Text sagt „Trainer wählen“"],
   // Kacheln und Klappköpfe, deren Karte der Rahmen ist
   [/vorlagenAnsichtOpen\(\)|onclick="openAddTraining\(\)"|onclick="kiCoachOpen\(\)"|onclick="periodOpen\(\)"|dfb-regal|onclick="trainerPlanOpen\(\)"|grillTrainerOpen\(\)/, "Kacheln in shell.html (Bereichsfarbe oben, Symbol + Text)"],
-  [/class="stg-album"|taOeffnen\('\$\{esc\(a\.pfad\)\}','\$\{esc\(a\.mime\)\}','\$\{esc\(a\.titel\)/, "Vorschaubild als Knopf – das Bild ist der Inhalt"],
+  [/class="tc-clip"|class="stg-album"|taOeffnen\('\$\{esc\(a\.pfad\)\}','\$\{esc\(a\.mime\)\}','\$\{esc\(a\.titel\)/, "Vorschaubild als Knopf – das Bild ist der Inhalt (v1049: Clip-Kachel ▶ mit Länge)"],
   [/vaToggle\(|spieltagKarteOeffnen\(|wissenAuf\(|id="wissen-kachel"|kt-homekarte/, "Klappkopf/Kachel einer Karte (Leitfarbe am Rand, keine eigene Fläche)"],
   // Vollbild auf dunklem Grund
   [/gal-gross/, "Foto-Großansicht: Vollbild auf dunklem Grund"],

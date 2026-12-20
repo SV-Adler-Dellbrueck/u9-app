@@ -1297,6 +1297,7 @@ async function elternDashLoad(){
       ${(termin.datum===heute&&(termin.typ==="spiel"||termin.typ==="turnier"))?elternTickerHtml(termin):""}
       <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
         ${termin.datum>heute?"":`<button onclick="galerieOpen(${termin.id},'${(termin.titel||termin.gegner||m.label).replace(/'/g,'')}')" class="btn" style="flex:1;min-width:130px;justify-content:center">📸 ${fotoLabel(termin.typ)}</button>`}<!-- v926: vor dem Termin kein Fotoknopf (die Spieltagsgalerie steht unter „Mehr vom Team“) -->
+        ${termin.datum>heute||!(typeof tcAktiv==="function"&&tcAktiv())||!(termin.typ==="training"||termin.typ==="spiel"||termin.typ==="turnier")?"":`<button type="button" onclick="terminDetailOpen(${termin.id})" class="btn el-clips-knopf" style="flex:1;min-width:130px;justify-content:center">🎬 Clips</button>`}<!-- v1049 -->
         <!-- „Alle Termine" entfernt: die Kachel „Alle Termine & Kalender-Abo" darunter kann dasselbe + mehr (PO) -->
       </div>
       ${elternMehrHtml(termin)}
@@ -2134,6 +2135,7 @@ function tdDetailUnten(t){
     ${(t.typ==="event"&&t.eltern_turnier)?'<div id="td-mitspieler"></div>':""}
     ${(t.typ==="event"&&typeof feierFuerTermin==="function"&&feierFuerTermin(t))?'<div id="td-feier"></div>':""}
     ${t.typ==="event"?'<div id="td-mitbring"></div>':""}
+    ${typeof tcSlotHtml==="function"?tcSlotHtml(t):""}<!-- v1049: Clips vom Spieltag -->
     ${t.datum>isoLokal()?"":`<button onclick="galerieOpen(${Number(t.id)},'${(t.titel||t.gegner||"").replace(/'/g,"")}')" class="btn" style="width:100%;justify-content:center;margin-top:14px">📸 ${fotoLabel(t.typ)} ansehen &amp; hochladen</button>`}
 `;
 }
@@ -2143,6 +2145,7 @@ function tdDetailLaden(t,kids){
   if(t.datum){ if(elternHalle(t))elternHalleHinweis("td-wetter",t); else wetterInto("td-wetter",t.datum,t.ort,t.uhrzeit); }   // v1022
   if(typeof taEltern==="function")taEltern(t.id);   // v789: Anhänge am Termin (z. B. Spielplan der Gastgeber)
   if(typeof tvEltern==="function")tvEltern(t.id);   // v1016: Video zum Termin (md-termin-anhang.js, Welle 2)
+  if(typeof tcEltern==="function")tcEltern(t);   // v1049: Clips vom Spieltag (md-termin-anhang.js, Welle 2)
   tdNomLoad(t,kids);
   if(t.typ==="training")tdBetreuungLoad(t,kids);
   if(istSpiel&&t.heim===true)tdBuedchenLoad(t);
@@ -3220,7 +3223,7 @@ function saisonAboCopy(){
 function _elAbgesagt(t){ return typeof terminFaelltAus==="function"&&terminFaelltAus(t); }
 let _etRsvp={};
 async function elternTermineOpen(){
-  document.getElementById("et-modal")?.remove();
+  document.getElementById("et-modal")?.remove(); _etVerg={rows:[],fertig:false};
   const modal=document.createElement("div");
   modal.id="et-modal";modal.setAttribute("role","dialog");modal.setAttribute("aria-modal","true");modal.setAttribute("aria-label","Alle Termine");
   modal.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:10030;display:flex;flex-direction:column;padding:14px;overflow-y:auto";
@@ -3228,14 +3231,71 @@ async function elternTermineOpen(){
   const c=document.createElement("div");
   c.style.cssText="background:var(--surface);color:var(--text);max-width:440px;width:100%;margin:auto;border-radius:16px;padding:16px;box-shadow:0 12px 40px rgba(0,0,0,.4)";
   c.innerHTML=`${mdlHead("et-modal","📅","Alle Termine","Ganze Saison · Monatskalender · zu- und absagen · Kalender-Abo","#1e3a8a")}
+    <div class="seg-ctrl et-reiter" role="group" aria-label="Kommende oder vergangene Termine" style="margin-bottom:10px">
+      <button type="button" class="seg-btn active" data-r="k" aria-pressed="true" onclick="elternTermineReiter('k')">✓ Kommende</button>
+      <button type="button" class="seg-btn" data-r="v" aria-pressed="false" onclick="elternTermineReiter('v')">Vergangene</button></div>
+    <div id="et-vergangen" hidden></div>
+    <div id="et-kommend">
     <div id="et-monat">${elternMonatHtml(ELTERN_TERMINE||[])}</div>
     <div id="et-liste" style="max-height:60vh;overflow-y:auto">${elternTermineListeHtml(ELTERN_TERMINE||[])}</div>
 
     <a href="${SEASON_ICS_WEBCAL}" style="display:block;text-align:center;width:100%;margin-top:8px;padding:11px;border:1.5px solid #16a34a;border-radius:10px;background:#f0fdf4;color:#15803d;font-family:inherit;font-size:var(--s-text);font-weight:700;text-decoration:none;box-sizing:border-box">🔔 Termine abonnieren (aktualisiert sich automatisch)</a>
     <button class="btn" onclick="saisonAboCopy()" style="width:100%;justify-content:center;margin-top:6px">🔗 Abo-Link kopieren (für Google/Apple Kalender)</button>
+    </div>
     <button class="btn" onclick="document.getElementById('et-modal').remove()" style="width:100%;justify-content:center;margin-top:8px">Schließen</button>`;
   modal.appendChild(c);document.body.appendChild(modal);
   await elternTermineNachladen();
+}
+/* v1049 · Charles 20.12. (Entwurf freigegeben): „Die Eltern sollen auch vergangene Termine sehen können und dort Fotos und Videos
+   hochladen.“ Reiter „Vergangene“ in „Alle Termine“: die Saison rückwärts, nach Monaten, je 20 Termine, dann „ältere laden“.
+   Je Karte die Zahl der Fotos und Clips; „📸 Fotos“ öffnet die Galerie, „🎬 Clips“ den Termin mit dem Clip-Bereich.
+   Abgesagte Termine grau, ohne Knöpfe. Keine Rückmeldung mehr. */
+let _etVerg={rows:[],fertig:false};
+function elternTermineReiter(r){
+  document.querySelectorAll(".et-reiter .seg-btn").forEach(b=>{ const an=b.dataset.r===r; b.classList.toggle("active",an); b.setAttribute("aria-pressed",String(an)); b.textContent=(an?"✓ ":"")+(b.dataset.r==="k"?"Kommende":"Vergangene"); });
+  const k=document.getElementById("et-kommend"), v=document.getElementById("et-vergangen");
+  if(k)k.hidden=r!=="k"; if(v)v.hidden=r!=="v";
+  if(r==="v"&&!_etVerg.rows.length&&!_etVerg.fertig)elternVergangeneLaden();
+}
+function _etSaisonBeginn(){ const d=new Date(); const y=d.getMonth()>=6?d.getFullYear():d.getFullYear()-1; return `${y}-07-01`; }
+async function elternVergangeneLaden(){
+  const box=document.getElementById("et-vergangen"); if(!box)return;
+  if(!_etVerg.rows.length)box.innerHTML=`<div style="font-size:var(--s-text);color:var(--text3);padding:10px 0">Lade vergangene Termine …</div>`;
+  const heute=isoLokal(), ab=_etVerg.rows.length;
+  let neu=[];
+  try{ const r=await fetch(`${SB_URL}/rest/v1/termine?select=*&datum=lte.${heute}&datum=gte.${_etSaisonBeginn()}&typ=neq.trainermeeting&order=datum.desc,uhrzeit.desc.nullslast&limit=21&offset=${ab}`,{headers:sbAuthHeaders()});
+    if(r.ok)neu=await r.json(); }catch(e){}
+  neu=(neu||[]).filter(t=>t.datum<heute||(typeof terminVorbei==="function"&&terminVorbei(t)));
+  _etVerg.fertig=neu.length<20; neu=neu.slice(0,20);
+  const da=new Set((ELTERN_TERMINE||[]).map(t=>Number(t.id))); neu.forEach(t=>{ if(!da.has(Number(t.id)))ELTERN_TERMINE.push(t); });
+  const ids=neu.map(t=>Number(t.id));
+  if(ids.length){
+    const zaehl=async(tab)=>{ try{ const r=await fetch(`${SB_URL}/rest/v1/${tab}?termin_id=in.(${ids.join(",")})&select=termin_id`,{headers:sbAuthHeaders()}); return r.ok?await r.json():[]; }catch(e){ return []; } };
+    const [f,c]=await Promise.all([zaehl("termin_media"),zaehl("termin_clip")]);
+    neu.forEach(t=>{ t._fotos=f.filter(x=>Number(x.termin_id)===Number(t.id)).length; t._clips=c.filter(x=>Number(x.termin_id)===Number(t.id)).length; });
+  }
+  _etVerg.rows=_etVerg.rows.concat(neu);
+  if(document.getElementById("et-vergangen"))document.getElementById("et-vergangen").innerHTML=elternVergangeneHtml(_etVerg.rows,_etVerg.fertig);
+}
+function elternVergangeneHtml(rows,fertig){
+  if(!rows.length)return `<div style="font-size:var(--s-text);color:var(--text3);padding:10px 0">In dieser Saison gab es noch keine Termine.</div>`;
+  let mon="";
+  const wt=["SO","MO","DI","MI","DO","FR","SA"];
+  const html=rows.map(t=>{
+    const d=new Date(t.datum+"T12:00:00"), m=t.datum.slice(0,7), ab=_elAbgesagt(t);
+    const kopf=m!==mon?`<div class="et-v-monat" style="font-size:var(--s-text);font-weight:900;color:var(--text2);margin:12px 0 6px">${d.toLocaleDateString("de-DE",{month:"long",year:"numeric"})}</div>`:""; mon=m;
+    const meta=(typeof TM_META!=="undefined"&&TM_META[t.typ])||{icon:"📅",label:t.typ};
+    const titel=t.titel||t.gegner||meta.label||"Termin";
+    const wo=t.typ==="training"?(t.platz||""):(String(t.ort||"").split(",").slice(-1)[0].replace(/^\s*\d{5}\s*/,"").trim());
+    const zahl=ab?"fällt aus":[(t._fotos?`📸 ${t._fotos} ${t._fotos===1?"Foto":"Fotos"}`:""),(t._clips?`🎬 ${t._clips} ${t._clips===1?"Clip":"Clips"}`:"")].filter(Boolean).join(" · ")||"noch keine Fotos";
+    const mitClips=["training","spiel","turnier"].includes(t.typ)&&typeof tcAktiv==="function"&&tcAktiv();
+    return kopf+`<div class="et-v-karte" data-termin="${Number(t.id)}" style="border:1px solid #cbd5e1;border-radius:14px;padding:10px 12px;margin-bottom:8px;${ab?"opacity:.75;background:var(--surface2)":""}">
+      <div style="display:flex;gap:10px;align-items:center"><div aria-hidden="true" style="flex:none;width:44px;text-align:center;font-weight:900;line-height:1.05;border-radius:8px;background:var(--surface2);padding:4px 0;font-size:var(--s-karte)">${d.getDate()}<span style="display:block;font-size:var(--s-klein);color:var(--text2)">${wt[d.getDay()]}</span></div>
+        <div style="flex:1;min-width:0"><div style="font-weight:800;font-size:var(--s-text);${ab?"text-decoration:line-through":""}">${meta.icon} ${esc(titel)}</div><div class="et-v-zahl" style="font-size:var(--s-klein);color:var(--text2)">${[wo?esc(wo):"",zahl].filter(Boolean).join(" · ")}</div></div></div>
+      ${ab?"":`<div style="display:flex;gap:6px;margin-top:8px"><button type="button" class="btn et-v-fotos" onclick="galerieOpen(${Number(t.id)},'${esc(String(titel).replace(/'/g,""))}')" style="flex:1;min-height:44px;justify-content:center">📸 Fotos</button>${mitClips?`<button type="button" class="btn et-v-clips" onclick="terminDetailOpen(${Number(t.id)})" style="flex:1;min-height:44px;justify-content:center">🎬 Clips</button>`:""}</div>`}
+    </div>`;
+  }).join("");
+  return html+(fertig?"":`<button type="button" class="btn et-v-mehr" onclick="elternVergangeneLaden()" style="width:100%;min-height:44px;justify-content:center;margin-top:4px">Ältere Termine laden</button>`);
 }
 async function elternTermineNachladen(){
   const heute=isoLokal(), kids=window._elternKids||[];
