@@ -1,9 +1,10 @@
--- v1049 · Clips vom Spieltag (Charles 20.12.2026, Entwurf freigegeben)
+-- v1049 · Clips vom Spieltag (Charles 20.12.2026, Entwurf freigegeben; Ablage auf seinen Wunsch kostenlos und dauerhaft)
 -- Eltern laden bei Spiel und Turnier kurze Clips hoch: bis 30 Sekunden, höchstens 3 je Familie und Termin, ab dem Spieltag
 -- bis 7 Tage danach. Sichtbar sofort für angemeldete Adler-Familien und Trainer (alle aktiven Kinder haben die
--- Video-Einwilligung), nie öffentlich. Nach 60 Tagen ausgeblendet; die Trainer-App löscht abgelaufene Dateien über die
--- Speicher-Schnittstelle (direktes Löschen in storage.objects ist gesperrt). Speicher: geschützter Bucket „videos“,
--- Pfad clips/<termin>/<konto>/<name>.
+-- Video-Einwilligung), nie öffentlich. Gelöscht wird nichts automatisch („R2, nichts löschen“).
+-- Die Dateien liegen NICHT im Supabase-Speicher, sondern in Cloudflare R2 (Worker tools/clips-worker/worker.mjs,
+-- EU-Rechtsraum): 10 GB frei und Ansehen ohne Datenverkehrs-Grenze. Hier stehen nur Liste, Regeln und Rechte; der Worker
+-- fragt mit dem Anmelde-Token der Eltern clip_darf, termin_clip (RLS) und clip_rolle ab.
 
 create table if not exists public.termin_clip (
   id         bigserial primary key,
@@ -22,8 +23,8 @@ grant select on public.termin_clip to authenticated;
 grant usage, select on sequence public.termin_clip_id_seq to authenticated;
 drop policy if exists tc_lesen on public.termin_clip;
 create policy tc_lesen on public.termin_clip for select to authenticated
-  using (public.sitzung_gueltig() and created_at > now() - interval '60 days');
-comment on table public.termin_clip is 'v1049: Clips der Eltern zu Spiel und Turnier (bis 30 s, 3 je Familie, 60 Tage).';
+  using (public.sitzung_gueltig());
+comment on table public.termin_clip is 'v1049: Clips der Eltern zu Spiel und Turnier (bis 30 s, 3 je Familie); Dateien in Cloudflare R2.';
 
 -- Familie = kleinste Kind-ID des angemeldeten Kontos (Eltern mit mehreren Kindern zählen einmal)
 create or replace function public._clip_familie() returns bigint
@@ -85,21 +86,19 @@ end $$;
 revoke all on function public.clip_entfernen(bigint) from public, anon;
 grant execute on function public.clip_entfernen(bigint) to authenticated;
 
--- Abgelaufene Clips (älter als 60 Tage) für die Trainer-App, die die Dateien löscht
-create or replace function public.clips_abgelaufen() returns table(id bigint, pfad text)
+-- Rolle für den Worker (Trainer dürfen fremde Dateien löschen) und Speicherstand für die Trainer-Anzeige
+create or replace function public.clip_rolle() returns text
 language sql stable security definer set search_path to 'public' as $$
-  select c.id, c.pfad from public.termin_clip c
-   where public.is_trainer() and c.created_at <= now() - interval '60 days'
-   order by c.created_at limit 50;
+  select case when public.is_trainer() then 'trainer' when public.ist_eltern_oder_trainer() then 'eltern' end;
 $$;
-revoke all on function public.clips_abgelaufen() from public, anon;
-grant execute on function public.clips_abgelaufen() to authenticated;
+revoke all on function public.clip_rolle() from public, anon;
+grant execute on function public.clip_rolle() to authenticated;
 
--- Speicher: Eltern schreiben und löschen nur unter clips/<termin>/<eigenes Konto>/; Videos vom iPhone kommen als QuickTime
-update storage.buckets set allowed_mime_types = array['video/mp4','video/quicktime'] where id = 'videos';
-drop policy if exists "videos clips eltern schreiben" on storage.objects;
-create policy "videos clips eltern schreiben" on storage.objects for insert to authenticated
-  with check (bucket_id = 'videos' and name like 'clips/%/' || auth.uid()::text || '/%' and public.ist_eltern_oder_trainer());
-drop policy if exists "videos clips eltern loeschen" on storage.objects;
-create policy "videos clips eltern loeschen" on storage.objects for delete to authenticated
-  using (bucket_id = 'videos' and name like 'clips/%/' || auth.uid()::text || '/%' and public.ist_eltern_oder_trainer());
+create or replace function public.clip_speicher() returns jsonb
+language sql stable security definer set search_path to 'public' as $$
+  select case when public.is_trainer()
+    then jsonb_build_object('bytes', coalesce(sum(groesse),0), 'anzahl', count(*)) end
+  from public.termin_clip;
+$$;
+revoke all on function public.clip_speicher() from public, anon;
+grant execute on function public.clip_speicher() to authenticated;

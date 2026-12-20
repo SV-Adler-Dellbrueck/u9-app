@@ -174,6 +174,7 @@ function einstiegFuer(url){
 self.addEventListener("fetch",e=>{
   const url=e.request.url;
   if(url.includes("supabase.co"))return;
+  if(url.includes("adler-clips."))return; // v1049: Clips vom Worker (R2) – signierte Adressen, Spulen per Range: nie cachen
   if(url.includes("open-meteo.com"))return; // Wetter: nie cachen (ignoreSearch würde die Datums-Query zerstören)
   if(url.includes("openstreetmap.org"))return; // Geocoding/Adress-Suche: nie cachen (Query-Sicherheit)
   if(url.includes("openholidaysapi.org"))return; // Ferien-Radar: nie cachen (ignoreSearch würde die Datums-Query zerstören)
