@@ -31,6 +31,8 @@ async function elternCarpoolRender(spielerId,terminId){
       <div style="font-size:var(--s-text);color:var(--text2)">${frei} von ${total} Plätzen frei${mine.carpool_area?` · ${esc(mine.carpool_area)}`:""}</div>
       ${mine.carpool_note?`<div style="font-size:var(--s-text);color:var(--text2);margin-top:2px">📍 ${esc(mine.carpool_note)}</div>`:""}
       ${me&&me.mitfahrer&&me.mitfahrer.length?`<div style="font-size:var(--s-text);color:var(--text2);margin-top:4px">Mitfahrer: <b>${me.mitfahrer.map(esc).join(", ")}</b></div>`:'<div style="font-size:var(--s-text);color:var(--text3);margin-top:4px">Noch keine Mitfahrer.</div>'}
+      ${(window._cpVor={seats:total,area:mine.carpool_area||"",note:mine.carpool_note||"",belegt},"")}
+      <button class="btn cp-aendern" onclick="elternCarpoolDriverForm(${spielerId},${terminId},true)" style="width:100%;margin-top:8px;min-height:44px;font-size:var(--s-text);justify-content:center">✏️ Plätze ändern</button>
       <button class="btn btn-sm btn-d" onclick="elternCarpoolReset(${spielerId},${terminId})" style="margin-top:8px;font-size:var(--s-text);justify-content:center">Fahrangebot zurücknehmen</button>`);
   }else if(st==="passenger"){
     const drv=board.find(d=>d.driver_spieler_id===mine.carpool_driver_spieler_id);
@@ -55,23 +57,42 @@ async function elternCarpoolRender(spielerId,terminId){
   </div>`;
   body.innerHTML=html;
 }
-function elternCarpoolDriverForm(spielerId,terminId){
+/* v1048 · Charles 19./20.12. (Entwurf freigegeben): „Wenn ich ‚Ich fahre‘ anklicke, muss danach eine Möglichkeit kommen, die Anzahl
+   der Plätze festzulegen, die noch frei sind.“ Platzwahl 1–5 ohne Vorbelegung, nur Plätze für andere Kinder; „Plätze ändern“ in der
+   Fahrer-Karte öffnet dasselbe Formular, weniger Plätze als schon vergeben geht nicht. */
+function elternCarpoolDriverForm(spielerId,terminId,aendern){
   const body=document.getElementById("carpool-body"); if(!body)return;
+  const vor=aendern&&window._cpVor?window._cpVor:{seats:0,area:"",note:"",belegt:0};
+  const min=Math.max(1,Number(vor.belegt)||0);
   const inp="width:100%;padding:9px;margin:4px 0 10px;border:var(--border-s);border-radius:8px;box-sizing:border-box;font-family:inherit;font-size:var(--s-text)";
-  body.innerHTML=`<div style="font-weight:700;margin-bottom:8px">🚗 Wir fahren selbst</div>
-    <label for="cp-seats" style="font-size:var(--s-text);color:var(--text2)">Freie Plätze</label>
-    <input id="cp-seats" type="number" min="1" max="8" value="2" style="${inp}">
-    <label for="cp-area" style="font-size:var(--s-text);color:var(--text2)">Bereich / Startpunkt (optional)</label>
-    <input id="cp-area" placeholder="z. B. Dellbrück Nord" style="${inp}">
-    <label for="cp-note" style="font-size:var(--s-text);color:var(--text2)">Notiz: Treffpunkt / Zeit (optional)</label>
-    <input id="cp-note" placeholder="z. B. Treff Netto-Parkplatz 16:15" style="${inp}">
+  const chip=n=>`<button type="button" class="seg-btn cp-platz${Number(vor.seats)===n?" active":""}" data-n="${n}" aria-pressed="${Number(vor.seats)===n}"${n<min?" disabled":""} onclick="elternCarpoolPlatz(${n})" style="min-height:48px;font-size:var(--s-teil)">${Number(vor.seats)===n?"✓ ":""}${n}</button>`;
+  body.innerHTML=`<div style="font-weight:800;font-size:var(--s-karte);margin-bottom:4px">${aendern?"✏️ Plätze ändern":"🚗 Wie viele Kinder könnt ihr mitnehmen?"}</div>
+    <div id="cp-seats-lbl" style="font-size:var(--s-text);color:var(--text2);margin-bottom:8px">Nur freie Plätze für <b>andere</b> Kinder – euer eigenes Kind und Erwachsene im Auto nicht mitzählen.${min>1?` Schon vergeben: ${min}.`:""}</div>
+    <div class="seg-ctrl" role="group" aria-labelledby="cp-seats-lbl" style="margin-bottom:10px">${[1,2,3,4,5].map(chip).join("")}</div>
+    <input id="cp-seats" type="hidden" value="${Number(vor.seats)||""}">
+    <label for="cp-area" style="font-size:var(--s-text);color:var(--text2)">Startpunkt (optional)</label>
+    <input id="cp-area" placeholder="z. B. Dellbrück Nord" value="${esc(vor.area||"")}" style="${inp}">
+    <label for="cp-note" style="font-size:var(--s-text);color:var(--text2)">Treffpunkt / Zeit (optional)</label>
+    <input id="cp-note" placeholder="z. B. Treff Netto-Parkplatz 16:15" value="${esc(vor.note||"")}" style="${inp}">
     <div style="display:flex;gap:8px;justify-content:flex-end">
       <button class="btn" onclick="elternCarpoolRender(${spielerId},${terminId})" style="font-size:var(--s-text);justify-content:center">Abbrechen</button>
-      <button class="btn btn-p" onclick="elternCarpoolDriverSave(${spielerId},${terminId})" style="font-size:var(--s-text);justify-content:center">Angebot einstellen</button>
+      <button id="cp-anbieten" class="btn btn-p" onclick="elternCarpoolDriverSave(${spielerId},${terminId})"${vor.seats?"":" disabled"} style="font-size:var(--s-text);justify-content:center">${vor.seats?_cpKnopfText(vor.seats,aendern):"Zahl antippen"}</button>
     </div>`;
+  body.dataset.aendern=aendern?"1":"";
+}
+function _cpKnopfText(n,aendern){ return aendern?`${n} ${n===1?"Platz":"Plätze"} speichern`:`${n} ${n===1?"Platz":"Plätze"} anbieten`; }
+function elternCarpoolPlatz(n){
+  const h=document.getElementById("cp-seats"); if(h)h.value=String(n);
+  document.querySelectorAll(".cp-platz").forEach(b=>{ const an=Number(b.dataset.n)===n; b.classList.toggle("active",an); b.setAttribute("aria-pressed",an);
+    b.textContent=(an?"✓ ":"")+b.dataset.n; });   // gewählt: Farbe (seg-btn.active) und Haken zugleich
+  const k=document.getElementById("cp-anbieten"), body=document.getElementById("carpool-body");
+  if(k){ k.disabled=false; k.textContent=_cpKnopfText(n,!!(body&&body.dataset.aendern)); }
 }
 async function elternCarpoolDriverSave(spielerId,terminId){
-  const seats=Math.max(1,parseInt(document.getElementById("cp-seats")?.value)||1);
+  const seats=parseInt(document.getElementById("cp-seats")?.value)||0;
+  if(seats<1){ toast("Bitte die Zahl der freien Plätze antippen","err"); return; }   // v1048: keine Vorbelegung mehr
+  const body=document.getElementById("carpool-body"), belegt=body&&body.dataset.aendern&&window._cpVor?Number(window._cpVor.belegt)||0:0;
+  if(seats<belegt){ toast(`Es fahren schon ${belegt} Kinder mit – weniger Plätze geht nicht`,"err"); return; }
   const area=(document.getElementById("cp-area")?.value||"").trim()||null;
   const note=(document.getElementById("cp-note")?.value||"").trim()||null;
   await elternCarpoolPatch(spielerId,terminId,{carpool_status:"driver",carpool_seats:seats,carpool_area:area,carpool_note:note,carpool_driver_spieler_id:null});
@@ -126,8 +147,12 @@ function mfZeileInnen(tid){
   const kids=_mfKids(), frei=kids.filter(k=>!eigene.some(a=>Number(a.spieler_id)===Number(k.spieler_id)));
   const pl=n=>n===1?"Platz":"Plätze";
   const knopf="min-height:46px;flex:1;min-width:120px;justify-content:center;font-size:var(--s-text)";
-  let h=`<div class="mf-box" style="margin-top:10px;border:1.5px solid #bfdbfe;background:#eff6ff;color:#0f172a;border-radius:14px;padding:10px 12px">
-    <div style="font-size:var(--s-text);line-height:1.4">🚗 <b style="color:#1e3a8a">Mitfahrt:</b> ${s.autos} ${s.autos===1?"Auto":"Autos"} · ${s.frei} ${pl(s.frei)} frei${s.sucht?` · <b>${s.sucht} ${s.sucht===1?"Kind sucht":"Kinder suchen"}</b>`:""}</div>`;
+  const klein="min-height:44px;flex:none;justify-content:center;font-size:var(--s-text)";   // v1048: Knöpfe in der Kopfzeile
+  /* v1048 · Charles 20.12. (Entwurf freigegeben): Stand und die Knöpfe „Ich fahre“ / „Suchen“ in einer Zeile. */
+  const kopfKnoepfe=(kids.length&&!fahre.length)?(()=>{ const k0=kids.find(k=>!eigene.some(a=>Number(a.spieler_id)===Number(k.spieler_id)))||kids[0];
+    return `${typeof elternCarpoolOpen==="function"?`<button type="button" class="btn mf-fahre-knopf" onclick="elternCarpoolOpen(${Number(k0.spieler_id)},${Number(tid)})" style="${klein}">🚙 Ich fahre</button>`:""}${frei.length?`<button type="button" class="btn mf-suchen-knopf" onclick="mfSuchenOpen(${Number(tid)})" style="${klein}">🙋 Suchen</button>`:""}`; })():"";
+  let h=`<div class="mf-box" style="margin-top:10px;border:1.5px solid #bfdbfe;background:#eff6ff;color:#0f172a;border-radius:14px;padding:8px 10px">
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><div style="flex:1 1 0;min-width:0;font-size:var(--s-text);line-height:1.3">🚗 <b style="color:#1e3a8a">Mitfahrt</b> · ${s.frei} ${pl(s.frei)} frei${s.sucht?` · <b>${s.sucht} ${s.sucht===1?"Kind sucht":"Kinder suchen"}</b>`:""}</div>${kopfKnoepfe}</div>`;
   fahre.forEach(a=>{ h+=`<div class="mf-fahre" style="margin-top:8px;background:#ecfdf5;border:1.5px solid #6ee7b7;border-radius:12px;padding:10px">
       <div style="font-weight:800">🚙 Du nimmst ${esc(a.kind||"")} mit</div>
       ${a.adresse?`<div style="font-size:var(--s-text);margin-top:2px">Abholen: ${esc(a.adresse)}</div>`:""}${a.hinweis?`<div style="font-size:var(--s-klein);color:#475569">„${esc(a.hinweis)}“</div>`:""}
@@ -141,12 +166,6 @@ function mfZeileInnen(tid){
   offen.forEach(a=>{ h+=`<div class="mf-offen" style="margin-top:8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:var(--s-text)">
       <span style="flex:1;min-width:150px">🙋 <b>${esc(a.kind||"")}</b> sucht eine Mitfahrt${a.ort_kurz?` · ab ${esc(a.ort_kurz)}`:""}</span>
       ${a.kann?`<button type="button" class="btn mf-ja" onclick="mfJa(${Number(a.id)})" style="min-height:44px">✓ Ich nehme mit</button>`:""}</div>`; });
-  if(kids.length&&!fahre.length){
-    const k0=kids.find(k=>!eigene.some(a=>Number(a.spieler_id)===Number(k.spieler_id)))||kids[0];
-    h+=`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
-      ${typeof elternCarpoolOpen==="function"?`<button type="button" class="btn mf-fahre-knopf" onclick="elternCarpoolOpen(${Number(k0.spieler_id)},${Number(tid)})" style="${knopf}">🚙 Ich fahre</button>`:""}
-      ${frei.length?`<button type="button" class="btn mf-suchen-knopf" onclick="mfSuchenOpen(${Number(tid)})" style="${knopf}">🙋 Wir suchen</button>`:""}</div>`;
-  }
   return h+"</div>";
 }
 /* Füllt alle Mitfahr-Zeilen auf der Seite und die Karten oben unter „Für euch“. */

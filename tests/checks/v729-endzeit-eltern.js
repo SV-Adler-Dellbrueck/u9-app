@@ -59,8 +59,8 @@ module.exports = async function (h) {
   const tf = t.fehler(); await t.schliessen();
   const titel = "v729 Eltern-App zeigt das Ende von Spieltag und Training";
   const f = [].concat(a.f, b.f, tf); if (f.length) probleme.push("Konsole: " + f.slice(0, 2).join(" | "));
-  if (!a.karte || !/Treffen 09:30 · Anstoß 10:15 · Ende ca\. 11:30 Uhr/.test(a.karte)) probleme.push("a) " + String(a.karte).slice(0, 200));
-  else zeilen.push("a) Turnier: „Treffen 09:30 · Anstoß 10:15 · Ende ca. 11:30 Uhr“");
+  if (!a.karte || !/Treffen 09:30 · Anstoß 10:15 Uhr/.test(a.karte) || !/bis ca\. 11:30 Uhr/.test(a.karte))   /* v1048: Zeiten im Kopfband, Ende in der Ortszeile */ probleme.push("a) " + String(a.karte).slice(0, 200));
+  else zeilen.push("a) Turnier: „Treffen 09:30 · Anstoß 10:15 Uhr“ im Kopf, „bis ca. 11:30 Uhr“");
   if (!b.karte || !/17:00–18:30 Uhr/.test(b.karte) || /ca\./.test(b.karte)) probleme.push("b) " + String(b.karte).slice(0, 200));
   else zeilen.push("b) Training: „17:00–18:30 Uhr“");
   if (!a.liste || !/10:15–11:30 Uhr/.test(a.liste) || !/17:00–18:30 Uhr/.test(a.liste) || !/15:00 Uhr/.test(a.liste)) probleme.push("c) " + String(a.liste).slice(0, 300));

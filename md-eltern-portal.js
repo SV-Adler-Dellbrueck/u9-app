@@ -1258,7 +1258,7 @@ async function elternDashLoad(){
     const _zu=kids.filter(k=>rsvp[k.spieler_id]&&rsvp[k.spieler_id].status==="zugesagt").length, _st1=kids.length===1&&rsvp[kids[0].spieler_id]?rsvp[kids[0].spieler_id].status:null;
     const _zeichen=faelltAus?null:kids.length===1?(_st1?{symbol:EP_RSVP[_st1].emo,text:"Rückmeldung: "+EP_RSVP[_st1].lbl}:giltZu?{symbol:"✓",text:"Gilt als zugesagt"}:{symbol:"❗",text:"Rückmeldung fehlt"})
       :kids.length?(offen.length?{symbol:"❗",text:`Rückmeldung fehlt für ${offen.length} von ${kids.length} Kindern`}:{symbol:_zu===kids.length?"👍":"✓",text:`${_zu} von ${kids.length} Kindern zugesagt`}):null;
-    const _band=terminKarteBand({typ:termin.typ,datum:termin.datum,zeit:termin.uhrzeit?String(termin.uhrzeit).slice(0,5):"",etikett:"Nächster Termin",wetterId:faelltAus?null:"wetter-eltern",abgesagt:faelltAus,zeichen:_zeichen,
+    const _band=terminKarteBand({typ:termin.typ,datum:termin.datum,zeit:elternBandZeit(termin),etikett:"Nächster Termin",wetterId:faelltAus?null:"wetter-eltern",abgesagt:faelltAus,zeichen:_zeichen,
       titelHtml:`${m.icon} ${esc(termin.titel||termin.gegner||m.label)}${heimLabel(termin)?` <span style="font-size:var(--s-klein);font-weight:800;padding:2px 7px;border-radius:10px;background:${termin.heim?"#dcfce7":"#fef3c7"};color:${termin.heim?"#15803d":"#b45309"};white-space:nowrap">${heimLabel(termin)}</span>`:""}`});
     /* v1005 (Charles 06.12., Bildschirmfoto): „Bei ausgefallenen Terminen brauchen wir die ganzen Termindetails nicht mehr
        anzeigen.“ Es bleiben Kopf, der Ausfall-Hinweis und – falls gesetzt – der Ersatztermin. */
@@ -1277,20 +1277,17 @@ async function elternDashLoad(){
       </div>
       ${(typeof elternPlatzHinweisHtml==="function")?elternPlatzHinweisHtml(termin):""}
       ${elternErsatzHtml(termin)}<!-- v1004 -->
-      ${(typeof teeTermin==="function"&&teeTermin(termin))?'<div id="tee-card"></div>':""}<!-- v1028: Tee-Staffel weit oben -->
-      <div style="font-size:var(--s-text);color:#475569;margin-top:4px;line-height:1.4">${wtag} ${d.toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit",year:"numeric"})}${zeit?" · "+zeit:""}${termin.ort?" · "+mapsAnchor(termin.ort):""}${termin.platz?" · 🏟️ "+esc(termin.platz):""}</div>${typeof taChip==="function"?taChip(termin.id,true):""}${typeof tlStartHtml==="function"?tlStartHtml(termin):""}<!-- v1035: Link am Vortag und am Tag -->
-      ${(typeof elternAnfahrtHtml==="function")?elternAnfahrtHtml(termin):""}
-      ${termin.typ!=="turnier"&&!faelltAus?tdAushangHtml(termin):""}<!-- v1000: beim Turnier steht der Spielplan in der Turnierplan-Karte -->
-      ${typeof mfZeileHtml==="function"?mfZeileHtml(termin):""}<!-- v1001: Mitfahrt auf jedem Auswärtstermin -->
-      <div id="wetter-eltern"></div>
-      ${trainerJa.length?`<div style="font-size:var(--s-klein);color:#64748b;margin-top:4px">👤 Trainer dabei: ${trainerJa.map(esc).join(", ")}</div>`:""}
+      <!-- v1048 · Charles 20.12. (Entwurf freigegeben): Rückmeldung zuerst, Zeiten im Kopfband, Ort und Fahrzeit als eine Zeile,
+           Route und Anhang nebeneinander, Seltenes unter „Mehr“. Der Satz zur Aufstellung entfällt. -->
       ${(kids.length>=2&&!faelltAus)?`<button onclick="elternRsvpAllYes(${termin.id})" class="btn" style="width:100%;justify-content:center;margin-top:10px">👍 Alle ${kids.length} Kinder zusagen</button>`:""}
       ${faelltAus?"":rsvpRows}
-      ${elternKalenderKnopf(termin)}<!-- v1006 -->
-      <!-- PO: „Beim Training ist der Satz mit der endgültigen Aufstellung egal. nur bei spiel
-           jemand turnier" – beim Training wird niemand aufgestellt, da wäre der Zusatz nur
-           eine Einschränkung ohne Anlass. Der erste Satz gilt überall. -->
-      ${(termin.typ==="spiel"||termin.typ==="turnier")?`<div style="font-size:var(--s-klein);color:var(--text3);margin-top:8px">Deine Rückmeldung ist ein Hinweis – die Aufstellung entscheidet das Trainerteam.</div>`:""}<!-- v718: „Aktiven Status nochmal tippen = entfernen“ steht in der Hilfe -->
+      <div class="el-chips" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px"><div id="wetter-eltern"></div>${trainerJa.length?`<span class="el-trainer-chip" style="display:inline-flex;align-items:center;gap:5px;font-size:var(--s-klein);color:var(--text);background:var(--surface2);border:var(--border);border-radius:20px;padding:3px 10px;margin-top:6px">👤 ${trainerJa.map(esc).join(", ")}</span>`:""}</div>
+      ${elternOrtZeileHtml(termin)}
+      ${elternWegKnoepfeHtml(termin)}
+      ${typeof tlStartHtml==="function"?tlStartHtml(termin):""}<!-- v1035: Link am Vortag und am Tag -->
+      ${termin.typ!=="turnier"&&!faelltAus?tdAushangHtml(termin):""}<!-- v1000: beim Turnier steht der Spielplan in der Turnierplan-Karte -->
+      ${typeof mfZeileHtml==="function"?mfZeileHtml(termin):""}<!-- v1001: Mitfahrt auf jedem Auswärtstermin -->
+      ${(typeof teeTermin==="function"&&teeTermin(termin))?'<div id="tee-card"></div>':""}<!-- v1028 -->
       ${(termin.typ==="training"&&!faelltAus)?'<div id="betreuung-card"></div>':""}
       ${(termin.typ==="event"&&termin.eltern_turnier&&!faelltAus)?'<div id="mitspieler-card"></div>':""}<!-- v825: Kinder-Eltern-Turnier -->
       ${(termin.heim===true&&(termin.typ==="spiel"||termin.typ==="turnier")&&!faelltAus)?'<div id="ht-spielplan-karte"></div>':""}<!-- v920: Spielplan-Knopf des Heimturniers -->
@@ -1302,6 +1299,7 @@ async function elternDashLoad(){
         ${termin.datum>heute?"":`<button onclick="galerieOpen(${termin.id},'${(termin.titel||termin.gegner||m.label).replace(/'/g,'')}')" class="btn" style="flex:1;min-width:130px;justify-content:center">📸 ${fotoLabel(termin.typ)}</button>`}<!-- v926: vor dem Termin kein Fotoknopf (die Spieltagsgalerie steht unter „Mehr vom Team“) -->
         <!-- „Alle Termine" entfernt: die Kachel „Alle Termine & Kalender-Abo" darunter kann dasselbe + mehr (PO) -->
       </div>
+      ${elternMehrHtml(termin)}
       </div>
     </div>`;
   }
@@ -1962,6 +1960,45 @@ function tdAdresse(t){
    angezeigt werden“ – Kachel: „und auch beim Training die Endzeiten anzeigen“. uhrzeit_ende ist bei
    Spielen Pflicht und bei Trainings gepflegt. Spieltage enden selten auf die Minute („ca.“), Trainings
    schon. Eine Stelle für alle Ansichten, damit die Schreibweise überall gleich bleibt. */
+/* v1048 · Schlanke Termin-Kachel (Charles 20.12.2026, Entwurf freigegeben) */
+function elternBandZeit(t){
+  const tz=t&&t.treffzeit?String(t.treffzeit).slice(0,5):"", beg=t&&t.uhrzeit?String(t.uhrzeit).slice(0,5):"";
+  const spiel=t&&(t.typ==="spiel"||t.typ==="turnier");
+  if(tz&&beg)return `Treffen ${tz} · ${spiel?"Anstoß":"Beginn"} ${beg}`;
+  return beg||(tz?"Treffen "+tz:"");
+}
+function _elternFahrt(t){
+  if(!t||t.heim!==false||!(t.typ==="spiel"||t.typ==="turnier")||!t.ort)return null;
+  const km=Number(t.anfahrt_km), min=Number(t.anfahrt_min);
+  if(!(km>0&&min>0&&t.anfahrt_ort===t.ort))return {min:0,ab:""};
+  let ab=""; const m=String(t.treffzeit||t.uhrzeit||"").match(/^(\d{1,2}):(\d{2})/);
+  if(m){ let x=(+m[1])*60+(+m[2])-min-5; x=Math.floor(x/5)*5; if(x>0)ab=`${Math.floor(x/60)}:${String(x%60).padStart(2,"0")}`; }
+  return {min,ab};
+}
+function elternOrtZeileHtml(t){
+  const e=elternEnde(t), f=_elternFahrt(t);
+  const teile=[];
+  if(t.ort)teile.push(mapsAnchor(t.ort));   // mapsAnchor bringt das 📍 selbst mit
+  if(t.platz)teile.push(`🏟️ ${esc(t.platz)}`);
+  if(e&&(t.typ==="spiel"||t.typ==="turnier"))teile.push(`bis ${esc(e)} Uhr`);
+  else if(e)teile.push(`${esc(String(t.uhrzeit||"").slice(0,5))}–${esc(e)} Uhr`);
+  const fahrt=f&&f.min?`<div class="el-fahrt" style="margin-top:2px">🚗 ${f.min} Min.${f.ab?` · <b>los spätestens ${f.ab} Uhr</b>`:""}</div>`:"";
+  if(!teile.length&&!fahrt)return "";
+  return `<div class="el-ort" style="font-size:var(--s-text);color:#334155;margin-top:8px;line-height:1.45">${teile.join(" · ")}${fahrt}</div>`;
+}
+function elternWegKnoepfeHtml(t){
+  const f=_elternFahrt(t);
+  const route=f?`<a class="btn el-route" href="${(typeof mapsRouteUrl==="function"?mapsRouteUrl:mapsUrl)(t.ort)}" target="_blank" rel="noopener noreferrer" style="flex:1;min-width:140px;min-height:44px;justify-content:center;gap:6px;border:1.5px solid #1e3a8a;background:#eff6ff;color:#1e3a8a;font-weight:800;text-decoration:none">🧭 Route starten</a>`:"";
+  const anh=typeof taChip==="function"?taChip(t.id,true):"";
+  if(!route&&!anh)return "";
+  return `<div class="el-weg" style="display:flex;gap:8px;flex-wrap:wrap;align-items:stretch;margin-top:8px">${route}${anh?`<div style="flex:1;min-width:140px;display:flex">${anh.replace("margin-top:4px","margin-top:0;flex:1;justify-content:center")}</div>`:""}</div>`;
+}
+function elternMehrHtml(t){
+  const kal=elternKalenderKnopf(t), f=_elternFahrt(t);
+  const quelle=f&&f.min?`<div style="font-size:var(--s-klein);color:var(--text3);margin-top:8px">Fahrzeit ohne Verkehr ab Platz Dellbrück · Strecke: OSRM · © OpenStreetMap-Mitwirkende</div>`:"";
+  if(!kal&&!quelle)return "";
+  return `<details class="el-mehr" style="margin-top:12px;border-top:1px solid #e2e8f0;padding-top:4px"><summary style="min-height:44px;display:flex;align-items:center;justify-content:space-between;cursor:pointer;font-size:var(--s-text);font-weight:800;color:#1e3a8a;list-style:none">Mehr: Kalender${quelle?", Strecke":""}<span aria-hidden="true">▾</span></summary>${kal}${quelle}</details>`;
+}
 function elternEnde(t){
   const e=t&&t.uhrzeit_ende?String(t.uhrzeit_ende).slice(0,5):"";
   return e?(((t.typ==="spiel"||t.typ==="turnier")?"ca. ":"")+e):"";
@@ -2674,7 +2711,7 @@ function teeKannenHtml(t,stand,kommt,extra,vm,heute){
   const mein=stand.find(k=>k.mein), begonnen=teeBegonnen(t), tid=Number(t.id);
   const hz=nr=>(heute||[]).find(x=>Number(x.nr)===Number(nr))||null;   // v1042
   const ex=teeExtraHtml(t,extra,kommt);
-  const box=(innen,id)=>`<div id="${id}" class="tee-kannen" role="group" aria-label="Tee-Staffel" style="border:2px solid #b45309;background:#fffbeb;border-radius:12px;padding:10px 12px;margin-top:10px;font-size:var(--s-text);line-height:1.45;color:#1f2937">${innen}${ex}</div>`;
+  const box=(innen,id)=>`<div id="${id}" class="tee-kannen" role="group" aria-label="Tee-Staffel" style="border:1.5px solid #d97706;background:#fffbeb;border-radius:12px;padding:8px 10px;margin-top:10px;font-size:var(--s-text);line-height:1.4;color:#1f2937">${innen}${ex}</div>`;
   const kopf=txt=>`<div style="font-weight:800;font-size:var(--s-karte);color:#1f2937">🫖 ${txt}</div>`;
   const knopf=(txt,on,haupt)=>`<button class="btn${haupt?" btn-p":""}" onclick="${on}" style="width:100%;justify-content:center;margin-top:8px;min-height:48px">${txt}</button>`;
   if(mein){
@@ -3833,9 +3870,8 @@ function elternTerminKarteKlein(t,kids,rsvpAll){
   const st1=kids.length===1?st(kids[0]):null;
   const zeichen=ab?null:kids.length===1?(st1&&EP_RSVP[st1]?{symbol:EP_RSVP[st1].emo,text:"Rückmeldung: "+EP_RSVP[st1].lbl}:giltZu?{symbol:"✓",text:"Gilt als zugesagt"}:{symbol:"❗",text:"Rückmeldung fehlt"})
     :(offen.length?{symbol:"❗",text:`Rückmeldung fehlt für ${offen.length} von ${kids.length} Kindern`}:{symbol:"✓",text:"Alle Kinder haben geantwortet"});
-  const band=terminKarteBand({typ:t.typ,datum:t.datum,zeit:t.uhrzeit?String(t.uhrzeit).slice(0,5):"",etikett:"",abgesagt:ab,zeichen,
+  const band=terminKarteBand({typ:t.typ,datum:t.datum,zeit:elternBandZeit(t),etikett:"",abgesagt:ab,zeichen,
     titelHtml:`${m.icon} ${esc(t.titel||t.gegner||m.label)}`});
-  const zeit=elternZeitZeile(t);
   const rsvpRows=ab?"":kids.map(k=>{ const kd=k.kader||{}, s=st(k);
     const btns=Object.keys(EP_RSVP).map(x=>{ const on=s===x; return elternAntwortKnopf({s:x,on,act:on?`elternRsvpClear(${t.id},${k.spieler_id})`:`elternRsvp(${t.id},${k.spieler_id},'${x}')`,name:kd.name,vorab:!s}); }).join("");
     return `<div style="margin-top:10px"><div style="display:flex;align-items:center;gap:6px;margin-bottom:6px"><span style="font-weight:700;font-size:var(--s-text)">${esc(kd.name||"Kind")}</span>
@@ -3846,13 +3882,14 @@ function elternTerminKarteKlein(t,kids,rsvpAll){
   return `<div class="tk-karte-klein" data-termin="${Number(t.id)}" style="background:#fff;border-radius:18px;padding:10px 10px 14px;border:1px solid #cbd5e1;box-shadow:0 1px 3px rgba(0,0,0,.07)">
     ${band}
     <div style="padding:10px 8px 0">
-      ${ab?((typeof elternPlatzHinweisHtml==="function")?elternPlatzHinweisHtml(t):""):`<div style="font-size:var(--s-text);color:#475569;line-height:1.4">${zeit||""}${t.ort?(zeit?" · ":"")+mapsAnchor(t.ort):""}</div>`}
+      ${ab?((typeof elternPlatzHinweisHtml==="function")?elternPlatzHinweisHtml(t):""):""}
       ${elternErsatzHtml(t)}<!-- v1004 -->
-      ${ab?"":((typeof elternAnfahrtHtml==="function")?elternAnfahrtHtml(t):"")}
+      <!-- v1048: dieselbe Ordnung wie die erste Karte – Rückmeldung zuerst, Ort und Fahrzeit als eine Zeile, Kalender unter „Alle Details“ -->
+      ${rsvpRows}
+      ${ab?"":elternOrtZeileHtml(t)}
+      ${ab?"":elternWegKnoepfeHtml(t)}
       ${ab?"":tdAushangHtml(t)}
       ${ab?"":(typeof mfZeileHtml==="function"?mfZeileHtml(t):"")}<!-- v1001: Mitfahrt; v1005: nicht bei Ausfall -->
-      ${rsvpRows}
-      ${elternKalenderKnopf(t)}<!-- v1006 -->
       ${hilfe.length?`<div class="tk-hilfe" style="margin-top:10px;font-size:var(--s-text);color:#92400e;background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:8px 10px">🙌 Hilfe gesucht: ${hilfe.map(esc).join(" · ")}</div>`:""}
 ${ab?"":`      <button type="button" class="btn tk-details-knopf" aria-expanded="false" aria-controls="tk-details-${Number(t.id)}" onclick="tkDetailsUmschalten(${Number(t.id)})" style="width:100%;justify-content:center;margin-top:10px">Alle Details ▾</button>
       <div class="tk-details" id="tk-details-${Number(t.id)}" hidden></div>`}
@@ -3869,7 +3906,7 @@ function tkDetailsZeigen(id){
   const t=(typeof ELTERN_TERMINE!=="undefined"?ELTERN_TERMINE:[]).find(x=>Number(x.id)===Number(id)); if(!t)return;
   const box=document.getElementById("tk-details-"+Number(id)); if(!box)return;
   document.getElementById("td-modal")?.remove();
-  box.innerHTML=`<div class="tk-details-innen">${tdDetailOben(t,{imKarussell:true})}${tdDetailUnten(t)}</div>`;
+  box.innerHTML=`<div class="tk-details-innen">${elternKalenderKnopf(t)}${tdDetailOben(t,{imKarussell:true})}${tdDetailUnten(t)}</div>`;   // v1048: Kalender hier
   box.hidden=false; _tkOffen=Number(id); window._tdTermin=t;
   const k=document.querySelector(`.tk-details-knopf[aria-controls="tk-details-${Number(id)}"]`); if(k){ k.setAttribute("aria-expanded","true"); k.textContent="Weniger ▴"; }
   try{ if(typeof elternDarkActive==="function"&&elternDarkActive()&&typeof elternThemeSweep==="function")elternThemeSweep(box); }catch(e){}
