@@ -99,10 +99,12 @@ module.exports = async function (h) {
     const w = ms => new Promise(x => setTimeout(x, ms)), txt = e => e ? e.textContent.replace(/\s+/g, " ").trim() : "";
     for (let i = 0; i < 60 && typeof tcEltern !== "function"; i++) await w(100);
     if (typeof tcEltern !== "function") return { fehlt: "tcEltern fehlt (Stand vor v1049)" };
+    const ohneWorker = typeof tcAktiv === "function" && !tcAktiv() && tcSlotHtml({ id: 1, typ: "spiel", datum: heute }) === "";
+    TC_WORKER = "https://adler-clips.test.workers.dev";   // wie nach dem Anlegen des Workers
     window.sbToken = () => tok; window.frageJaNein = async () => true; window.authRole = async () => "eltern";
     const T = { id: 301, typ: "turnier", titel: "Turnier", datum: heute }, V = { id: 302, typ: "turnier", datum: morgen }, TR = { id: 303, typ: "training", datum: heute };
     ELTERN_TERMINE = [T, V, TR];
-    const o = {};
+    const o = { ohneWorker };
     o.slot = [tcSlotHtml(T) !== "", tcSlotHtml(TR) !== "", tcSlotHtml({ id: 9, typ: "event" }) === ""];
     const box = document.createElement("div"); box.style.cssText = "position:fixed;inset:0;z-index:10003;background:#fff;width:390px;overflow:auto"; document.body.appendChild(box);
     box.innerHTML = tcSlotHtml(V); await tcEltern(V); o.vorher = txt(document.getElementById("td-clips"));
@@ -128,6 +130,7 @@ module.exports = async function (h) {
   const g = await s.page.evaluate(async () => {
     const w = ms => new Promise(x => setTimeout(x, ms)), txt = e => e ? e.textContent.replace(/\s+/g, " ").trim() : "";
     if (typeof elternTermineOpen !== "function") return { fehlt: true };
+    TC_WORKER = "https://adler-clips.test.workers.dev";
     await elternTermineOpen(); await w(200);
     const vk = document.querySelector('.et-reiter [data-r="v"]'); if (!vk) return { reiter: false };
     vk.click(); for (let i = 0; i < 30 && !document.querySelector(".et-v-karte"); i++) await w(100);
@@ -140,6 +143,7 @@ module.exports = async function (h) {
   }).catch(x => ({ fehler: String(x) }));
   const fe = s.fehler(); await s.schliessen();
   if (r.fehlt || r.fehler) return h.ergebnis(titel, false, [r.fehlt || r.fehler]);
+  pruef(r.ohneWorker, "a) ohne Worker-Adresse bleibt der Clip-Bereich unsichtbar", "a) Clip-Bereich trotz Platzhalter sichtbar");
   pruef(r.slot[0] && r.slot[1] && r.vorher === "" && /Clips vom Turnier/.test(r.a.text) && r.a.kacheln === 2 && r.a.euer.join() === "true,false" && r.a.h >= 44 && /noch 2 von 3 Clips frei/.test(r.a.text),
     "a) Bereich mit 2 Kacheln (eigener mit „EUER“), Knopf " + r.a.h + " px, „noch 2 von 3“; vor dem Termin nichts, Training hat den Bereich (v1049: Clips auch beim Training)", "a) " + JSON.stringify([r.slot, r.vorher, r.a]));
   pruef(/1:15 lang/.test(r.b) && /höchstens 30 Sekunden/.test(r.b), "b) zu langer Clip abgewiesen", "b) " + r.b);

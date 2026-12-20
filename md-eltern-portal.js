@@ -1297,7 +1297,7 @@ async function elternDashLoad(){
       ${(termin.datum===heute&&(termin.typ==="spiel"||termin.typ==="turnier"))?elternTickerHtml(termin):""}
       <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
         ${termin.datum>heute?"":`<button onclick="galerieOpen(${termin.id},'${(termin.titel||termin.gegner||m.label).replace(/'/g,'')}')" class="btn" style="flex:1;min-width:130px;justify-content:center">📸 ${fotoLabel(termin.typ)}</button>`}<!-- v926: vor dem Termin kein Fotoknopf (die Spieltagsgalerie steht unter „Mehr vom Team“) -->
-        ${termin.datum>heute||!(termin.typ==="training"||termin.typ==="spiel"||termin.typ==="turnier")?"":`<button type="button" onclick="terminDetailOpen(${termin.id})" class="btn el-clips-knopf" style="flex:1;min-width:130px;justify-content:center">🎬 Clips</button>`}<!-- v1049 -->
+        ${termin.datum>heute||!(typeof tcAktiv==="function"&&tcAktiv())||!(termin.typ==="training"||termin.typ==="spiel"||termin.typ==="turnier")?"":`<button type="button" onclick="terminDetailOpen(${termin.id})" class="btn el-clips-knopf" style="flex:1;min-width:130px;justify-content:center">🎬 Clips</button>`}<!-- v1049 -->
         <!-- „Alle Termine" entfernt: die Kachel „Alle Termine & Kalender-Abo" darunter kann dasselbe + mehr (PO) -->
       </div>
       ${elternMehrHtml(termin)}
@@ -3288,7 +3288,7 @@ function elternVergangeneHtml(rows,fertig){
     const titel=t.titel||t.gegner||meta.label||"Termin";
     const wo=t.typ==="training"?(t.platz||""):(String(t.ort||"").split(",").slice(-1)[0].replace(/^\s*\d{5}\s*/,"").trim());
     const zahl=ab?"fällt aus":[(t._fotos?`📸 ${t._fotos} ${t._fotos===1?"Foto":"Fotos"}`:""),(t._clips?`🎬 ${t._clips} ${t._clips===1?"Clip":"Clips"}`:"")].filter(Boolean).join(" · ")||"noch keine Fotos";
-    const mitClips=["training","spiel","turnier"].includes(t.typ);
+    const mitClips=["training","spiel","turnier"].includes(t.typ)&&typeof tcAktiv==="function"&&tcAktiv();
     return kopf+`<div class="et-v-karte" data-termin="${Number(t.id)}" style="border:1px solid #cbd5e1;border-radius:14px;padding:10px 12px;margin-bottom:8px;${ab?"opacity:.75;background:var(--surface2)":""}">
       <div style="display:flex;gap:10px;align-items:center"><div aria-hidden="true" style="flex:none;width:44px;text-align:center;font-weight:900;line-height:1.05;border-radius:8px;background:var(--surface2);padding:4px 0;font-size:var(--s-karte)">${d.getDate()}<span style="display:block;font-size:var(--s-klein);color:var(--text2)">${wt[d.getDay()]}</span></div>
         <div style="flex:1;min-width:0"><div style="font-weight:800;font-size:var(--s-text);${ab?"text-decoration:line-through":""}">${meta.icon} ${esc(titel)}</div><div class="et-v-zahl" style="font-size:var(--s-klein);color:var(--text2)">${[wo?esc(wo):"",zahl].filter(Boolean).join(" · ")}</div></div></div>

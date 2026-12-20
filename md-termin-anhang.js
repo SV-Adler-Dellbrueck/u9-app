@@ -382,7 +382,9 @@ async function tvEntfernen(terminId){
    die Zeile in termin_clip über die RPCs clip_darf / clip_anmelden / clip_entfernen. Abspielen über eine signierte Adresse
    des Workers (2 h), ohne Download-Knopf. Trainer sehen den Speicherstand; ab 80 % von 8 GB bittet die App ums Aufräumen. */
 const TC_MAX_S=30, TC_MAX_MB=50, TC_BUDGET_GB=8;
-const TC_WORKER="https://adler-clips.WORKER.workers.dev";   // nach dem Anlegen des Workers eintragen
+let TC_WORKER="https://adler-clips.WORKER.workers.dev";   // nach dem Anlegen des Workers eintragen
+/* Solange der Worker nicht steht (Platzhalter), bleibt der Clip-Bereich unsichtbar – Fotos und vergangene Termine laufen schon. */
+function tcAktiv(){ return !/\.WORKER\./.test(TC_WORKER); }
 function _tcUid(){ try{ return (typeof _sbUid==="function"?_sbUid():null)||(typeof sbUserId==="function"?sbUserId():null); }catch(e){ return null; } }
 function _tcDauer(s){ s=Math.max(0,Math.round(Number(s)||0)); return Math.floor(s/60)+":"+String(s%60).padStart(2,"0"); }
 async function _tcRpc(name,body){
@@ -394,7 +396,7 @@ async function tcLaden(terminId){
     return r.ok?((await r.json())||[]):[]; }catch(e){ return []; }
 }
 function tcSlotHtml(t){
-  if(!t||!(t.typ==="training"||t.typ==="spiel"||t.typ==="turnier"))return "";
+  if(!t||!tcAktiv()||!(t.typ==="training"||t.typ==="spiel"||t.typ==="turnier"))return "";
   return `<div id="td-clips" data-termin="${Number(t.id)}"></div>`;
 }
 async function tcEltern(t){
