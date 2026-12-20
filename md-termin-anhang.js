@@ -382,7 +382,7 @@ async function tvEntfernen(terminId){
    die Zeile in termin_clip über die RPCs clip_darf / clip_anmelden / clip_entfernen. Abspielen über eine signierte Adresse
    des Workers (2 h), ohne Download-Knopf. Trainer sehen den Speicherstand; ab 80 % von 8 GB bittet die App ums Aufräumen. */
 const TC_MAX_S=30, TC_MAX_MB=50, TC_BUDGET_GB=8;
-let TC_WORKER="https://adler-clips.WORKER.workers.dev";   // nach dem Anlegen des Workers eintragen
+let TC_WORKER="https://adler-clips.charleshuetten.workers.dev";   // Worker seit v1050 (Bucket adler-clips, EU)
 /* Solange der Worker nicht steht (Platzhalter), bleibt der Clip-Bereich unsichtbar – Fotos und vergangene Termine laufen schon. */
 function tcAktiv(){ return !/\.WORKER\./.test(TC_WORKER); }
 function _tcUid(){ try{ return (typeof _sbUid==="function"?_sbUid():null)||(typeof sbUserId==="function"?sbUserId():null); }catch(e){ return null; } }

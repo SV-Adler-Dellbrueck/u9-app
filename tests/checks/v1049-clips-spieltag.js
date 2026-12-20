@@ -99,6 +99,7 @@ module.exports = async function (h) {
     const w = ms => new Promise(x => setTimeout(x, ms)), txt = e => e ? e.textContent.replace(/\s+/g, " ").trim() : "";
     for (let i = 0; i < 60 && typeof tcEltern !== "function"; i++) await w(100);
     if (typeof tcEltern !== "function") return { fehlt: "tcEltern fehlt (Stand vor v1049)" };
+    if (typeof TC_WORKER !== "undefined") TC_WORKER = "https://adler-clips.WORKER.workers.dev";   // Platzhalter selbst setzen (seit v1050 steht die echte Adresse)
     const ohneWorker = typeof tcAktiv === "function" && !tcAktiv() && tcSlotHtml({ id: 1, typ: "spiel", datum: heute }) === "";
     TC_WORKER = "https://adler-clips.test.workers.dev";   // wie nach dem Anlegen des Workers
     window.sbToken = () => tok; window.frageJaNein = async () => true; window.authRole = async () => "eltern";
