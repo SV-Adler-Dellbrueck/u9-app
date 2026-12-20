@@ -1,6 +1,6 @@
 # Adler-App – Übersicht der Funktionen und Features
 
-**Stand:** App-Version v1049 (v1049: Clips – Eltern laden bei Training, Spiel und Turnier kurze Clips hoch (bis 30 s, 3 je Familie, auch bei vergangenen Terminen), abgelegt kostenlos in Cloudflare R2, nichts wird automatisch gelöscht; „Alle Termine“ mit Reiter „Vergangene“ (Fotos und Clips); Karussell-Karten in voller Breite. Davor v1048: schlanke Termin-Kachel, Platzwahl bei „Ich fahre“.)
+**Stand:** App-Version v1050 (v1050: Clips freigeschaltet – Worker adler-clips mit Bucket im EU-Rechtsraum steht, der Clip-Bereich ist sichtbar. Davor v1049: Clips – Eltern laden bei Training, Spiel und Turnier kurze Clips hoch (bis 30 s, 3 je Familie, auch bei vergangenen Terminen), abgelegt kostenlos in Cloudflare R2, nichts wird automatisch gelöscht; „Alle Termine“ mit Reiter „Vergangene“ (Fotos und Clips); Karussell-Karten in voller Breite. Davor v1048: schlanke Termin-Kachel, Platzwahl bei „Ich fahre“.)
 
 Die Adler-App ist die Team-App der U9 des SV Adler Dellbrück. Sie läuft als Progressive Web App im Browser und lässt sich auf jedem Handy wie eine App installieren. Ein Codebestand bedient drei Zugänge: das **Trainerteam**, die **Eltern** und – über einen abgesicherten Kinder-Modus – die **Kinder** selbst. Dazu kommen öffentliche Seiten, die ohne Anmeldung funktionieren (Liveticker, Turnierseite). Das Adler Nest ist seit v733 nur noch nach der Anmeldung lesbar.
 
