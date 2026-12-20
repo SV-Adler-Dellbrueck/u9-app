@@ -3,7 +3,7 @@
    unterlegen“. Seit v728 (PO 03.10.): „durch einen einfachen Schalter an- und auszuschalten … mit dem
    Hinweis, Kommentator kurzfristig im Urlaub oder ein anderer witziger Kommentar.“ Schalter =
    matchday.ticker_open („Liveticker starten / stoppen“ im Trainerbereich).
-   a) Ticker aus, zwei Teams, Kind in Adler 1: kein Knopf „Liveticker öffnen“, kein „Konferenz“, dafür ein
+   a) Ticker aus, zwei Teams, Kind in Adler 1 (seit v1047 ohne Liveticker-Block, nur das Team): kein Knopf „Liveticker öffnen“, kein „Konferenz“, dafür ein
       grauer, nicht antippbarer Hinweis (≥ 44 px) aus ELTERN_TICKER_SPRUECHE; Team und Trainer bleiben;
       oben keine LIVE-Kachel
    b) Ticker an: „Liveticker öffnen · Adler 1“ und „Konferenz“ sind da */
@@ -42,10 +42,11 @@ module.exports = async function (h) {
   const r = a.r;
   if (!r.da) probleme.push("a) kein Ticker-Bereich auf der Karte");
   else if (r.knoepfe.some(t => /Liveticker|Konferenz/.test(t))) probleme.push("a) Knöpfe trotz Ticker aus: " + r.knoepfe.join(" | "));
-  else if (!r.note || !r.sprueche.includes(r.note.text) || r.note.h < 44 || r.note.klick) probleme.push("a) Hinweis: " + JSON.stringify(r.note));
-  else if (!/Adler 1/.test(r.text) || !/Trainer X/.test(r.text)) probleme.push("a) Team/Trainer fehlen: " + r.text.slice(0, 200));
+  // v1047 · Charles 20.12.: Ticker aus → kein Liveticker-Block mehr in der Kachel, nur noch das Team des Kindes.
+  else if (r.note || /Liveticker/.test(r.text)) probleme.push("a) Liveticker-Block trotz Ticker aus: " + r.text.slice(0, 200));
+  else if (!/Adler 1/.test(r.text)) probleme.push("a) Team fehlt: " + r.text.slice(0, 200));
   else if (/LIVE|Liveticker läuft/.test(r.live)) probleme.push("a) LIVE-Kachel trotz Ticker aus");
-  else zeilen.push(`a) Ticker aus: „${r.note.text.slice(0, 50)}…“ (${r.note.h} px), keine Knöpfe, Team und Trainer bleiben`);
+  else zeilen.push("a) Ticker aus: kein Liveticker-Block, keine Knöpfe, nur „Adler 1“ (v1047)");
   if (!b.r.knoepfe.some(t => /Liveticker öffnen/.test(t)) || !b.r.knoepfe.some(t => /Konferenz/.test(t))) probleme.push("b) Ticker an, Knöpfe: " + b.r.knoepfe.join(" | "));
   else zeilen.push("b) Ticker an: „Liveticker öffnen“ und „Konferenz“ aktiv");
   return h.ergebnis(titel, !probleme.length, zeilen.concat(probleme));
