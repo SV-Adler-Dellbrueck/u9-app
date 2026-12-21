@@ -376,12 +376,12 @@ async function tvEntfernen(terminId){
   toast("Video entfernt"); tvTrainerOpen(terminId);
 }
 /* ── v1049 · Clips vom Spieltag (Charles 20.12.2026, Entwurf freigegeben) ─────────────────────────────────────────────────
-   Eltern laden bei Training, Spiel und Turnier kurze Clips hoch (bis 30 s, höchstens 3 je Familie, ab dem Termin, auch später).
+   Eltern laden bei Training, Spiel und Turnier kurze Clips hoch (bis 30 s, höchstens 5 je Kind (v1051, vorher 3 je Familie), ab dem Termin, auch später).
    Sichtbar für angemeldete Adler-Familien und Trainer, gelöscht wird nichts automatisch. Die Datei liegt in Cloudflare R2
    (Worker tools/clips-worker/worker.mjs, 10 GB frei, Ansehen ohne Datenverkehrs-Grenze) unter clips/<termin>/<konto>/;
    die Zeile in termin_clip über die RPCs clip_darf / clip_anmelden / clip_entfernen. Abspielen über eine signierte Adresse
    des Workers (2 h), ohne Download-Knopf. Trainer sehen den Speicherstand; ab 80 % von 8 GB bittet die App ums Aufräumen. */
-const TC_MAX_S=30, TC_MAX_MB=50, TC_BUDGET_GB=8;
+const TC_MAX_S=30, TC_MAX_MB=100, TC_BUDGET_GB=8;   // v1051: 100 MB (Grenze des Workers), 5 Clips je Kind
 let TC_WORKER="https://adler-clips.charleshuetten.workers.dev";   // Worker seit v1050 (Bucket adler-clips, EU)
 /* Solange der Worker nicht steht (Platzhalter), bleibt der Clip-Bereich unsichtbar – Fotos und vergangene Termine laufen schon. */
 function tcAktiv(){ return !/\.WORKER\./.test(TC_WORKER); }
@@ -415,8 +415,8 @@ async function tcEltern(t){
     <div style="font-size:var(--s-klein);color:var(--text2);margin-top:2px">Nur für Adler-Familien · bitte nicht weitergeben</div>
     ${clips.length?`<div class="tc-raster" style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px">${clips.map(kachel).join("")}</div>`:""}
     ${d.darf?`<label class="btn btn-p tc-hoch" style="width:100%;min-height:52px;justify-content:center;margin-top:10px;cursor:pointer"><input type="file" accept="video/mp4,video/quicktime,video/*" onchange="tcHochladen(${Number(t.id)},this)" style="position:absolute;opacity:0;width:1px;height:1px">🎥 Clip hochladen (bis ${TC_MAX_S} s)</label>
-      <div class="tc-frei" style="font-size:var(--s-klein);color:var(--text2);text-align:center;margin-top:4px">${d.frei>=99?"Als Trainer ohne Grenze":`Ihr habt noch ${d.frei} von 3 Clips frei`}</div>`
-      :(d.grund==="voll"?`<div class="tc-frei" style="font-size:var(--s-klein);color:var(--text2);text-align:center;margin-top:8px">Ihr habt schon 3 Clips hochgeladen – zum Tauschen einen eigenen löschen.</div>`:"")}
+      <div class="tc-frei" style="font-size:var(--s-klein);color:var(--text2);text-align:center;margin-top:4px">${d.frei>=99?"Als Trainer ohne Grenze":`Ihr habt noch ${d.frei} von ${Number(d.max)||5} Clips frei`}</div>`
+      :(d.grund==="voll"?`<div class="tc-frei" style="font-size:var(--s-klein);color:var(--text2);text-align:center;margin-top:8px">Ihr habt schon alle ${Number(d.max)||5} Clips hochgeladen – zum Tauschen einen eigenen löschen.</div>`:"")}
     <div id="tc-status" role="status" aria-live="polite" style="font-size:var(--s-text);margin-top:8px"></div>
     <div id="tc-speicher"></div>
   </div>`;
@@ -439,7 +439,7 @@ function _tcMeldung(html,rot){ const s=document.getElementById("tc-status"); if(
 async function tcHochladen(terminId,input){
   const f=input.files&&input.files[0]; if(!f)return; input.value="";
   const t=(typeof ELTERN_TERMINE!=="undefined"&&ELTERN_TERMINE||[]).find(x=>Number(x.id)===Number(terminId))||{id:terminId};
-  if(f.size>TC_MAX_MB*1048576){ _tcMeldung(`<b>Der Clip ist ${Math.round(f.size/1048576)} MB groß.</b> Höchstens ${TC_MAX_MB} MB – bitte am Handy kürzen und nochmal wählen.`,true); return; }
+  if(f.size>TC_MAX_MB*1e6){ _tcMeldung(`<b>Der Clip ist ${Math.round(f.size/1e6)} MB groß.</b> Höchstens ${TC_MAX_MB} MB – bitte am Handy kürzen und nochmal wählen.`,true); return; }
   const dauer=await _tcDauerLesen(f);
   if(dauer==null){ _tcMeldung("<b>Das Video ließ sich nicht lesen.</b> Bitte ein Video aus der Galerie wählen (MP4 oder vom iPhone).",true); return; }
   if(dauer>TC_MAX_S+0.5){ _tcMeldung(`<b>Der Clip ist ${_tcDauer(dauer)} lang.</b> Bitte am Handy auf höchstens ${TC_MAX_S} Sekunden kürzen (Video öffnen → Bearbeiten) und dann nochmal wählen.`,true); return; }
@@ -447,7 +447,7 @@ async function tcHochladen(terminId,input){
   const mov=/quicktime/.test(f.type)||/\.mov$/i.test(f.name||"");
   const name=String((crypto&&crypto.randomUUID)?crypto.randomUUID():Date.now()).replace(/[^A-Za-z0-9_-]/g,"");
   const pfad=`clips/${Number(terminId)}/${uid}/${name}.${mov?"mov":"mp4"}`;
-  _tcMeldung(`🎥 Clip wird hochgeladen … ${_tcDauer(dauer)} · ${Math.max(1,Math.round(f.size/1048576))} MB<div style="height:10px;border-radius:6px;background:#e2e8f0;overflow:hidden;margin-top:6px"><div id="tc-balken" style="width:0;height:100%;background:#1e3a8a"></div></div><div id="tc-prozent" style="font-size:var(--s-klein);color:var(--text2);margin-top:4px">0 % – App bitte offen lassen</div>`);
+  _tcMeldung(`🎥 Clip wird hochgeladen … ${_tcDauer(dauer)} · ${Math.max(1,Math.round(f.size/1e6))} MB<div style="height:10px;border-radius:6px;background:#e2e8f0;overflow:hidden;margin-top:6px"><div id="tc-balken" style="width:0;height:100%;background:#1e3a8a"></div></div><div id="tc-prozent" style="font-size:var(--s-klein);color:var(--text2);margin-top:4px">0 % – App bitte offen lassen</div>`);
   let fehler="";
   const ok=await new Promise(res=>{ const x=new XMLHttpRequest(); x.open("PUT",`${TC_WORKER}/u/${pfad}`);
     x.setRequestHeader("Authorization","Bearer "+sbToken()); x.setRequestHeader("Content-Type",mov?"video/quicktime":"video/mp4");
@@ -455,12 +455,12 @@ async function tcHochladen(terminId,input){
       const b=document.getElementById("tc-balken"), z=document.getElementById("tc-prozent"); if(b)b.style.width=p+"%"; if(z)z.textContent=p+" % – App bitte offen lassen"; };
     x.onload=()=>{ if(!(x.status>=200&&x.status<300)){ try{ fehler=(JSON.parse(x.responseText||"{}").fehler)||""; }catch(e){} } res(x.status>=200&&x.status<300); };
     x.onerror=()=>res(false); x.send(f); });
-  if(!ok){ _tcMeldung(fehler==="voll"?"<b>Ihr habt schon 3 Clips</b> zu diesem Termin hochgeladen.":"<b>Hochladen hat nicht geklappt.</b> Bitte im WLAN nochmal versuchen.",true); return; }
+  if(!ok){ _tcMeldung(fehler==="voll"?"<b>Ihr habt schon alle Clips</b> zu diesem Termin hochgeladen (5 je Kind).":"<b>Hochladen hat nicht geklappt.</b> Bitte im WLAN nochmal versuchen.",true); return; }
   const an=await _tcRpc("clip_anmelden",{p_termin:Number(terminId),p_pfad:pfad,p_dauer:Math.max(1,Math.round(dauer)),p_groesse:f.size});
   if(!an.ok){
     fetch(`${TC_WORKER}/u/${pfad}`,{method:"DELETE",headers:{'Authorization':'Bearer '+sbToken()}}).catch(()=>{});
     const voll=/voll/.test(JSON.stringify(an.v||""));
-    _tcMeldung(voll?"<b>Ihr habt schon 3 Clips</b> zu diesem Termin hochgeladen.":"<b>Der Clip wurde nicht gespeichert.</b> Bitte später nochmal versuchen.",true); return;
+    _tcMeldung(voll?"<b>Ihr habt schon alle Clips</b> zu diesem Termin hochgeladen (5 je Kind).":"<b>Der Clip wurde nicht gespeichert.</b> Bitte später nochmal versuchen.",true); return;
   }
   toast("🎬 Clip ist für die Adler-Familien da");
   try{ if(typeof adlerDank==="function")adlerDank(); }catch(e){}

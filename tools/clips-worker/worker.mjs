@@ -6,12 +6,12 @@
 
    Variablen (keine Geheimnisse): SB_URL, SB_KEY (öffentlicher Schlüssel der App), ERLAUBT (Herkunft der App, kommagetrennt).
 
-   PUT    /u/clips/<termin>/<konto>/<name>.(mp4|mov)  Hochladen – nur das eigene Konto, nur wenn clip_darf „darf“ sagt, ≤ 50 MB
+   PUT    /u/clips/<termin>/<konto>/<name>.(mp4|mov)  Hochladen – nur das eigene Konto, nur wenn clip_darf „darf“ sagt, ≤ 100 MB
    POST   /sign  {pfad}                                Abspiel-Adresse (2 h) – nur für angemeldete Adler-Konten, nur angemeldete Clips
    GET    /v/<pfad>?exp=…&sig=…                        Abspielen mit Range (Spulen), ohne Anmeldung, aber nur mit gültiger Signatur
    DELETE /u/<pfad>                                    Datei löschen – erst nachdem clip_entfernen die Zeile entfernt hat; eigenes
                                                         Konto oder Trainer */
-const MAX = 52428800;
+const MAX = 100000000;   // v1051: 100 MB – mehr nimmt ein Worker im kostenlosen Tarif je Anfrage nicht an
 const PFAD = /^clips\/\d+\/[0-9a-f-]{36}\/[A-Za-z0-9_-]+\.(mp4|mov)$/;
 
 function cors(req, env) {
