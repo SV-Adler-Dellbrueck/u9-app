@@ -45,7 +45,7 @@ async function wProbe(datei) {
       e.ohneAnmeldung = (await hoch(P, { Authorization: "" })).status;
       e.fremderPfad = (await hoch(`clips/301/${FREMD}/x.mp4`)).status;
       e.falschesFormat = (await hoch(P, { "Content-Type": "video/webm" })).status;
-      e.zuGross = (await hoch(P, { "Content-Length": "60000000" })).status;
+      e.zuGross = (await hoch(P, { "Content-Length": "120000000" })).status;   // v1051: Grenze 100 MB
       darf = { darf: false, grund: "voll" }; e.voll = (await hoch(P)).status; darf = { darf: true };
       e.hoch = (await hoch(P)).status;
       const sign = () => W.fetch(req("POST", "/sign", { h: { Authorization: "Bearer gut" }, body: JSON.stringify({ pfad: P }) }), env);
@@ -85,7 +85,7 @@ module.exports = async function (h) {
       { id: 503, typ: "training", titel: "", datum: "2026-12-14", platz_status: "abgesagt" }] : [],
     termin_media: (u) => /termin_id=in/.test(u.search) ? [{ termin_id: 501 }, { termin_id: 501 }] : [],
     termin_clip: (u) => /termin_id=in/.test(u.search) ? [{ termin_id: 501 }] : [{ id: 7, pfad: "clips/301/" + UID + "/a.mp4", dauer_s: 12, uploader: UID, created_at: "2026-12-20T10:00:00Z" }, { id: 8, pfad: "clips/301/x/b.mp4", dauer_s: 24, uploader: "andere", created_at: "2026-12-20T11:00:00Z" }],
-    rpc: { clip_darf: { darf: true, frei: 2, grund: null }, clip_anmelden: (u, q) => { rpcs.push(["an", JSON.parse(q.postData() || "{}")]); return 9; }, clip_entfernen: (u, q) => { rpcs.push(["weg", JSON.parse(q.postData() || "{}")]); return "clips/301/" + UID + "/a.mp4"; } } }) });
+    rpc: { clip_darf: { darf: true, frei: 2, max: 3, grund: null }, clip_anmelden: (u, q) => { rpcs.push(["an", JSON.parse(q.postData() || "{}")]); return 9; }, clip_entfernen: (u, q) => { rpcs.push(["weg", JSON.parse(q.postData() || "{}")]); return "clips/301/" + UID + "/a.mp4"; } } }) });
   const loeschungen = [];
   await s.page.route(/adler-clips\./, (route, req) => {
     const u = req.url();
