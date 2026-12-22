@@ -1374,7 +1374,7 @@ const KABINE_TOUR=[
   {emo:"⏰", t:"Wann ist das nächste Spiel?", sel:["#kab-countdown"],
    d:"Schau aus dem Fenster: Jeder Mond ist einmal schlafen bis zum nächsten Spiel."},
   {emo:"🪶", t:"Euer Team-Level", sel:["#kab-level"],
-   d:"Hier siehst du, wie viele Federn euer ganzes Team schon gesammelt hat. Mit jeder Feder fliegt der Adler näher ans Nest. Dort wartet das nächste Level."},
+   d:"Hier zählen alle Federn von euch zusammen. Mit jeder Feder fliegt der Adler näher ans Nest. Dort wartet das nächste Level."},
   {emo:"🎓", t:"Adler-Akademie", sel:["#kab-akademie"],
    d:"Hier lernst du. Im Unterricht mit Bildern und Fragen. Auf dem Trainingsplatz übst du mit dem Ball zu Hause. Dafür gibt es Federn 🪶."},
   {emo:"🃏", t:"Ich", sel:["#kab-tuer-ich"],
