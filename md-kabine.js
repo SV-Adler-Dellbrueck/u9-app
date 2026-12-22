@@ -1868,12 +1868,39 @@ async function adlernameElternKarte(){
   if(suche){ try{ const r=await fetch(`${SB_URL}/rest/v1/namensvorschlag?suche_id=eq.${Number(suche.id)}&spieler_id=in.(${kids.map(k=>Number(k.spieler_id)).join(",")})&select=spieler_id`,{headers:sbAuthHeaders()}); if(r.ok)rows=(await r.json())||[]; }catch(e){} }
   if(!document.getElementById("adlername-slot"))return;
   const fehlt=suche?kids.filter(k=>rows.filter(x=>Number(x.spieler_id)===Number(k.spieler_id)).length<2):[];
-  if(!suche||!fehlt.length){ slot.innerHTML=""; return; }
+  if(!suche){ await adlernameWahlKarte(slot,kids); return; }   // v1052: nach der Vorschlagsphase die Abstimmung
+  if(!fehlt.length){ slot.innerHTML=""; return; }
   const bis=new Date(suche.bis+"T12:00:00").toLocaleDateString("de-DE",{weekday:"long",day:"numeric",month:"numeric"});
   slot.innerHTML=`<div class="card" style="padding:12px 14px;border-left:4px solid #d97706">
     <div style="font-size:var(--s-karte);font-weight:900">🦅 Unser Adler braucht einen Namen!</div>
     <div style="font-size:var(--s-text);color:var(--text2);margin-top:4px;line-height:1.45">Bis ${esc(bis)} darf ${fehlt.length===1&&kids.length===1?"euer Kind":"jedes Kind"} in der Kabine zwei Namen vorschlagen – gern auch zusammen mit euch. Danach wählen die Kinder aus den sechs Finalisten.</div>
     <button type="button" class="btn btn-p" onclick="if(typeof elternKabineStart==='function')elternKabineStart();else if(typeof kabineOpen==='function')kabineOpen();" style="width:100%;min-height:52px;justify-content:center;margin-top:10px">🦅 Zur Kabine</button></div>`;
+}
+/* v1052 (Charles 22.12.2026: „Baue die Abstimmung für den Namen des Maskottchens in der Eltern-App oben als Info-Kachel ein mit
+   Verlinkung in die Kabine zur Abstimmung“): Läuft die Kabinen-Wahl, die aus der Namenssuche entstanden ist (namenssuche.wahl_id),
+   steht sie als erste Karte in „Für euch“ – mit den Namen und dem Weg in die Kabine. Haben alle eigenen Kinder abgestimmt,
+   verschwindet die Karte. */
+async function adlernameWahlKarte(slot,kids){
+  let wahl=null, meine=[];
+  try{ const r=await fetch(`${SB_URL}/rest/v1/namenssuche?wahl_id=not.is.null&select=wahl_id&order=created_at.desc&limit=1`,{headers:sbAuthHeaders()});
+    const ns=r.ok?((await r.json())||[])[0]:null;
+    if(ns){ const w=await fetch(`${SB_URL}/rest/v1/kabinen_wahl?id=eq.${Number(ns.wahl_id)}&aktiv=eq.true&select=id,frage,optionen`,{headers:sbAuthHeaders()}); if(w.ok)wahl=((await w.json())||[])[0]||null; } }catch(e){}
+  if(wahl){ try{ const r=await fetch(`${SB_URL}/rest/v1/kabinen_wahl_stimmen?wahl_id=eq.${Number(wahl.id)}&spieler_id=in.(${kids.map(k=>Number(k.spieler_id)).join(",")})&select=spieler_id`,{headers:sbAuthHeaders()}); if(r.ok)meine=(await r.json())||[]; }catch(e){} }
+  if(!document.getElementById("adlername-slot"))return;
+  const offen=wahl?kids.filter(k=>!meine.some(x=>Number(x.spieler_id)===Number(k.spieler_id))):[];
+  if(!wahl||!Array.isArray(wahl.optionen)||!offen.length){ slot.innerHTML=""; return; }
+  const namen=wahl.optionen.map(o=>`<span class="an-wahl-name" style="display:inline-block;font-size:var(--s-text);font-weight:700;background:var(--surface2);border:var(--border);border-radius:20px;padding:3px 10px;margin:4px 4px 0 0">${esc(String(o))}</span>`).join("");
+  slot.innerHTML=`<div class="card an-wahl" style="padding:12px 14px;border-left:4px solid #d97706">
+    <div style="font-size:var(--s-karte);font-weight:900">🗳️ Wie soll unser Adler heißen? Jetzt abstimmen!</div>
+    <div style="font-size:var(--s-text);color:var(--text2);margin-top:4px;line-height:1.45">${wahl.optionen.length} Namen stehen zur Wahl. ${offen.length===1&&kids.length===1?"Euer Kind hat":"Jedes Kind hat"} eine Stimme – abgestimmt wird in der Kabine, gern zusammen mit euch.</div>
+    <div style="margin-top:6px">${namen}</div>
+    <button type="button" class="btn btn-p an-wahl-knopf" onclick="adlernameZurWahl()" style="width:100%;min-height:52px;justify-content:center;margin-top:10px">🗳️ Zur Abstimmung in der Kabine</button>
+  </div>`;
+}
+/* Öffnet die Kabine und rollt zur Abstimmung, sobald sie geladen ist */
+async function adlernameZurWahl(){
+  if(typeof elternKabineStart==="function")await elternKabineStart(); else if(typeof kabineOpen==="function")kabineOpen();
+  for(let i=0;i<40;i++){ const w=document.getElementById("kab-wahl"); if(w&&w.innerHTML.trim()){ try{ w.scrollIntoView({behavior:"smooth",block:"center"}); }catch(e){} return; } await new Promise(r=>setTimeout(r,150)); }
 }
 async function kabineWahlVote(wahlId,sid,idx){
   try{
