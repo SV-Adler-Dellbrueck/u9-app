@@ -42,7 +42,7 @@ module.exports = async function (h) {
     out.da = !!s; if (!s) return out;
     out.text = txt(s); const img = s.querySelector("img.saison-adler");
     out.bild = img ? (img.complete && img.naturalWidth > 0) : false; out.src = img ? img.getAttribute("src") : "";
-    out.reihe = !!(kopf && s.getBoundingClientRect().top >= kopf.getBoundingClientRect().bottom - 1 && (!fe || fe.hidden || s.getBoundingClientRect().bottom <= fe.getBoundingClientRect().top + 1));
+    out.reihe = !!(kopf && s.getBoundingClientRect().top >= kopf.getBoundingClientRect().bottom - 1 && (!fe || fe.hidden || s.getBoundingClientRect().top >= fe.getBoundingClientRect().bottom - 1));
     const x = s.querySelector(".saison-weg"); out.x = x ? Math.round(Math.min(x.getBoundingClientRect().width, x.getBoundingClientRect().height)) : 0;
     x.click(); await w(100); out.weg = !document.querySelector("#saison-slot .saison");
     await saisonGruss([]); await w(100); out.wegNochmal = !document.querySelector("#saison-slot .saison");
@@ -65,7 +65,7 @@ module.exports = async function (h) {
     if (!r.da) probleme.push("d) kein Saison-Gruß auf der Startseite");
     else {
       if (!r.bild) probleme.push("d) Bild nicht geladen: " + r.src);
-      if (!r.reihe) probleme.push("d) Streifen steht nicht zwischen Kopf und „Für euch“");
+      if (!r.reihe) probleme.push("d) Streifen steht nicht unter „Für euch“ (seit v1054)");
       if (r.x < 44) probleme.push("d) „×“ " + r.x + " px");
       if (!r.weg || !r.wegNochmal) probleme.push(`d) ausblenden ${r.weg}, bleibt weg ${r.wegNochmal}`);
       if (/Kind [A-O]/.test(r.text)) probleme.push("d) Kindername im Gruß");

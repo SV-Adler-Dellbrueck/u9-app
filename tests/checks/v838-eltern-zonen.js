@@ -23,6 +23,7 @@ module.exports = async function (h) {
     const r = await e.page.evaluate(() => {
       if (typeof elternZonenPruefen !== "function") return { alt: true };
       const body = document.getElementById("ep-dash-body");
+      document.querySelectorAll("#termin-card .es-antwort").forEach(x => { x.hidden = false; });   // v1054: beim Training hinter „Absagen“
       const sicht = [...body.children].filter(c => c.offsetHeight > 0);
       const pos = f => sicht.findIndex(f);
       const tk = document.getElementById("termin-card"), cs = tk ? getComputedStyle(tk) : null;
@@ -45,18 +46,18 @@ module.exports = async function (h) {
   // a)
   /* seit v926 (Charles 21.11.): „📌 Für euch“ (mit „Rückmeldung fehlt“) ganz oben › Ansage › Termin-Karussell › „Neu für euch“ › Rufe;
      „Noch offen“ und die Terminliste darunter gibt es nicht mehr */
-  const folge = [a.offenKarte, a.ansage, a.termin, a.neuZone, a.rufe];
-  if (folge.some(x => x < 0) || folge.some((x, i) => i && x <= folge[i - 1]) || a.offenZone >= 0 || a.termineListe >= 0) probleme.push("a) Reihenfolge Für euch › Ansage › Termin › „Neu für euch“ › Rufe: " + JSON.stringify({ folge, offenZone: a.offenZone, liste: a.termineListe }));
-  else zeilen.push("a) Reihenfolge: Für euch (Rückmeldung fehlt) › Ansage › Termin-Karussell › „Neu für euch“");
+  const folge = [a.ansage, a.termin, a.offenKarte, a.neuZone, a.rufe]   /* v1054 (Entwurf 22.12. freigegeben): erst der Termin, dann „Für euch“ */;
+  if (folge.some(x => x < 0) || folge.some((x, i) => i && x <= folge[i - 1]) || a.offenZone >= 0 || a.termineListe >= 0) probleme.push("a) Reihenfolge Ansage › Termin › Für euch › „Neu für euch“ › Rufe: " + JSON.stringify({ folge, offenZone: a.offenZone, liste: a.termineListe }));
+  else zeilen.push("a) Reihenfolge: Ansage › Termin-Karussell › Für euch (Rückmeldung fehlt) › „Neu für euch“");
   a.zonen.forEach(z => { const k = (1.05) / (lum(z.farbe) + .05); if (z.sichtbar && k < 4.5) probleme.push(`a) Überschrift „${z.text}“ nur ${k.toFixed(1)}:1 auf Weiß`); });
   // b)
-  if (!/Gilt als zugesagt/.test(a.tkText) || /überfällig|Rückmeldung fehlt/.test(a.tkText)) probleme.push("b) Training ohne Rückmeldung: " + a.tkText.slice(0, 160));
+  if (!/Gilt als zugesagt/i.test(a.tkText) || /überfällig|Rückmeldung fehlt/.test(a.tkText)) probleme.push("b) Training ohne Rückmeldung: " + a.tkText.slice(0, 160));
   else if (a.streifen !== "1px") probleme.push("b) Training trägt einen Mahnstreifen: " + a.streifen);
   else if (a.knoepfe.length < 4 || a.knoepfe.some(x => x < 44)) probleme.push("b) Antwortknöpfe: " + a.knoepfe.join("/"));
   else if (/Training/.test(a.offenText) || !/Spielfest/.test(a.offenText) || !/Elternabend/.test(a.offenText)) probleme.push("b) „Rückmeldung fehlt“ listet: " + a.offenText.slice(0, 200));
   else zeilen.push("b) Training: „Gilt als zugesagt“, kein Streifen, vier Antwortknöpfe; offen stehen nur Spielfest und Elternabend");
   // c)
-  if (!/Rückmeldung fehlt|überfällig/.test(c.tkText) || /Gilt als zugesagt/.test(c.tkText) || c.streifen !== "4px") probleme.push(`c) Spiel ohne Rückmeldung: Streifen ${c.streifen}, Text „${c.tkText.slice(0, 120)}“`);
+  if (!/Noch keine Rückmeldung|überfällig/.test(c.tkText) || /Gilt als zugesagt/i.test(c.tkText) || c.streifen !== "4px") probleme.push(`c) Spiel ohne Rückmeldung: Streifen ${c.streifen}, Text „${c.tkText.slice(0, 120)}“`);
   else zeilen.push("c) Spiel ohne Rückmeldung: Mahnung und Farbstreifen 4 px bleiben");
   // d)
   const cz = Object.fromEntries(c.zonen.map(z => [z.id, z.sichtbar]));

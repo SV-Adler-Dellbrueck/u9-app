@@ -47,9 +47,10 @@ module.exports = async function (h) {
     const oben = document.getElementById("fuer-euch") || slot();
     const root = oben && oben.parentElement;
     const kinder = root ? [...root.children] : [];
-    const posKarte = kinder.findIndex(c => /Nächster Termin/i.test(c.innerText || ""));
-    out.vorTerminkarte = kinder.indexOf(oben) >= 0 && posKarte > kinder.indexOf(oben);
-    out.erstesKind = kinder.indexOf(oben) <= 1;
+    const posKarte = kinder.findIndex(c => c.querySelector && c.querySelector("#termin-card"));
+    /* v1054 (Entwurf freigegeben): der Termin steht im Kopf, „Für euch“ gleich darunter – die Feier ist dort die erste Karte und immer offen */
+    out.vorTerminkarte = posKarte >= 0 && kinder.slice(posKarte + 1, kinder.indexOf(oben)).every(c => c.offsetHeight === 0);
+    out.erstesKind = !!slot() && slot().parentElement.firstElementChild === slot();
     const zustand = async (name, kidsStatus) => {
       await window.__setze(name, kidsStatus); await feierObenLoad(window._elternKids); await w(400);
       return karte() ? { text: karte().innerText.replace(/\s+/g, " "), hoeheKnopf: Math.round(karte().querySelector(".feier-karte-knopf").getBoundingClientRect().height) } : null;
@@ -73,8 +74,8 @@ module.exports = async function (h) {
   if (r.alt) return h.ergebnis(titel, false, ["keine Karte „Weihnachtsfeier“ (Stand vor v830)"]);
   if (r.fehler) return h.ergebnis(titel, false, ["Fehler im Ablauf: " + r.fehler]);
   if (f.length) probleme.push("Konsole: " + f.slice(0, 2).join(" | "));
-  if (!r.vorTerminkarte) probleme.push("1) die Karte steht nicht vor der Terminkarte");
-  if (!r.erstesKind) probleme.push("1) die Karte steht nicht ganz oben");
+  if (!r.vorTerminkarte) probleme.push("1) „Für euch“ steht nicht direkt unter der Terminkarte");
+  if (!r.erstesKind) probleme.push("1) die Feier ist nicht die erste Karte");
   if (!r.a || !/Rückmeldung fehlt/i.test(r.a.text) || !/Weihnachtsfeier/.test(r.a.text) || !/Jetzt antworten/i.test(r.a.text)) probleme.push("a) keine Antwort: " + JSON.stringify(r.a));
   if (r.a && r.a.hoeheKnopf !== 56) probleme.push("a) Hauptknopf " + r.a.hoeheKnopf + " px statt 56");
   if (!r.b || !/Mitbringliste/i.test(r.b.text) || !/Mitbringliste öffnen/i.test(r.b.text)) probleme.push("b) zugesagt ohne Eintrag: " + JSON.stringify(r.b));

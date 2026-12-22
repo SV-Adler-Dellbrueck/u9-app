@@ -19,6 +19,7 @@ module.exports = async function (h) {
   await s.page.evaluate(t => { localStorage.setItem("adler_sb_auth_eltern", JSON.stringify({ access_token: t, refresh_token: "r", expires_at: Math.floor(Date.now() / 1000) + 3600 })); }, TOKEN);
   await s.page.reload({ waitUntil: "networkidle" }); await s.page.waitForTimeout(3500);
   const r = await s.page.evaluate(() => {
+    document.querySelectorAll("#termin-card .es-antwort").forEach(x => { x.hidden = false; });   /* v1054: bei gegebener Antwort hinter „Ändern“/„Absagen“ */
     const out = {}, px = v => parseFloat(v) || 0;
     const sh = document.querySelector(".schrift-hinweis"), pk = document.getElementById("push-hinweis"), tk = document.getElementById("termin-card");
     out.hinweise = { schrift: sh ? getComputedStyle(sh).borderLeftWidth : null, push: pk ? getComputedStyle(pk).borderLeftWidth : null };

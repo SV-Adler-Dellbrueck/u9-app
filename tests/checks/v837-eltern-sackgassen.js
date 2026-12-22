@@ -35,7 +35,7 @@ module.exports = async function (h) {
     // a)
     await window.__netz(false); await elternDashLoad(); await w(1500);
     const off = document.getElementById("eltern-offline");
-    out.a = { hinweis: off ? off.innerText.replace(/\s+/g, " ") : "", termin: /Nächster Termin/i.test(text()) && /16:45/.test(text()), keinKind: /keinem Kind/.test(text()), erstes: off ? body().firstElementChild === off || body().querySelector("#eltern-offline") === off : false };
+    out.a = { hinweis: off ? off.innerText.replace(/\s+/g, " ") : "", termin: /16:45/.test((document.getElementById("es-unter") || {}).textContent || "") && !!document.getElementById("termin-card"), keinKind: /keinem Kind/.test(text()), erstes: off ? body().firstElementChild === off || body().querySelector("#eltern-offline") === off : false };
     // b)
     localStorage.removeItem("adler_eltern_stand"); await elternDashLoad(); await w(600);
     const kn = [...body().querySelectorAll("button")].find(b => /Nochmal versuchen/.test(b.textContent));

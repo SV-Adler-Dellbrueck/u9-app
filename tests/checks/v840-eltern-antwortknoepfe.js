@@ -23,6 +23,7 @@ module.exports = async function (h) {
     const lies = (wurzel, sel) => [...(wurzel ? wurzel.querySelectorAll(sel) : [])].map(b => ({ t: b.textContent.trim(), h: Math.round(b.getBoundingClientRect().height), b: Math.round(b.getBoundingClientRect().width),
       p: b.getAttribute("aria-pressed"), l: b.getAttribute("aria-label") || "", zeilen: Math.round(b.getBoundingClientRect().height / parseFloat(getComputedStyle(b).lineHeight || 16)) }));
     const out = {};
+    document.querySelectorAll("#termin-card .es-antwort").forEach(x => { x.hidden = false; });   /* v1054: bei gegebener Antwort hinter „Ändern“/„Absagen“ */
     out.karte = lies(document.getElementById("termin-card"), 'button[onclick*="elternRsvp"]');
     /* seit v926 stehen die Knöpfe für weitere Termine auf den Karten im Termin-Karussell („Rückmeldung fehlt“ ist nur noch ein Hinweis) */
     out.offen = lies(document.querySelector("#tk-bahn .tk-karte-klein"), 'button[onclick^="elternRsvp("]').slice(0, 4);

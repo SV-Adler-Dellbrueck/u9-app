@@ -34,7 +34,7 @@ module.exports = async function (h) {
     const texte = [...band.querySelectorAll(".tk-countdown, .tk-titel")];
     return { zeilen: zeilen.length, zweiteMitBand: zeilen.some(z => z.querySelector(".tk-band")) || kacheln.some(k => !k.querySelector(".tk-band")),
       ring: ring ? ring.getAttribute("aria-label") : null, ringZahl: ring ? ring.textContent.replace(/\s+/g, " ").trim() : "", chip,
-      countdown: band.querySelector(".tk-countdown").textContent.trim(), text: band.innerText.replace(/\s+/g, " "),
+      countdown: band.querySelector(".tk-countdown").textContent.trim(), text: band.textContent.replace(/\s+/g, " "),
       kontrast: (() => {   // weiße Schrift gegen Grundfarbe UND beide Enden des Verlaufs – der Helfer kennt nur die Grundfarbe
         const cs = getComputedStyle(band), farben = [cs.backgroundColor].concat(cs.backgroundImage.match(/rgba?\([^)]+\)/g) || []);
         const lum = t => { const v = t.match(/\d+/g).slice(0, 3).map(x => { x /= 255; return x <= .03928 ? x / 12.92 : Math.pow((x + .055) / 1.055, 2.4); }); return .2126 * v[0] + .7152 * v[1] + .0722 * v[2]; };
@@ -53,11 +53,12 @@ module.exports = async function (h) {
     await e.page.evaluate(t => { localStorage.setItem("adler_sb_auth_eltern", JSON.stringify({ access_token: t, refresh_token: "r", expires_at: Math.floor(Date.now() / 1000) + 3600 })); }, TOKEN);
     await e.page.reload({ waitUntil: "networkidle" }); await e.page.waitForTimeout(4000);
     const r = await e.page.evaluate(() => {
+      document.querySelectorAll("#termin-card .es-antwort").forEach(x => { x.hidden = false; });   /* v1054: bei gegebener Antwort hinter „Ändern“/„Absagen“ */
       const k = document.getElementById("termin-card"), band = k && k.querySelector(".tk-band"); if (!band) return { ohneBand: true };
       const z = band.querySelector(".tk-zeichen");
-      return { zeichen: z ? z.getAttribute("aria-label") : null, countdown: band.querySelector(".tk-countdown").textContent.trim(), text: band.innerText.replace(/\s+/g, " "),
+      return { zeichen: z ? z.getAttribute("aria-label") : null, countdown: band.querySelector(".tk-countdown").textContent.trim(), text: band.textContent.replace(/\s+/g, " "),
         knoepfe: [...k.querySelectorAll("button")].filter(b => /elternRsvp/.test(b.getAttribute("onclick") || "") && b.getBoundingClientRect().height >= 44).length,
-        zeitzeile: /17:00–18:15 Uhr/.test(k.innerText), ueber: document.documentElement.scrollWidth > innerWidth + 1 };
+        zeitzeile: /17:00 bis 18:15 Uhr/.test((document.getElementById("es-unter") || k).innerText), ueber: document.documentElement.scrollWidth > innerWidth + 1 };
     });
     const f = e.fehler(); await e.schliessen(); return { r, f };
   };

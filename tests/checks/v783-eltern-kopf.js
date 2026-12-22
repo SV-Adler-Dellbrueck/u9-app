@@ -21,7 +21,7 @@ module.exports = async function (h) {
   const r = {};
   r.a1 = await ev(() => {
     const band = document.getElementById("ep-kopf"), m = document.getElementById("ep-menue"), k = document.getElementById("ep-menue-knopf");
-    const sichtbar = [...band.querySelectorAll("button")].filter(b => b.getBoundingClientRect().height > 0);
+    const sichtbar = [...band.querySelectorAll("button:not(#es-adler)")].filter(b => b.getBoundingClientRect().height > 0);
     return { sichtbar: sichtbar.map(b => b.id || b.className || b.textContent.trim()), hoehen: sichtbar.map(b => Math.round(b.getBoundingClientRect().height)), zu: m && getComputedStyle(m).display === "none", expanded: k && k.getAttribute("aria-expanded"),
       drin: ["schrift-toggle", "theme-toggle"].map(c => !!(m && (m.querySelector("." + c) || m.querySelector("#" + c)))), logout: !!(m && (/Abmelden/.test(m.textContent) || m.querySelector("#ep-konto-knopf"))) };   // seit v860 steht Abmelden unter „Mein Konto“
   });
@@ -29,7 +29,7 @@ module.exports = async function (h) {
   r.a2 = await ev(() => { const m = document.getElementById("ep-menue"); return { auf: getComputedStyle(m).display !== "none", expanded: document.getElementById("ep-menue-knopf").getAttribute("aria-expanded"), knoepfe: [...m.querySelectorAll("button")].filter(b => b.getBoundingClientRect().height >= 44).length }; });
   await ev(() => document.getElementById("ep-menue-knopf").click()); await s.page.waitForTimeout(100);
   r.a3 = await ev(() => getComputedStyle(document.getElementById("ep-menue")).display === "none");
-  r.b = await ev(() => ({ gruss: document.getElementById("ep-gruss").textContent.trim(), gruss2: document.getElementById("ep-gruss2").textContent.trim() }));
+  r.b = await ev(() => ({ gruss: document.getElementById("ep-gruss").textContent.trim(), gruss2: document.getElementById("ep-gruss2").innerText.replace(/\s+/g, " ").trim() }));
   await ev(() => { window._epPop = 1; elternDashLoad(); }); await s.page.waitForTimeout(1500);
   r.c1 = await ev(() => { const t = document.getElementById("termin-card"); return t ? { pop: t.classList.contains("ep-pop"), anim: getComputedStyle(t).animationName } : null; });
   await s.page.emulateMedia({ reducedMotion: "reduce" });
@@ -38,7 +38,7 @@ module.exports = async function (h) {
   if (r.a1.sichtbar.length !== 2 || r.a1.hoehen.some(x => x < 44) || !r.a1.zu || r.a1.expanded !== "false" || r.a1.drin.some(x => !x) || !r.a1.logout) probleme.push("a1) " + JSON.stringify(r.a1));
   if (!r.a2.auf || r.a2.expanded !== "true" || r.a2.knoepfe < 4 || !r.a3) probleme.push("a2) " + JSON.stringify({ a2: r.a2, a3: r.a3 }));
   zeilen.push(`a) im Band sichtbar: ${r.a1.sichtbar.join(" + ")} (${r.a1.hoehen.join("/")} px) · Streifen zu → auf (${r.a2.knoepfe} Knöpfe ≥ 44 px) → zu`);
-  if (!/^Hallo, Familie von Kind C$/.test(r.b.gruss) || !/^Nächstes: Training morgen$/.test(r.b.gruss2)) probleme.push("b) " + JSON.stringify(r.b));
+  if (!/^Hallo, Familie von Kind C$/.test(r.b.gruss) || !/^Morgen Training$/.test(r.b.gruss2)) probleme.push("b) " + JSON.stringify(r.b));
   zeilen.push(`b) „${r.b.gruss}“ · „${r.b.gruss2}“`);
   if (!r.c1 || !r.c1.pop || r.c1.anim !== "epPop" || r.c2 !== "none") probleme.push("c) " + JSON.stringify({ c1: r.c1, c2: r.c2 }));
   zeilen.push(`c) Pop-Klasse gesetzt, Animation ${r.c1 && r.c1.anim}; bei „reduzieren“ ${r.c2}`);
