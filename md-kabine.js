@@ -202,9 +202,10 @@ async function teamLevelLoad(elId,schmal){
       if(r.ok){total=await r.json();_teamFedern={val:total||0,at:Date.now()};}}catch(e){}
   }
   const L=teamLevelInfo(total||0);
-  if(schmal){ el.innerHTML=`<div role="group" aria-label="Team-Level" style="color:#fff">
-    <div style="display:flex;align-items:baseline;gap:8px;font-size:14px;font-weight:800"><span>Team-Level ${L.level} · ${esc(L.title)}</span><span style="margin-left:auto;font-size:13px;font-weight:700;opacity:.92;white-space:nowrap">noch ${L.need} ${XP_ICON}</span></div>
-    <div style="height:8px;background:rgba(255,255,255,.22);border-radius:6px;overflow:hidden;margin-top:5px"><div style="height:100%;width:${L.pct}%;background:#fbbf24;border-radius:6px;transition:width .6s"></div></div></div>`; return; }   // v965: eine Zeile statt Karte
+  if(schmal){ if(typeof _krStil==="function")_krStil(); const p=Math.max(0,Math.min(100,Number(L.pct)||0));
+    el.innerHTML=`<div role="group" aria-label="Team-Level" style="color:#fff;position:relative;padding-top:29px">
+    <div style="position:absolute;left:0;right:0;top:0;display:flex;font-size:var(--s-text);font-weight:800"><span>Level ${L.level} · ${esc(L.title)}</span><span style="margin-left:auto;white-space:nowrap">noch ${L.need} ${XP_ICON}</span></div>
+    <div class="kr-flug"><i style="width:${p}%"></i><img src="${typeof kfBasis==="function"?kfBasis():""}Maskottchen/varianten/adler_fliegt/adler_fliegt_klein.webp" alt="" style="left:${Math.max(7,p)}%" onerror="this.remove()"><svg viewBox="0 0 38 24" aria-hidden="true"><path d="M8 10Q19 -6 30 10Z" fill="#fff"/><path d="M1 8H37L31 23H7Z" fill="#8f5729"/><path d="M4 13H34M6 18H32" stroke="#d99b5c" stroke-width="2"/></svg></div></div>`; return; }   // v965: eine Zeile statt Karte
   el.innerHTML=`<div style="background:linear-gradient(135deg,#7c3aed,#2563eb);color:#fff;border-radius:16px;padding:14px 16px">
     <div style="display:flex;align-items:center;gap:10px"><span style="font-size:26px">🦅</span>
       <div style="flex:1;min-width:0"><div style="font-size:13px;opacity:.9;font-weight:700">Team-Level ${L.level}</div>
@@ -1154,26 +1155,21 @@ function kabineBrett(){
 }
 /* v962: die Akademie-Karte der Kabine – Adler, zwei große Wege (Unterricht, Trainingsplatz), darunter der Abzeichen-Stand. */
 function kabineAkademieHtml(){
-  const bild=(typeof schuleLehrerBild==="function")?((typeof kfBasis==="function"?kfBasis():"")+schuleLehrerBild("winkt")):"";
-  const weg=(mode,emo,t,s)=>`<button type="button" class="kab-ak-weg" onclick="kabineQuiz('${mode}')" style="border:1px solid rgba(255,255,255,.35);border-radius:18px;background:rgba(0,0,0,.2);color:#fff;font-family:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:104px;padding:10px 6px"><span aria-hidden="true" style="font-size:var(--s-seite);line-height:1">${emo}</span><span style="font-size:var(--s-karte);font-weight:900">${t}</span><span style="font-size:var(--s-text);opacity:.92">${s}</span></button>`;
-  return `<section id="kab-akademie" aria-label="Adler-Akademie" style="margin:2px 16px 10px;border-radius:24px;background:linear-gradient(150deg,#047857,#065f46);border:1px solid rgba(255,255,255,.22);padding:14px">
-    <button type="button" onclick="kabineQuiz('schule')" style="display:flex;gap:12px;align-items:center;width:100%;border:none;background:none;color:#fff;font-family:inherit;text-align:left;cursor:pointer;padding:0;min-height:64px">
-      <span aria-hidden="true" style="flex:none;width:68px;height:76px;border-radius:18px;background:radial-gradient(circle at 50% 35%,#fff,#d1fae5 70%);display:flex;align-items:flex-end;justify-content:center;overflow:hidden">${bild?`<img src="${bild}" alt="" style="width:100%;height:100%;object-fit:contain;object-position:50% 100%" onerror="this.outerHTML='<span style=&quot;font-size:40px&quot;>🦅</span>'">`:`<span style="font-size:40px">🦅</span>`}</span>
-      <span style="flex:1;min-width:0"><span style="display:block;font-size:var(--s-seite);font-weight:900">🎓 Adler-Akademie</span>
-      <span style="display:block;font-size:var(--s-karte);opacity:.95">Lernen mit dem Kopf und mit dem Ball.</span>
-      <span id="kab-ak-stand" style="display:inline-block;margin-top:4px;font-size:var(--s-text);font-weight:800;background:rgba(0,0,0,.22);border-radius:999px;padding:2px 10px">Federn sammeln 🪶</span></span>
-      <span aria-hidden="true" style="font-size:var(--s-seite);opacity:.85">›</span>
-    </button>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px">
-      ${weg("theorie","📚","Unterricht","Bilder und Fragen")}${weg("praxis","⚽","Trainingsplatz","Üben mit dem Ball")}
-    </div></section>`;
+  const weg=(mode,t)=>`<button type="button" class="kab-ak-weg kr-kreide" onclick="kabineQuiz('${mode}')">${t}</button>`;
+  return `<section id="kab-akademie" class="kr-tafel" aria-label="Adler-Akademie">
+    <button type="button" class="kr-tafel-kopf" onclick="kabineQuiz('schule')">
+      <svg viewBox="0 0 140 30" aria-hidden="true"><g fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="16" r="6"/><path class="kr-lauf" d="M22 13q18 -14 36 2t36 0" stroke-dasharray="6 6"/><path d="M106 10l10 10m0-10l-10 10"/></g></svg>
+      <span class="kr-gross">Akademie</span><span id="kab-ak-stand">Federn sammeln 🪶</span></button>
+    ${weg("theorie","Unterricht")}${weg("praxis","Trainingsplatz")}</section>`;
 }
 async function kabineAkademieStand(){
   const kids=window._elternKids||[]; if(kids.length!==1||typeof abzeichenStandLaden!=="function")return;
   try{
     const st=await abzeichenStandLaden(kids[0].spieler_id), el=document.getElementById("kab-ak-stand"); if(!el||!st)return;
     const br=abzeichenBronzeZahl(st), si=st.silber.size;
-    el.textContent=`🥉 ${br}/9 Bronze`+(si||br>=ABZ_SILBER_AB?` · 🥈 ${si}/10 Silber`:"");
+    const siMax=(typeof TECHNIK_SILBER!=="undefined"&&TECHNIK_SILBER.length)||11;   // v1053: Zahl aus der Liste (stand noch auf 10)
+    el.textContent=`🥉 ${br}/9 Bronze`+(si||br>=ABZ_SILBER_AB?` · 🥈 ${si}/${siMax} Silber`:"");
+    const regal=document.getElementById("kr-regal"); if(regal)regal.innerHTML=_krMedaillen(br,9,"#b4692b","#7c4315")+(si||br>=ABZ_SILBER_AB?_krMedaillen(si,siMax,"#f4f7fb","#5d6f8d"):"");
   }catch(e){}
 }
 /* v965 · Charles 24.11.: „Können wir die Kabine neu sortieren und aufräumen? Es sind mittlerweile viele gute Funktionen drin.
@@ -1182,41 +1178,135 @@ async function kabineAkademieStand(){
    fällt weg. Ungenutztes bleibt (Charles: „Behalten, hinten einsortiert“). Zurück aus einer Funktion führt in ihre Tür,
    Zurück aus der Tür auf die Startseite. */
 const KAB_TUEREN={
-  ich:{emo:"🃏",t:"Ich",kurz:"Karte, Lob, Stärken",c1:"rgba(168,85,247,.55)",c2:"rgba(124,58,237,.35)",kacheln:[
+  ich:{emo:"🃏",t:"Ich",kurz:"Karte, Lob, Stärken",f:"#e9eef7",s:"#0f1f3d",kacheln:[
     ["kabineMyCard()","🃏","Meine Karte",true],
     ["kabineLobWahl()","🎧","Lob vom Trainer"],["kabineStaerken()","💪","Meine Stärken"],
     ["kabineRollen()","🎽","Wo spiele ich?"],["kabineMission()","⭐","Meine Mission"],
     ["kabineAlbum()","📖","Sammelalbum",true]]},
-  team:{emo:"🤝",t:"Unser Team",kurz:"Regeln, Missionen, Komplimente",c1:"rgba(16,185,129,.55)",c2:"rgba(4,120,87,.35)",kacheln:[
+  team:{emo:"🤝",t:"Unser Team",kurz:"Regeln, Missionen, Komplimente",f:"#f5c542",s:"#0f1f3d",kacheln:[
     ["kabineCodex()","🤝","Unsere Regeln",true],
     ["kabineShowQuests()","🏆","Team-Missionen"],["kabineKudos()","👏","Kompliment schenken"],
     ["kabineShowGallery()","🖼️","Team-Galerie"],["kabineHype()","🎵","Kabinen-Hype"]]},
-  machen:{emo:"✏️",t:"Selber machen",kurz:"Taktikbrett, Reporter, Nest",c1:"rgba(14,165,233,.42)",c2:"rgba(3,105,161,.42)",kacheln:[
+  machen:{emo:"✏️",t:"Selber machen",kurz:"Taktikbrett, Reporter, Nest",f:"#6f421d",s:"#ffffff",kacheln:[
     ["kabineBrett()","✏️","Mein Taktikbrett",true],
     ["kabineReporter()","🎙️","Kabinen-Reporter"],["if(typeof nestOpen==='function')nestOpen(null,{kind:true})","🪺","Adler Nest"],
     ["if(typeof kabineMeinTraining==='function')kabineMeinTraining()","📋","Mein Training",true]]}
 };
-function _kabKachel(fn,emo,label,c1,c2,full){
-  return `<button type="button" onclick="${fn}" style="${full?"grid-column:1/-1;":""}border:1px solid rgba(255,255,255,.16);border-radius:22px;background:linear-gradient(135deg,${c1},${c2});color:#fff;font-family:inherit;cursor:pointer;display:flex;${full?"align-items:center;justify-content:center;gap:12px;min-height:96px":"flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:116px;padding:8px"};font-size:17px;font-weight:800;text-align:center"><span aria-hidden="true" style="font-size:${full?36:40}px">${emo}</span>${label}</button>`;
+function _kabKachel(fn,emo,label,T,full){
+  return `<button type="button" class="kr-kachel${full?" kr-breit":""}" onclick="${fn}" style="background:${T.f};color:${T.s}"><span aria-hidden="true" class="kr-emo">${emo}</span><span>${label}</span></button>`;
 }
-function _kabTuerKnopf(id,voll){
-  const T=KAB_TUEREN[id];
-  return `<button type="button" id="kab-tuer-${id}" onclick="kabineTuer('${id}')" style="${voll?"grid-column:1/-1;flex-direction:row;gap:14px;min-height:96px;":"flex-direction:column;gap:6px;min-height:124px;"}position:relative;border:1px solid rgba(255,255,255,.18);border-radius:22px;background:linear-gradient(135deg,${T.c1},${T.c2});color:#fff;font-family:inherit;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:10px;text-align:center">
-    <span aria-hidden="true" style="font-size:${voll?38:44}px;line-height:1">${T.emo}</span>
-    <span style="display:flex;flex-direction:column;gap:2px"><span style="font-size:19px;font-weight:900">${T.t}</span><span style="font-size:13px;font-weight:600;opacity:.92">${T.kurz}</span></span></button>`;
+/* v1053 · Charles 22.12.2026 („Optimiere die komplette Optik … einzigartig, mit viel Liebe zum Detail“, Entwurf „Ja, so bauen“):
+   Die Kabine ist ein gezeichneter Raum, die Gegenstände sind die Türen. Fenster = Countdown (je Nacht ein Mond, draußen Tag oder
+   Nacht, im Winter Schnee), Adler auf der Leine = Team-Level, Spind mit der eigenen Nummer = „Ich“ (auf dem Regal die echten
+   Abzeichen), Tafel = Akademie, Wimpel = „Unser Team“, Bank = „Selber machen“. Flächig gezeichnet, ohne Glanz und Verläufe
+   (Beschluss 04.11.2026); Bewegung nur ohne „Bewegung reduzieren“. Alle Kennungen und Wege bleiben wie in v965. */
+function _krStil(){
+  if(!document.getElementById("nest-schrift")){ const l=document.createElement("link"); l.id="nest-schrift"; l.rel="stylesheet"; l.href="vendor/barlow.css"; document.head.appendChild(l); }
+  if(document.getElementById("kr-stil"))return;
+  const st=document.createElement("style"); st.id="kr-stil";
+  st.textContent=`.kr-raum{flex:1;overflow-y:auto;background:#1f4fb3;color:#fff;display:flex;flex-direction:column}
+.kr-raum>*{flex-shrink:0}
+.kr-raum button{font-family:inherit;cursor:pointer}
+.kr-gross{display:block;font-family:'Barlow Condensed',Inter,sans-serif;font-weight:800;font-size:calc(var(--s-seite)*1.24);line-height:1.02}
+.kr-kopf{display:flex;align-items:center;gap:10px;padding:12px 16px 10px;background:#173e90}
+.kr-kopf h1{flex:1;margin:0}
+.kr-kopf button{flex:none;min-height:44px;padding:6px 14px;border:1.5px solid #fff;border-radius:22px;background:transparent;color:#fff;font-size:var(--s-text);font-weight:800}
+.kr-fenster{margin:12px 16px 10px;border:8px solid #fff;border-radius:16px;overflow:hidden;position:relative;min-height:112px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:8px 10px 30px;color:#fff}
+.kr-fenster>svg{position:absolute;left:0;right:0;bottom:0;width:100%;height:34px}
+.kr-fenster>div{position:relative}
+.kr-fenster .kr-monde{display:flex;gap:6px;height:18px;margin-bottom:3px}
+.kr-fenster .kr-monde svg{width:16px;height:18px;animation:kr-auf .5s backwards}
+.kr-fenster small{font-size:var(--s-text);font-weight:600}
+.kr-flug{position:relative;height:14px;margin:0 34px 4px 0;border-radius:8px;background:#173e90}
+.kr-flug i{display:block;height:100%;border-radius:8px;background:#f5c542;animation:kr-weit .9s ease-out}
+.kr-flug img{position:absolute;bottom:-9px;width:46px;margin-left:-24px;animation:kr-schweb 4s ease-in-out infinite}
+.kr-flug svg{position:absolute;right:-34px;bottom:-3px;width:38px;height:24px}
+.kr-dinge{display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:4px 16px 0}
+#kab-tueren{display:contents}
+#kab-tuer-ich{grid-column:1;grid-row:1/span 2;position:relative;border:8px solid #e9eef7;border-radius:12px;background:#c3cfe3;color:#0f1f3d;padding:8px 4px 10px;display:flex;flex-direction:column;align-items:center;min-height:280px}
+#kr-regal{align-self:stretch;min-height:44px;border-bottom:6px solid #7f91b0;display:flex;flex-direction:column;justify-content:flex-end;gap:2px;padding:0 4px 3px}
+#kr-regal svg{display:block;width:100%;height:18px}
+#kab-tuer-ich>svg{flex:1;width:100%;min-height:150px;max-height:230px}
+#kab-tuer-ich small,#kab-tuer-team small,#kab-tuer-machen small{font-size:var(--s-text);font-weight:600;line-height:1.25}
+.kr-tafel{grid-column:2;grid-row:1;border:7px solid #7a4a22;border-radius:10px;background:#1d5a43;padding:8px;display:flex;flex-direction:column;gap:8px}
+.kr-tafel-kopf{border:0;background:none;color:#fff;padding:0;text-align:center}
+.kr-tafel-kopf svg{width:100%;height:28px}
+#kab-ak-stand{display:block;font-size:var(--s-text);font-weight:600;margin-top:2px}
+.kr-kreide{min-height:48px;border:2px dashed #fff;border-radius:10px;background:transparent;color:#fff;font-size:var(--s-text);font-weight:800;padding:4px}
+#kab-tuer-team{grid-column:2;grid-row:2;border:0;background:#f5c542;color:#0f1f3d;padding:20px 6px 44px;min-height:140px;border-top:12px solid #d99b1c;clip-path:polygon(0 0,100% 0,100% calc(100% - 34px),50% 100%,0 calc(100% - 34px))}
+.kr-boden{flex:1;margin-top:-30px;padding:0 16px 8px;pointer-events:none;background:linear-gradient(transparent 40px,#8f5729 40px,#8f5729 43px,#a96a38 43px);display:flex;align-items:flex-end;min-height:158px}
+.kr-boden button{pointer-events:auto}
+#kab-tuer-seite .kr-boden{flex:none;margin-top:auto;background:linear-gradient(transparent 92px,#8f5729 92px,#8f5729 95px,#a96a38 95px)}
+.kr-boden #kr-adler{flex:none;color:#fff;width:106px;height:138px;border:0;background:none;padding:0;position:relative;z-index:1}
+#kr-adler img{width:100%;height:100%;object-fit:contain;object-position:50% 100%;transform-origin:50% 100%}
+#kr-adler.kr-hopp img{animation:kr-hopp .7s}
+#kab-tuer-machen{flex:1;margin-left:-14px;align-self:flex-end;margin-bottom:14px;border:0;background:#6f421d;color:#fff;border-top:14px solid #e2a468;border-radius:8px 8px 4px 4px;min-height:92px;padding:8px 12px 10px 24px;text-align:left;position:relative}
+.kr-bank{flex:1;height:34px;margin:0 0 14px -14px;border-radius:8px 8px 4px 4px;background:linear-gradient(#e2a468 14px,#6f421d 14px)}
+#kr-sagt{position:absolute;left:92px;bottom:122px;right:0;max-width:220px;background:#fff;color:#0f1f3d;border-radius:14px;padding:8px 12px;font-size:var(--s-text);font-weight:700;text-align:left;z-index:2}
+.kr-raus{border:0;background:#a96a38;padding:0 16px 14px}
+.kr-raus button{font-family:inherit;cursor:pointer;width:100%;min-height:48px;border:0;border-radius:14px;background:#6f421d;color:#fff;font-size:var(--s-text);font-weight:600}
+.kr-kachel{border:0;border-radius:18px;min-height:116px;padding:12px 8px;font-size:var(--s-karte);font-weight:800;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center}
+.kr-kachel.kr-breit{grid-column:1/-1;flex-direction:row;gap:14px;min-height:96px}
+.kr-emo{font-size:calc(var(--s-seite)*1.7);line-height:1}
+.kr-raum button:active{transform:scale(.97)}
+.kr-raum button:focus-visible{outline:4px solid #ffd66b;outline-offset:2px}
+@keyframes kr-schweb{50%{transform:translateY(-5px) rotate(-2deg)}}
+@keyframes kr-weit{from{width:0}}
+@keyframes kr-auf{from{opacity:0;transform:translateY(8px)}}
+@keyframes kr-hopp{30%{transform:scale(1.06,.9)}60%{transform:translateY(-26px) rotate(5deg)}}
+@media (prefers-reduced-motion:reduce){.kr-raum *{animation:none!important;transition:none!important}}`;
+  document.head.appendChild(st);
+}
+function _krMedaillen(n,von,farbe,rand){
+  const b=14; return `<svg viewBox="0 0 ${von*b} 16" aria-hidden="true">${Array.from({length:von},(_,i)=>`<circle cx="${i*b+7}" cy="9" r="5" fill="${i<n?farbe:"none"}" stroke="${i<n?rand:"#6b7d9c"}" stroke-width="1.4"${i<n?"":' stroke-dasharray="2 2"'}/>`).join("")}</svg>`;
+}
+function _krTrikot(x,nr,s){
+  return `<g transform="translate(${x},78) scale(${s})"><path d="M0 -26V-36M-15 -22L0 -31L15 -22" fill="none" stroke="#40506e" stroke-width="2"/><path d="M-14 -20L-6 -24Q0 -19 6 -24L14 -20L23 -9L15 -1L12 -4V24H-12V-4L-15 -1L-23 -9Z" fill="#1a56db" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/><text y="13" text-anchor="middle" font-family="Barlow Condensed,sans-serif" font-weight="800" font-size="22" fill="#fff">${esc(nr==null?"":String(nr))}</text></g>`;
+}
+/* Der Adler auf der Bank trägt, was zur Jahreszeit passt (Maskottchen/README.md) */
+function _krAdlerBild(){
+  const m=new Date().getMonth()+1, t=new Date().getDate(), v=(m===11&&t>=15)||m===12||(m===1&&t<=6)?"weihnachtsmuetze":m<=2?"vereinsmuetze":m<=5?"bluete":m<=8?"sonnenbrille":"schal";
+  return `${typeof kfBasis==="function"?kfBasis():""}Maskottchen/varianten/adler_winkt_${v}/adler_winkt_${v}_klein.webp`;
+}
+const KR_SPRUECHE=["Schön, dass du da bist!","Kopf hoch, Flügel auf!","Fehler? Gehören dazu!","Heute schon gedribbelt?","Zusammen fliegen wir höher!"];
+let _krSpruch=-1;
+function krAdlerTipp(){
+  const k=document.getElementById("kr-adler"); if(!k)return;
+  k.classList.remove("kr-hopp"); void k.offsetWidth; k.classList.add("kr-hopp");
+  _krSpruch=(_krSpruch+1)%KR_SPRUECHE.length;
+  let b=document.getElementById("kr-sagt"); if(!b){ b=document.createElement("div"); b.id="kr-sagt"; b.setAttribute("role","status"); k.parentNode.appendChild(b); }
+  b.textContent=KR_SPRUECHE[_krSpruch]; clearTimeout(window._krWeg); window._krWeg=setTimeout(()=>b.remove(),3500);
+}
+/* Fenster: der Blick nach draußen. nachts dunkel, tags hell, Dezember bis Februar mit Schnee. */
+function _krFenster(innen,monde){
+  const h=new Date().getHours(), m=new Date().getMonth(), schnee=m===11||m<2, himmel=h>=20||h<6?"#14235a":h<9||h>=17?"#3b4a9c":"#1d63c4", wiese=schnee?"#eaf3ff":"#2f8f5b", tor=schnee?"#5d6f8d":"#fff";
+  return `<div class="kr-fenster" style="background:${himmel}"><svg viewBox="0 0 340 34" preserveAspectRatio="none" aria-hidden="true"><path d="M0 16Q90 4 180 14T340 8V34H0Z" fill="${wiese}"/><path d="M40 16V1H76V14" fill="none" stroke="${tor}" stroke-width="2.4"/></svg>
+    ${monde?`<div class="kr-monde" aria-hidden="true">${Array.from({length:monde},(_,i)=>`<svg viewBox="0 0 16 18" style="animation-delay:${i*90}ms"><path d="M11 1A8 8 0 1 0 15 13A7 7 0 0 1 11 1Z" fill="#ffd66b"/></svg>`).join("")}</div>`:""}<div>${innen}</div></div>`;
+}
+function _kabTuerKnopf(id){
+  const T=KAB_TUEREN[id], text=`<span class="kr-gross">${T.t}</span><small>${T.kurz}</small>`;
+  if(id==="ich"){
+    const kids=(window._elternKids||[]).slice(0,2), nr=k=>k&&k.kader?k.kader.nr:null;
+    return `<button type="button" id="kab-tuer-ich" onclick="kabineTuer('ich')"><span id="kr-regal"></span>
+      <svg viewBox="0 0 120 142" aria-hidden="true">${kids.length>1?_krTrikot(34,nr(kids[0]),1.15)+_krTrikot(86,nr(kids[1]),1.15):_krTrikot(60,nr(kids[0]),1.95)}</svg>${text}</button>`;
+  }
+  return `<button type="button" id="kab-tuer-${id}" onclick="kabineTuer('${id}')">${text}</button>`;
 }
 function kabineTuer(id){
   const T=KAB_TUEREN[id], b=document.getElementById("kabine-body"); if(!T||!b)return;
   window._kabTuer=id; kabSubMark();
-  b.innerHTML=`<div id="kab-tuer-seite" style="flex:1;overflow-y:auto">
+  _krStil();
+  b.innerHTML=`<div id="kab-tuer-seite" class="kr-raum">
     <div style="display:flex;align-items:center;gap:10px;padding:14px 16px 8px">
       <button type="button" onclick="kabineHome(true)" aria-label="Zurück zur Kabine" style="background:rgba(255,255,255,.15);border:none;color:#fff;width:44px;height:44px;border-radius:50%;font-size:20px;cursor:pointer">←</button>
-      <h2 style="margin:0;font-size:var(--s-seite);font-weight:900"><span aria-hidden="true">${T.emo}</span> ${T.t}</h2>
+      <h2 class="kr-gross" style="margin:0">${T.t}</h2>
     </div>
     ${id==="team"?`<div id="kab-arena" style="padding:0 16px 6px"></div>`:""}
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:6px 16px 20px">
-      ${T.kacheln.map(k=>_kabKachel(k[0],k[1],k[2],T.c1,T.c2,!!k[3])).join("")}
-    </div></div>`;
+      ${T.kacheln.map(k=>_kabKachel(k[0],k[1],k[2],T,!!k[3])).join("")}
+    </div>
+    <div class="kr-boden" style="position:relative"><button type="button" id="kr-adler" aria-label="Den Adler antippen"><img src="${_krAdlerBild()}" alt="" onerror="this.parentNode.remove()"></button><span class="kr-bank" aria-hidden="true"></span></div></div>`;
+  const ad=document.getElementById("kr-adler"); if(ad)ad.onclick=krAdlerTipp;
   if(id==="team"&&typeof arenaKabineLoad==="function")arenaKabineLoad("kab-arena");   // C3: Schlachtruf und Einlauf-Song gehören zum Team
   if(id==="ich")lobNeuLaden();
 }
@@ -1241,26 +1331,22 @@ function kabineHome(ganz){
   if(ganz!==true&&window._kabTuer&&KAB_TUEREN[window._kabTuer]&&!document.getElementById("kab-tuer-seite")){ kabineTuer(window._kabTuer); return; }  // v965: aus der Funktion zurück in ihre Tür
   window._kabTuer=null;
   const b=document.getElementById("kabine-body"); if(!b)return;
+  _krStil();
   b.innerHTML=`
-    <div style="flex:1;overflow-y:auto">
-    <div style="display:flex;align-items:center;gap:10px;padding:14px 16px 6px">
-      <div style="flex:1;min-width:0"><div style="font-size:var(--s-seite);font-weight:900">🦅 Die Kabine</div>
-      <div style="font-size:var(--s-klein);opacity:.85">Adler U9</div></div>
-      <button id="kab-hilfe" onclick="kabineTourStart()" aria-label="Zeig mir die Kabine" style="flex:none;min-height:44px;padding:6px 14px;border:1px solid rgba(255,255,255,.45);border-radius:22px;background:rgba(255,255,255,.12);color:#fff;font-family:inherit;font-size:var(--s-text);font-weight:800;cursor:pointer">❓ Zeig mir alles</button>
-    </div>
-    <div id="kab-level" style="padding:0 16px 8px"></div>
+    <div class="kr-raum">
+    <div class="kr-kopf"><h1 class="kr-gross">Die Kabine</h1>
+      <button id="kab-hilfe" onclick="kabineTourStart()" aria-label="Zeig mir die Kabine">Zeig mir alles</button></div>
     <div id="kab-heute">
       <div id="kab-lob"></div><div id="kab-countdown"></div><div id="kab-nest-hinweis"></div><div id="kab-reveal"></div>
       <div id="kab-pack"></div><div id="kab-post"></div><div id="kab-name"></div><div id="kab-wahl"></div><div id="kab-milestone"></div>
     </div>
     <div id="kab-zeit"></div>
     <!-- Stimmungs-Check („Wie war das Training?") vorerst ausgeblendet (PO) -->
-    ${kabineAkademieHtml()}
-    <div id="kab-tueren" style="display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:4px 16px 16px">
-      ${_kabTuerKnopf("ich")}${_kabTuerKnopf("team")}${_kabTuerKnopf("machen",true)}
+    <div id="kab-level" style="padding:0 16px 10px"></div>
+    <div class="kr-dinge">${kabineAkademieHtml()}<div id="kab-tueren">${_kabTuerKnopf("ich")}${_kabTuerKnopf("team")}</div></div>
+    <div class="kr-boden" style="position:relative"><button type="button" id="kr-adler" onclick="krAdlerTipp()" aria-label="Den Adler antippen"><img src="${_krAdlerBild()}" alt="" onerror="this.parentNode.remove()"></button>${_kabTuerKnopf("machen")}</div>
     </div>
-    </div>
-    ${window._kindGeraetModus?"":`<button onclick="kabineExit()" style="margin:0 16px 18px;padding:12px;border:none;border-radius:14px;background:rgba(0,0,0,.25);color:#fff;font-family:inherit;font-size:14px;cursor:pointer">🔒 Für Erwachsene: Kabine verlassen</button>`}`;
+    ${window._kindGeraetModus?"":`<div class="kr-raus"><button onclick="kabineExit()">🔒 Für Erwachsene: Kabine verlassen</button></div>`}`;
   try{ const box=document.getElementById("kab-heute"); if(box&&typeof MutationObserver==="function"){ let t=null; new MutationObserver(()=>{ clearTimeout(t); t=setTimeout(kabHeuteBegrenzen,60); }).observe(box,{childList:true,subtree:true}); } }catch(e){}
   kabineAkademieStand();                                        // v962: Abzeichen-Stand auf der Akademie-Karte
   teamLevelLoad("kab-level",true);                             // C1: Team-Level (v965: schmal)
@@ -1286,19 +1372,19 @@ const KABINE_TOUR=[
   {emo:"🦅", t:"Hallo, Adler!", sel:["#kab-hilfe"],
    d:"Das hier ist deine Kabine. Ich zeige dir kurz, was du hier alles machen kannst."},
   {emo:"⏰", t:"Wann ist das nächste Spiel?", sel:["#kab-countdown"],
-   d:"Hier siehst du, wie oft du noch schlafen musst bis zum nächsten Spiel."},
+   d:"Schau aus dem Fenster: Jeder Mond ist einmal schlafen bis zum nächsten Spiel."},
   {emo:"🪶", t:"Euer Team-Level", sel:["#kab-level"],
-   d:"Hier siehst du, wie viele Federn euer ganzes Team schon gesammelt hat. Jede Feder bringt euch zum nächsten Level."},
+   d:"Hier zählen alle Federn von euch zusammen. Mit jeder Feder fliegt der Adler näher ans Nest. Dort wartet das nächste Level."},
   {emo:"🎓", t:"Adler-Akademie", sel:["#kab-akademie"],
    d:"Hier lernst du. Im Unterricht mit Bildern und Fragen. Auf dem Trainingsplatz übst du mit dem Ball zu Hause. Dafür gibt es Federn 🪶."},
   {emo:"🃏", t:"Ich", sel:["#kab-tuer-ich"],
-   d:"Hinter dieser Tür ist alles über dich: deine Spielerkarte, das Lob vom Trainer, deine Stärken und dein Sammelalbum."},
+   d:"Das ist dein Spind. Hier ist alles über dich: deine Spielerkarte, das Lob vom Trainer, deine Stärken und dein Sammelalbum."},
   {emo:"🤝", t:"Unser Team", sel:["#kab-tuer-team"],
-   d:"Hier sind eure Regeln, die Team-Missionen und die Komplimente. Sag einem Mitspieler, was er toll gemacht hat!"},
+   d:"Im Wimpel sind eure Regeln, die Team-Missionen und die Komplimente. Sag einem Mitspieler, was er toll gemacht hat!"},
   {emo:"✏️", t:"Selber machen", sel:["#kab-tuer-machen"],
-   d:"Hier machst du selbst etwas: Aufstellungen auf dem Taktikbrett, ein Interview als Reporter oder du liest das Adler Nest."},
+   d:"Auf der Bank machst du selbst etwas: Aufstellungen auf dem Taktikbrett, ein Interview als Reporter oder du liest das Adler Nest."},
   {emo:"⚽", t:"Viel Spaß!", sel:["#kab-hilfe"],
-   d:"Wenn du etwas vergessen hast: Tipp auf „❓ Zeig mir alles“. Und jetzt: Los geht's!"},
+   d:"Wenn du etwas vergessen hast: Tipp auf „Zeig mir alles“. Und tipp mal auf den Adler! Und jetzt: Los geht's!"},
 ];
 function kabineTourMaybe(){
   if(!document.getElementById("kab-hilfe"))return;          // nur auf der Startseite der Kabine
@@ -1363,10 +1449,7 @@ async function kabineCountdownLoad(){
   const vorbei=days<=0&&_kabSpieltagVorbei(t);   // v731
   const label=vorbei?"Heute war Spieltag! 🦅":days<=0?"Heute ist Spieltag! 🔥":days===1?"Morgen ist Spieltag! 🔥":`Noch ${days}× schlafen bis zum Spiel!`;
   const mut=vorbei?KAB_NACH_SPIEL[[...String(t.datum)].reduce((a,c)=>a+c.charCodeAt(0),0)%KAB_NACH_SPIEL.length]:"";
-  el.innerHTML=`<div style="margin:2px 16px 8px;background:rgba(255,255,255,.14);border-radius:16px;padding:12px;text-align:center;color:#fff">
-    <div style="font-size:15px;font-weight:900">⚽ ${label}</div>
-    <div style="font-size:12px;opacity:.85;margin-top:2px">${t.typ==="turnier"?"🏆 Turnier":"gegen "+esc(t.gegner||t.titel||"?")} · ${["So","Mo","Di","Mi","Do","Fr","Sa"][d.getDay()]}, ${d.toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit"})}</div>${mut?`<div class="kab-nach-spiel" style="font-size:13px;font-weight:700;margin-top:8px;line-height:1.4">${mut}</div>`:""}
-  </div>`;
+  el.innerHTML=_krFenster(`<span class="kr-gross">${label}</span><small>${t.typ==="turnier"?"🏆 Turnier":"gegen "+esc(t.gegner||t.titel||"?")} · ${["So","Mo","Di","Mi","Do","Fr","Sa"][d.getDay()]}, ${d.toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit"})}</small>${mut?`<div class="kab-nach-spiel" style="font-size:13px;font-weight:700;margin-top:8px;line-height:1.4">${mut}</div>`:""}`,days>0&&days<=10?days:0);
 }
 /* H4 – Rollen-Reveal: hat der Trainer für HEUTE eine Aufstellung gespeichert, darf das Kind
    seine Rolle in der Kabine „aufdecken" (RPC kind_rolle_heute, weil aufstellungen trainer-only ist). */

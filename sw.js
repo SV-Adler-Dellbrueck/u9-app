@@ -1,4 +1,4 @@
-const CACHE="u9i-adler-v1052";
+const CACHE="u9i-adler-v1053";
 const PRECACHE=[
   "./",
   "./index.html",
@@ -70,6 +70,7 @@ const PRECACHE=[
   "./Maskottchen/varianten/adler_winkt_sonnenbrille/adler_winkt_sonnenbrille_klein.webp",
   "./Maskottchen/varianten/adler_winkt_schal/adler_winkt_schal_klein.webp",
   "./Maskottchen/varianten/adler_winkt_vereinsmuetze/adler_winkt_vereinsmuetze_klein.webp",
+  "./Maskottchen/varianten/adler_fliegt/adler_fliegt_klein.webp",   // v1053: der Adler auf der Team-Level-Leiste der Kabine
   "./badge-adler.png",   // v671: Adler weiß auf transparent – Symbol in der Statusleiste bei Push
   "./icon-trainer.png",
   "./icon-trainer-maskable.png",
@@ -110,7 +111,7 @@ const PRECACHE=[
    neu gefüllt. Nicht von Hand setzen – node tools/fest-cache.js --schreiben; der Prüflauf wird
    rot, wenn Name und Inhalt nicht zusammenpassen. Der Name darf nicht mit dem des Versionscaches
    beginnen: die Versionsanzeige liest die Cache-Namen. */
-const FEST_CACHE="adler-fest-a3a30420";
+const FEST_CACHE="adler-fest-59d6f745";
 const istFest=u=>/^\.\/vendor\/|\.(png|webp)$/.test(u);   // v938: auch die Maskottchen-Bilder (webp)
 // Adressen der festen Dateien – erst beim ersten Abruf gebildet, nicht beim Laden der Datei
 let _festAdressen=null;
