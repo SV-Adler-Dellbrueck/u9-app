@@ -60,14 +60,19 @@ html[data-theme="dark"] #es-leiste button[aria-current],html[data-theme="dark"] 
   document.head.appendChild(st);
 }
 /* ── Szene ── */
+/* Blick von der Seitenlinie: Mittellinie senkrecht, Tore links und rechts auf den kurzen Seiten (Charles 22.12.: standen erst an der langen Seite) */
+function esFeld(farbe){
+  const seite=`<path d="M93 254H130L116 292H74" fill="none" stroke="#fff" stroke-width="2"/><g class="es-tor" fill="none" stroke-linejoin="round"><path d="M91 235 76 240V262L91 258M80 253 62 259V285L80 280M76 240 62 259M76 262 62 285M71 247V270M66 253V278M76 251 62 272" stroke="#5f7ba6" stroke-width="1.2"/><path d="M91 258V235L80 253V280" stroke="#26364f" stroke-width="6"/><path d="M91 258V235L80 253V280" stroke="#fff" stroke-width="3.4"/></g>`;
+  return `<path d="M95 250H295L335 330H55Z" fill="${farbe}" stroke="#fff" stroke-width="2"/><path d="M195 250V330" stroke="#fff" stroke-width="2"/><ellipse cx="195" cy="276" rx="34" ry="12" fill="none" stroke="#fff" stroke-width="2"/>${seite}<g transform="translate(390,0) scale(-1,1)">${seite}</g>`;
+}
 function esSzene(o){
   const m=o.monat, h=o.stunde, winter=m===12||m<=2, herbst=m>=9&&m<=11;
   const S=(k,i)=>`<svg class="es-szene" data-szene="${k}" viewBox="0 0 390 330" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${i}</svg>`;
   if(o.halle){
     let f=""; for(let x=22;x<390;x+=74)f+=`<rect x="${x}" y="207" width="50" height="22" rx="3" fill="#7fa6e8"/>`;
     return S("halle",`<rect width="390" height="330" fill="#1c3f94"/><path d="M0 198H390" stroke="#2c50a8" stroke-width="6"/>${f}<rect y="236" width="390" height="16" fill="#17306f"/><path d="M0 252H390V330H0Z" fill="${o.kunst?"#2f8f5b":"#c98d4e"}"/>
-      <path d="M195 252V330M100 252 58 330M290 252 332 330" stroke="#fff" stroke-width="2.4" fill="none"/><ellipse cx="195" cy="294" rx="46" ry="14" fill="none" stroke="#fff" stroke-width="2.4"/><path d="M170 253V226H220V253" fill="none" stroke="#fff" stroke-width="4"/>
-      <circle cx="262" cy="270" r="8" fill="#fff"/><path d="M262 265l4 3-1.5 5h-5L258 268z" fill="#0f1f3d"/>`);
+      ${esFeld(o.kunst?"#2f8f5b":"#c98d4e")}
+      <circle cx="236" cy="274" r="6.5" fill="#fff"/><path d="M236 270l3.4 2.5-1.3 4h-4.2l-1.3-4z" fill="#0f1f3d"/>`);
   }
   const nacht=h>=20||h<6, daemmer=!nacht&&(h<8||h>=(winter?16:18));
   const T=nacht?["#14235a","#1c2f70","#24397f"]:daemmer?["#1c3f94","#2c50a8","#f0a56b"]:["#1a56db","#1b5ccc","#8cc3f2"];
@@ -79,9 +84,8 @@ function esSzene(o){
   return S(nacht?"nacht":daemmer?"daemmerung":"tag",`<rect width="390" height="330" fill="${T[0]}"/><rect y="120" width="390" height="100" fill="${T[1]}"/><rect y="214" width="390" height="44" fill="${T[2]}"/>${extra}
     <path d="M0 232Q60 212 130 230T270 222T390 230V330H0Z" fill="${berg[0]}"/><path d="M0 242Q90 226 190 238T390 234V330H0Z" fill="${berg[1]}"/>
     ${baum(26,246,.9,0)}${baum(58,250,.7,1)}${baum(352,246,1,0)}${baum(322,250,.66,1)}${baum(378,252,.7,0)}
-    <path d="M0 246H390V330H0Z" fill="${boden}"/><path d="M70 256H320L390 330H0Z" fill="#2f8f5b"/><path d="M195 256V330M120 256 78 330M270 256 312 330" stroke="#fff" stroke-width="2" fill="none"/><ellipse cx="195" cy="296" rx="44" ry="15" fill="none" stroke="#fff" stroke-width="2"/>
-    <path d="M172 256V236H218V256" fill="none" stroke="#fff" stroke-width="3"/><path d="M181 238V256M190 238V256M199 238V256M208 238V256M173 243H217M173 250H217" stroke="#fff" stroke-width=".8"/>
-    <path d="M262 256V204M352 262V196" stroke="#26364f" stroke-width="3"/><rect x="252" y="197" width="20" height="9" rx="2" fill="${licht}"/><rect x="342" y="189" width="20" height="9" rx="2" fill="${licht}"/>`);
+    <path d="M0 246H390V330H0Z" fill="${boden}"/>
+    <path d="M150 250V203M240 250V203" stroke="#26364f" stroke-width="3"/><rect x="140" y="196" width="20" height="9" rx="2" fill="${licht}"/><rect x="230" y="196" width="20" height="9" rx="2" fill="${licht}"/>${esFeld("#2f8f5b")}`);
 }
 function esKopfHtml(){
   esStil();
