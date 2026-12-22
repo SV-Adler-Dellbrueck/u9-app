@@ -1237,7 +1237,7 @@ function _krStil(){
 .kr-boden{flex:1;margin-top:-30px;padding:0 16px 8px;pointer-events:none;background:linear-gradient(transparent 40px,#8f5729 40px,#8f5729 43px,#a96a38 43px);display:flex;align-items:flex-end;min-height:158px}
 .kr-boden button{pointer-events:auto}
 #kab-tuer-seite .kr-boden{flex:none;margin-top:auto;background:linear-gradient(transparent 92px,#8f5729 92px,#8f5729 95px,#a96a38 95px)}
-.kr-boden #kr-adler{flex:none;width:106px;height:138px;border:0;background:none;padding:0;position:relative;z-index:1}
+.kr-boden #kr-adler{flex:none;color:#fff;width:106px;height:138px;border:0;background:none;padding:0;position:relative;z-index:1}
 #kr-adler img{width:100%;height:100%;object-fit:contain;object-position:50% 100%;transform-origin:50% 100%}
 #kr-adler.kr-hopp img{animation:kr-hopp .7s}
 #kab-tuer-machen{flex:1;margin-left:-14px;align-self:flex-end;margin-bottom:14px;border:0;background:#6f421d;color:#fff;border-top:14px solid #e2a468;border-radius:8px 8px 4px 4px;min-height:92px;padding:8px 12px 10px 24px;text-align:left;position:relative}
