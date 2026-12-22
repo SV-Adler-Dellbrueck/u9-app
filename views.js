@@ -3226,6 +3226,7 @@ function go(key){
   try{ if(key!=="spieltag"&&mcTickId){clearInterval(mcTickId);mcTickId=null;} }catch(e){}
   if(SECS[key].init)setTimeout(SECS[key].init,50);
   tabState[tabId]=key;
+  if(typeof thSeite==="function")setTimeout(()=>thSeite(key),SECS[key].init?70:0);   // v1055: gezeichneter Kopf je Bereich (Welle 2)
   _seiteVerlauf(key);
   curSection=key;
   try{sessionStorage.setItem("adler_letzte_seite",key);}catch(e){}   // fuers Neuladen (sessionStorage: nur dieser Tab)
@@ -6081,7 +6082,7 @@ async function homeWocheLoad(ziel){
       }
       const erste=idx===0&&!faelltAus;
       return `<div class="termin-kachel" role="button" tabindex="0" aria-label="${esc((t.titel||t.gegner||m.label)+", "+terminKarteCountdown(t.datum))} – öffnen" onclick="${auf}" ${taste}
-          style="flex:0 0 ${kachelTermine.length>1?"88%":"100%"};min-width:0;scroll-snap-align:start;background:var(--surface);color:var(--text);border:1px solid var(--rand-bedien);border-radius:16px;padding:4px;cursor:pointer">
+          style="flex:0 0 100%;min-width:0;scroll-snap-align:start;background:var(--surface);color:var(--text);border:1px solid var(--rand-bedien);border-radius:16px;padding:4px;cursor:pointer">
         ${terminKarteBand({typ:t.typ,datum:t.datum,zeit:zeit,wetterId:erste?wxId:"",abgesagt:faelltAus,ring:faelltAus?null:ring,
           titelHtml:`${m.icon} ${titel}${ortKurz?`<span style="display:block;font-weight:700;font-size:var(--s-text)">${esc(ortKurz)}</span>`:""}`})}
         ${st.length?`<div style="display:grid;gap:4px;padding:8px 8px 6px">${st.join("")}</div>`:""}
@@ -7618,11 +7619,11 @@ function kachelOpen(key){
 function kachelSeite(key){
   const el=document.getElementById("view-ue-"+key), k=KACHELN[key];
   if(!el||!k)return;
-  el.innerHTML=`<div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
-      <span aria-hidden="true" style="font-size:26px;line-height:1;display:flex;color:${k.col}">${trSymbol(k.emo,30)}</span><!-- v822: Linien-Symbol wie in den Kacheln darunter; das Kalender-Emoji zeigte je nach Gerät fest „17. Juli“ -->
+  el.innerHTML=`<div class="bereich-kopf">
+      <span aria-hidden="true" class="bereich-emo" style="display:flex;color:${k.col}">${trSymbol(k.emo,30)}</span><!-- v822: Linien-Symbol wie in den Kacheln darunter; das Kalender-Emoji zeigte je nach Gerät fest „17. Juli“ -->
       <span style="min-width:0">
-        <span style="display:block;font-size:var(--s-teil);font-weight:900;color:var(--text)">${esc(k.titel)}</span>
-        <span style="display:block;font-size:var(--s-text);color:var(--text2)">${esc(k.sub)}</span>
+        <span class="bereich-titel">${esc(k.titel)}</span>
+        <span class="bereich-sub">${esc(k.sub)}</span>
       </span>
     </div>
     <div id="kachel-body">${_kachelInhalt(key)}</div>`;

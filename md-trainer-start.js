@@ -28,6 +28,22 @@ function thStil(){
 #fd-bahn.th-liste>div>*{flex:none;width:100%;min-height:0}
 #fd-bahn .th-spaeter{display:none!important}
 #fd-mehr{width:100%;justify-content:center;margin-top:10px}
+#main-app[data-th-seite]>.topbar{background:var(--th-flaeche);border:0;border-radius:var(--kopf-rad) var(--kopf-rad) 0 0;box-shadow:none;margin-bottom:0;padding:8px 12px 4px}
+#main-app[data-th-seite]>.topbar .logo-t2,#main-app[data-th-seite]>.topbar .cloud-row{display:none}
+#main-app[data-th-seite]>.topbar .logo-t1{color:#fff;font-size:var(--s-text)}
+#main-app[data-th-seite]>.topbar img{width:32px;height:32px}
+#main-app[data-th-seite]>.topbar .btn-kopf{color:#fff;background:rgba(0,0,0,.26)!important}
+#main-app[data-th-seite]{--th-flaeche:var(--th-farbe);--kopf-rad:18px}
+#main-app[data-th-seite="taktik"]{--th-flaeche:#9a3412}
+#main-app[data-th-seite="elki"]{--th-flaeche:#6d28d9}
+#main-app[data-th-seite="training"]{--th-flaeche:#15803d}
+#main-app .th-band{position:relative;background:var(--th-flaeche);color:#fff;border:0;border-radius:0 0 18px 18px;margin:0 0 16px!important;padding:6px 128px 14px 14px!important;min-height:84px;box-sizing:border-box;flex-wrap:wrap}
+#main-app .th-band .bereich-titel,#main-app .th-band .seiten-titel{font-family:'Barlow Condensed',Inter,sans-serif;font-weight:800;font-size:calc(var(--s-seite)*1.4);line-height:1;color:#fff;overflow-wrap:anywhere}
+#main-app .th-band .bereich-sub{color:#fff;font-weight:600;margin-top:4px}
+#main-app .th-band .bereich-emo,#main-app .th-band .seiten-titel i{display:none!important}
+#main-app .th-band .zurueck-kopf{background:transparent;color:#fff;border-color:#fff!important}
+#main-app .th-band .zurueck-kopf:focus-visible{outline:3px solid #ffd66b;outline-offset:2px}
+.th-motiv{position:absolute;right:10px;bottom:10px;width:112px;height:66px}
 @media (prefers-reduced-motion:reduce){.th-trikot-auf{animation:none}}`;
   document.head.appendChild(st);
 }
@@ -110,6 +126,32 @@ function thFuerDich(karten){
     const x=`${rest} weitere${rest===1?" Karte":" Karten"} zeigen ▾`; if(m.textContent!==x)m.textContent=x;
   } else if(m)m.remove();
 }
+/* ── Unterseiten: ein gezeichneter Kopf je Bereich. Kopfband und Seitentitel bilden eine Fläche in der Bereichsfarbe, rechts ein
+   Motiv; Titel, Zurück-Knopf, Chats und „⋯“ bleiben dieselben Elemente. Die Startseite behält das volle Vereinsband. ── */
+const TH_MOTIV={
+  training:'<path d="M6 60Q30 30 54 52T104 40" fill="none" stroke="#fff" stroke-width="2.4" stroke-dasharray="6 5"/><path d="M22 62 30 36 38 62Z" fill="#fb923c"/><path d="M26 50H34" stroke="#fff" stroke-width="4"/><path d="M72 66 80 40 88 66Z" fill="#fb923c"/><path d="M76 54H84" stroke="#fff" stroke-width="4"/><circle cx="112" cy="40" r="10" fill="#fff"/><path d="M112 34l5 3.6-1.9 6h-6.2l-1.9-6z" fill="#0f1f3d"/>',
+  spieltag:'<path d="M28 26H100L126 68H2Z" fill="#2f8f5b" stroke="#fff" stroke-width="2"/><path d="M64 26V68" stroke="#fff" stroke-width="2"/><ellipse cx="64" cy="45" rx="16" ry="7" fill="none" stroke="#fff" stroke-width="2"/><path d="M23 34V18L13 34V50M105 34V18L115 34V50" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round"/>',
+  team:'T',
+  taktik:'<rect x="8" y="10" width="112" height="58" rx="6" fill="#1d5a43" stroke="#e2a468" stroke-width="5"/><circle cx="30" cy="50" r="7" fill="none" stroke="#fff" stroke-width="3"/><path d="M42 44Q60 18 84 34" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="6 5"/><path d="M80 26l8 9-11 3M96 46l12 12m0-12L96 58" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>',
+  elki:'<path d="M36 44Q40 18 52 18T68 44Z" fill="#fff"/><path d="M62 44Q66 22 77 22T92 44Z" fill="#ffe3a3"/><path d="M18 42H110L98 68H30Z" fill="#8f5729"/><path d="M22 49H106M27 57H101" stroke="#d99b5c" stroke-width="3"/><path d="M100 34Q116 20 118 6Q102 10 97 30Z" fill="#fff"/><path d="M97 34L114 12" stroke="#6d28d9" stroke-width="1.6"/>',
+  orga:'<rect x="24" y="14" width="80" height="54" rx="7" fill="#fff"/><path d="M24 28V21Q24 14 31 14H97Q104 14 104 21V28Z" fill="#f5c542"/><path d="M42 8V20M86 8V20" stroke="#0f1f3d" stroke-width="4" stroke-linecap="round"/><path d="M36 40H48M58 40H70M80 40H92M36 54H48" stroke="#9db0cc" stroke-width="6" stroke-linecap="round"/><path d="M58 53l5 6 11-13" fill="none" stroke="#15803d" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>'
+};
+function _thMotiv(tab){
+  let i=TH_MOTIV[tab]; if(!i)return "";
+  if(i==="T")i=_thTrikot(28,46,.95,7,"offen",0)+_thTrikot(100,46,.95,10,"offen",0)+_thTrikot(64,40,1.2,1,"dabei",0);
+  return `<svg class="th-motiv" viewBox="0 0 128 74" aria-hidden="true">${i}</svg>`;
+}
+function thSeite(key){
+  const app=document.getElementById("main-app"), tab=typeof sectionTab==="function"?sectionTab(key):""; if(!app||(typeof curSection!=="undefined"&&curSection!==key))return;
+  thStil();
+  if(!TH_MOTIV[tab]){ app.removeAttribute("data-th-seite"); app.style.removeProperty("--th-farbe"); return; }
+  const sub=document.getElementById("tab-subbar"), sec=SECS[key]&&document.getElementById(SECS[key].cid), kopf=sub&&sub.style.display!=="none"&&sub.innerHTML?sub:(sec&&sec.querySelector(".bereich-kopf"));
+  document.querySelectorAll("#main-app .th-band").forEach(x=>{ if(x!==kopf)x.classList.remove("th-band"); });
+  if(!kopf){ app.removeAttribute("data-th-seite"); return; }
+  app.setAttribute("data-th-seite",tab); app.style.setProperty("--th-farbe",(typeof KACHELN!=="undefined"&&KACHELN[tab]||{}).col||"var(--blue)");
+  kopf.classList.add("th-band");
+  if(!kopf.querySelector(".th-motiv"))kopf.insertAdjacentHTML("beforeend",_thMotiv(tab));
+}
 function trainerStartModulDa(){ return true; }
 /* Welle 2: Stand die Startseite schon, zeichnet sie sich jetzt mit dem neuen Kopf neu */
-try{ if(document.getElementById("home-woche")&&typeof homeWocheLoad==="function"){ homeWocheLoad(); if(typeof fuerDichSync==="function")fuerDichSync(); } }catch(e){}
+try{ if(document.getElementById("home-woche")&&typeof homeWocheLoad==="function"){ homeWocheLoad(); if(typeof fuerDichSync==="function")fuerDichSync(); } if(typeof curSection!=="undefined"&&curSection)thSeite(curSection); }catch(e){}
