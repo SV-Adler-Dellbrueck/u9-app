@@ -10,7 +10,7 @@ function esStil(){
   if(document.getElementById("es-stil"))return;
   const st=document.createElement("style"); st.id="es-stil";
   st.textContent=`#ep-kopf.es-kopf{position:relative;overflow:hidden;margin:-16px -16px 0;padding:max(14px,env(safe-area-inset-top)) 16px 150px;min-height:340px;box-sizing:border-box;background:#1a56db;color:#fff}
-.es-szene{position:absolute;inset:0;width:100%;height:100%}
+.es-szene{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .es-zeile{position:relative;display:flex;align-items:center;gap:8px;z-index:2}
 .es-zeile #ep-gruss{flex:1;min-width:0;font-size:var(--s-text);font-weight:600;line-height:1.25}
 .es-kopf .btn-kopf{background:#0f2a6b!important}
@@ -56,6 +56,7 @@ function esStil(){
 html[data-theme="dark"] #es-leiste button[aria-current],html[data-theme="dark"] .es-alles>summary{color:#a9c4ff}
 @media (prefers-color-scheme:dark){html:not([data-theme="light"]) #es-leiste button[aria-current],html:not([data-theme="light"]) .es-alles>summary{color:#a9c4ff}}
 @media (min-width:480px){#ep-kopf.es-kopf{margin:0;border-radius:24px}.es-an #termine-karussell,.es-an #eltern-offline{margin-left:14px;margin-right:14px}}
+@media (min-width:1280px){.es-an #ep-dash-body{margin-top:16px}.es-an #fuer-euch{order:-1}}
 @media (prefers-reduced-motion:reduce){#es-adler,.es-flocke{animation:none}.es-flocke{display:none}}`;
   document.head.appendChild(st);
 }
@@ -67,10 +68,12 @@ function esFeld(farbe){
 }
 function esSzene(o){
   const m=o.monat, h=o.stunde, winter=m===12||m<=2, herbst=m>=9&&m<=11;
-  const S=(k,i)=>`<svg class="es-szene" data-szene="${k}" viewBox="0 0 390 330" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${i}</svg>`;
+  /* Am breiten Bildschirm bleibt die Szene in ihrer Größe, Himmel und Boden laufen zu den Seiten weiter – gestreckt stand die Schrift auf Schnee */
+  const breit=typeof matchMedia==="function"&&matchMedia("(min-width:480px)").matches;
+  const S=(k,i)=>`<svg class="es-szene" data-szene="${k}" viewBox="0 0 390 330" preserveAspectRatio="xMidYMax ${breit?"meet":"slice"}" aria-hidden="true">${i}</svg>`;
   if(o.halle){
-    let f=""; for(let x=22;x<390;x+=74)f+=`<rect x="${x}" y="207" width="50" height="22" rx="3" fill="#7fa6e8"/>`;
-    return S("halle",`<rect width="390" height="330" fill="#1c3f94"/><path d="M0 198H390" stroke="#2c50a8" stroke-width="6"/>${f}<rect y="236" width="390" height="16" fill="#17306f"/><path d="M0 252H390V330H0Z" fill="${o.kunst?"#2f8f5b":"#c98d4e"}"/>
+    let f=""; for(let x=22-74*14;x<1500;x+=74)f+=`<rect x="${x}" y="207" width="50" height="22" rx="3" fill="#7fa6e8"/>`;
+    return S("halle",`<rect x="-1200" width="2790" height="330" fill="#1c3f94"/><path d="M-1200 198H1590" stroke="#2c50a8" stroke-width="6"/>${f}<rect x="-1200" y="236" width="2790" height="16" fill="#17306f"/><path d="M-1200 252H1590V330H-1200Z" fill="${o.kunst?"#2f8f5b":"#c98d4e"}"/>
       ${esFeld(o.kunst?"#2f8f5b":"#c98d4e")}
       <circle cx="236" cy="274" r="6.5" fill="#fff"/><path d="M236 270l3.4 2.5-1.3 4h-4.2l-1.3-4z" fill="#0f1f3d"/>`);
   }
@@ -81,10 +84,10 @@ function esSzene(o){
   const licht=nacht||daemmer?"#ffeeb0":"#cfd9ea";
   let extra=nacht?'<path d="M226 62A15 15 0 1 0 240 83A12.5 12.5 0 0 1 226 62Z" fill="#ffd66b"/>'+[[262,118],[300,70],[214,128],[250,30],[368,150],[340,64]].map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="1.6" fill="#fff"/>`).join(""):daemmer?'<circle cx="322" cy="222" r="19" fill="#ffd98a"/>':"";
   if(winter)for(let i=0;i<22;i++)extra+=`<circle class="es-flocke" cx="${200+(i*67)%190}" cy="${-10-(i*41)%300}" r="${1.4+(i%3)*.7}" fill="#fff" style="animation-delay:-${((i*.73)%9).toFixed(1)}s;animation-duration:${8+(i%4)*2}s"/>`;
-  return S(nacht?"nacht":daemmer?"daemmerung":"tag",`<rect width="390" height="330" fill="${T[0]}"/><rect y="120" width="390" height="100" fill="${T[1]}"/><rect y="214" width="390" height="44" fill="${T[2]}"/>${extra}
-    <path d="M0 232Q60 212 130 230T270 222T390 230V330H0Z" fill="${berg[0]}"/><path d="M0 242Q90 226 190 238T390 234V330H0Z" fill="${berg[1]}"/>
+  return S(nacht?"nacht":daemmer?"daemmerung":"tag",`<rect x="-1200" width="2790" height="330" fill="${T[0]}"/><rect x="-1200" y="120" width="2790" height="100" fill="${T[1]}"/><rect x="-1200" y="214" width="2790" height="44" fill="${T[2]}"/>${extra}
+    <path d="M-1200 232H0Q60 212 130 230T270 222T390 230H1590V330H-1200Z" fill="${berg[0]}"/><path d="M-1200 242H0Q90 226 190 238T390 234H1590V330H-1200Z" fill="${berg[1]}"/>
     ${baum(26,246,.9,0)}${baum(58,250,.7,1)}${baum(352,246,1,0)}${baum(322,250,.66,1)}${baum(378,252,.7,0)}
-    <path d="M0 246H390V330H0Z" fill="${boden}"/>
+    <path d="M-1200 246H1590V330H-1200Z" fill="${boden}"/>
     <path d="M150 250V203M240 250V203" stroke="#26364f" stroke-width="3"/><rect x="140" y="196" width="20" height="9" rx="2" fill="${licht}"/><rect x="230" y="196" width="20" height="9" rx="2" fill="${licht}"/>${esFeld("#2f8f5b")}`);
 }
 function esKopfHtml(){

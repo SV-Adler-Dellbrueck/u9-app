@@ -4,6 +4,7 @@
    c) „Für euch“ als Liste: zwei Karten offen, der Rest auf einen Tipp; steht unter der Terminkarte.
    d) Leiste unten: fünf Knöpfe ≥ 44 px, Termine und Fotos rufen ihre Fenster, „Mehr“ springt zu den Kacheln.
    e) Hallenturnier, zwei Kinder, 320 px: Hallen-Szene, Hallenschuhe statt Wetter, Antworten offen, nichts ragt hinaus.
+   g) Desktop 1600 px: Hinter der Schrift liegt Himmel, nicht Boden (die gestreckte Szene legte Schnee unter weiße Schrift).
    f) „Bewegung reduzieren“: Adler ruhig, kein Schneefall. */
 "use strict";
 module.exports = async function (h) {
@@ -28,6 +29,7 @@ module.exports = async function (h) {
       const hoch = e => Math.round(e.getBoundingClientRect().height), oben = e => e.getBoundingClientRect().top;
       o.gross = [...document.querySelectorAll("#ep-gruss2 span")].map(x => x.textContent); o.unter = q("#es-unter").textContent; o.szene = q(".es-szene").dataset.szene;
       o.tore = [...document.querySelectorAll(".es-tor")].map(g => { const b = g.getBoundingClientRect(), s = q(".es-szene").getBoundingClientRect(); return (b.left + b.width / 2 - s.left) / s.width; });   // Tore auf den kurzen Seiten
+      { const F = q(".es-szene").getBoundingClientRect(), feld = [...document.querySelectorAll(".es-szene path")].find(p => p.getAttribute("fill") === "#2f8f5b" || p.getAttribute("fill") === "#c98d4e"); o.himmel = feld ? Math.round(feld.getBoundingClientRect().top - q("#es-unter").getBoundingClientRect().bottom) : -999; }
       o.band = hoch(q("#termin-card .tk-band")); o.kopfVorKarte = oben(q("#termin-card")) > oben(q("#es-unter")) + hoch(q("#es-unter")) - 1;
       o.trikots = [...document.querySelectorAll("#termin-card .es-kind text")].map(x => x.textContent); o.stand = [...document.querySelectorAll("#termin-card .es-stand")].map(x => x.textContent.trim());
       const k = q("#termin-card .es-aendern"), a = [...document.querySelectorAll("#termin-card .es-antwort")]; o.zu = a.map(hoch);
@@ -43,7 +45,7 @@ module.exports = async function (h) {
     }).catch(x => ({ fehler: String(x) }));
     const f = s.fehler(); await s.schliessen(); return { r, f };
   };
-  const [n, k] = await Promise.all([lauf(390, 1, [tr, tur, sp]), lauf(320, 2, [tur, tr, sp])]), a = n.r, b = k.r;
+  const [n, k, g] = await Promise.all([lauf(390, 1, [tr, tur, sp]), lauf(320, 2, [tur, tr, sp]), lauf(1600, 1, [tr, tur, sp])]), a = n.r, b = k.r;
   if (a.alt) return h.ergebnis(titel, false, ["alte Startseite (Stand vor v1054)"]);
   if (a.fehler || b.fehler) return h.ergebnis(titel, false, [a.fehler || b.fehler]);
   pruef(a.gross.join("|") === "Morgen|Training" && /16:45 bis 18:15 Uhr/.test(a.unter) && /Testweg 1, Kunstrasen/.test(a.unter) && a.szene !== "halle" && a.tore.length === 2 && a.tore[0] < .25 && a.tore[1] > .75 && a.band === 0 && a.kopfVorKarte, `a) „${a.gross.join(" ")}“, ${a.unter}, Szene ${a.szene}`, "a) " + JSON.stringify(a));
@@ -53,7 +55,8 @@ module.exports = async function (h) {
   pruef(a.leiste.join() === "Heute,Termine,Fotos,Kabine,Mehr" && a.leisteH >= 44 && a.ruf === "tfk" && a.ziel < 500, `d) Leiste ${a.leisteH} px, Wege stimmen`, "d) " + JSON.stringify([a.leiste, a.leisteH, a.ruf, a.ziel]));
   pruef(b.szene === "halle" && b.trikots.join() === "6,11" && b.zu.every(x => x >= 44) && !b.knopf && b.packen.slice(0, 2).join("|") === "Jacke für die Pausen|Hallenschuhe, helle Sohle" && b.quer <= 0 && a.quer <= 0,
     "e) Hallenturnier, zwei Kinder, 320 px: Antworten offen, Hallenschuhe, kein Querscrollen", "e) " + JSON.stringify(b));
+  pruef(!g.r.fehler && [a, b, g.r].every(x => x.himmel >= 0) && g.r.quer <= 0, `g) Feld beginnt ${a.himmel}/${b.himmel}/${g.r.himmel} px unter der Schrift (390/320/1600 px)`, "g) " + JSON.stringify([a.himmel, b.himmel, g.r.himmel, g.r.quer, g.r.fehler]));
   pruef(a.adler === "none" && a.schnee === "none", "f) Bewegung reduziert: ruhig", "f) " + JSON.stringify([a.adler, a.schnee]));
-  const f = n.f.concat(k.f); pruef(!f.length, "keine Konsolenfehler", "Konsole: " + f.slice(0, 2).join(" | "));
+  const f = n.f.concat(k.f, g.f); pruef(!f.length, "keine Konsolenfehler", "Konsole: " + f.slice(0, 2).join(" | "));
   return h.ergebnis(titel, !probleme.length, probleme.length ? probleme.concat(zeilen) : zeilen);
 };
