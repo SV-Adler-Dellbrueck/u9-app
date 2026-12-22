@@ -23,7 +23,7 @@ module.exports = async function (h) {
     // 1) Diese Woche: Quellenzeile + Rot nur beim nahen Termin
     /* v890: statt fester Zeiten nach go() auf das jeweils Gemessene warten (Obergrenze je 8 s; kommt es nie, wird es rot) */
     const bis = async f => { for (let i = 0; i < 160 && !f(); i++) await warte(50); };
-    go("home"); await bis(() => document.querySelectorAll("#home-woche .woche-zeile").length >= 2
+    window.thHeldHtml = null; /* v1055: gemessen wird die Zeile, wie sie jeder folgende Termin trägt; den großen Kopf prüft v1055 */ go("home"); await bis(() => document.querySelectorAll("#home-woche .woche-zeile").length >= 2
       && /kein Trainer/.test(document.querySelector("#home-woche .woche-zeile")?.textContent || ""));
     /* v939: Die Quellenzeile unter der Karte ist entfallen (Charles 22.11.); die Quellen stehen in der Hilfe zu „Diese Woche“. */
     const quelle = ((typeof HELP !== "undefined" ? HELP : []).flatMap(g => g.items || g.eintraege || [g]).find(x => x && x.t === "Diese Woche")?.d || "") + (document.querySelector("#home-woche .woche-quelle") ? " ALTE-QUELLENZEILE" : "");

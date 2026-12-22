@@ -23,7 +23,7 @@ module.exports = async function (h) {
     eval(kontrast);
     const w = ms => new Promise(x => setTimeout(x, ms));
     if (typeof terminKarteBand !== "function") return { alt: true };
-    await loadKader(); go("home"); await w(2000);
+    await loadKader(); window.thHeldHtml = null; /* v1055: gemessen wird die Zeile, wie sie jeder folgende Termin trägt; den großen Kopf prüft v1055 */ go("home"); await w(2000);
     const zeilen = [...document.querySelectorAll("#home-woche .woche-zeile")];
     /* v937: Das Band steht in der Kachel des nächsten Termins (#home-termine); die Wochenliste darunter hat nur Zeilen. */
     const kacheln = [...document.querySelectorAll("#home-termine .termin-kachel")];

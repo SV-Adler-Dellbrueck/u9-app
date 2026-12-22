@@ -14,6 +14,7 @@ function thStil(){
 .th-feld{display:block;width:100%;border:0;padding:0;background:#2f8f5b;cursor:pointer;color:#fff}
 .th-feld svg{display:block;width:100%;height:auto}
 .th-feld:focus-visible{outline:4px solid #ffd66b;outline-offset:-4px}
+.th-aus>*{background:#fff!important;color:#7f1d1d!important}
 .th-zahlen{display:flex;flex-wrap:wrap;gap:4px 22px;padding:12px 16px 2px;align-items:baseline;font-size:var(--s-text);color:var(--text)}
 .th-zahlen b{font-family:'Barlow Condensed',Inter,sans-serif;font-weight:800;font-size:calc(var(--s-seite)*1.6);line-height:1}
 .th-zeilen{padding:2px 16px 8px}
@@ -83,7 +84,7 @@ function thHeldHtml(t,o){
   const was=t.typ==="training"?"Training":t.typ==="spiel"?"Spiel gegen "+(t.gegner||t.titel||"?"):(t.titel||t.gegner||m.label);
   const ort=typeof terminOrtKurz==="function"?terminOrtKurz(t):"", tag=["So","Mo","Di","Mi","Do","Fr","Sa"][d.getDay()]+", "+d.toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit"});
   const auf=`wocheOpen(${id},'${esc(t.datum)}','${esc(t.typ)}')`;
-  const kopf=`<div class="th-kopf"><h2 class="th-gross" style="margin:0">${esc(wann+zeit)}<br>${esc(was)}</h2><div class="th-unter">${o.aus?"Fällt aus – die Eltern sehen den Hinweis in ihrer App":esc(tag)+(ort?" · "+esc(ort):"")+`<span id="wetter-home-symbol"></span>`}</div></div>`;
+  const kopf=`<div class="th-kopf"><h2 class="th-gross" style="margin:0">${esc(wann+zeit)}<br>${esc(was)}</h2><div class="th-unter">${o.aus?(typeof terminAbsageChip==="function"?`<span class="th-aus">${terminAbsageChip(t)}</span>`:"Fällt aus")+`<br>${esc(tag)} · die Eltern sehen den Hinweis in ihrer App`:esc(tag)+(ort?" · "+esc(ort):"")+`<span id="wetter-home-symbol"></span>`}</div></div>`;
   const oeffnen=`<div class="th-zeile"><span>${istSpiel?"Alles zum Spieltag":"Alles zum Termin"}</span><button type="button" class="btn" onclick="${auf}">Öffnen</button></div>`;
   if(o.aus||!sport)return `<section id="home-held" class="th-held" data-termin="${id}" aria-label="Nächster Termin">${kopf}<div class="th-zeilen">${oeffnen}</div></section>`;
   const st=thStand(t,o), ts=t.trainer_status||{}, namen=(typeof trainerstabNamen==="function"?trainerstabNamen(ts):Object.keys(ts)).filter(x=>ts[x]==="ja"||ts[x]==="unsicher");
@@ -91,6 +92,9 @@ function thHeldHtml(t,o){
   zeilen.push(`<div class="th-zeile" data-zeile="trainer"><span${namen.length?"":` style="color:var(${o.nah?"--red":"--orange-text"})"`}>${namen.length?"🧢 "+namen.map(x=>esc(x)+(ts[x]==="ja"?" ✓":" – unsicher")).join(" · "):"Noch kein Trainer"}</span>${ich==="ja"?"":`<button type="button" class="btn${namen.length?"":" btn-p"}" onclick="thIchBinDa(${id},this)">Ich bin da</button>`}</div>`);
   if(t.typ==="training"&&!o.plan)zeilen.push(`<div class="th-zeile" data-zeile="plan"><span>Noch kein Plan</span><button type="button" class="btn" onclick="thPlan('${esc(t.datum)}')">Plan füllen</button></div>`);
   if(istSpiel&&!st.eingeteilt)zeilen.push(`<div class="th-zeile" data-zeile="teams"><span>Teams noch offen</span><button type="button" class="btn" onclick="spieltagZuTermin('${esc(t.datum)}')">Einteilen</button></div>`);
+  /* v796 (Charles 07.11.): Wer nach der Einteilung zugesagt hat, darf nicht untergehen */
+  const spaet=istSpiel&&st.eingeteilt?st.offen.filter(k=>(o.rsvp||[]).some(x=>x.termin_id===t.id&&x.spieler_id===k._id&&x.status==="zugesagt")).length:0;
+  if(spaet)zeilen.push(`<div class="th-zeile" data-zeile="spaet"><span style="color:var(--orange-text)">${spaet} zugesagt, noch nicht eingeteilt</span><button type="button" class="btn" onclick="spieltagZuTermin('${esc(t.datum)}')">Einteilen</button></div>`);
   zeilen.push(oeffnen);
   const z=(x,w,f)=>`<span><b${f?` style="color:var(${f})"`:""}>${x}</b> ${w}</span>`, text=`${st.dabei.length} dabei, ${st.offen.length} ${st.eingeteilt?"nicht eingeteilt":"offen"}, ${st.fehlt.length} fehlen`;
   return `<section id="home-held" class="th-held" data-termin="${id}" aria-label="Nächster Termin">${kopf}

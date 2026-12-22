@@ -19,7 +19,7 @@ module.exports = async function (h) {
        500 ms ohne Anfrage – erst dann ist sicher, dass kein Chip mehr nachkommt. Obergrenze je 8 s. */
     let zuletzt = Date.now(); s.page.on("request", () => { zuletzt = Date.now(); });
     const zeile = () => s.page.evaluate(() => [...document.querySelectorAll("#home-woche .woche-zeile")].map(x => x.textContent.replace(/\s+/g, " ")).find(x => /Kinderfestival|Turnier/.test(x)) || "");
-    await s.page.evaluate(async () => { await loadKader(); document.getElementById("pin-gate")?.remove(); go("home"); });
+    await s.page.evaluate(async () => { await loadKader(); document.getElementById("pin-gate")?.remove(); window.thHeldHtml = null; /* v1055: gemessen wird die Zeile, wie sie jeder folgende Termin trägt; den großen Kopf prüft v1055 */ go("home"); });
     const erwartet = zusagen > 9 ? (x => /9 dabei/.test(x) && /zugesagt/.test(x)) : (x => /9 dabei/.test(x));
     for (let i = 0; i < 160 && !erwartet(await zeile()); i++) await new Promise(x => setTimeout(x, 50));
     for (let i = 0; i < 160 && Date.now() - zuletzt < 500; i++) await new Promise(x => setTimeout(x, 50));

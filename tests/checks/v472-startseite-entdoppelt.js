@@ -47,7 +47,7 @@ module.exports = async function (h) {
   else if (/ohne deine Antwort/.test(r.alle)) probleme.push(`„Alle Termine“-Zeile wiederholt die Zahl: „${r.alle}“`);
   if (!r.leisteSichtbar) probleme.push("Leiste: Beschriftung am Handy versteckt");
   if (r.leisteGroesse < 10) probleme.push(`Leiste: Beschriftung nur ${r.leisteGroesse}px (mindestens 10)`);
-  if (r.woerter.length !== 7) probleme.push(`Leiste: ${r.woerter.length} Wörter statt 7: ${JSON.stringify(r.woerter)}`);
+  if (r.woerter.length !== 8) probleme.push(`Leiste: ${r.woerter.length} Wörter statt 8 (v1055: fünf Plätze, drei unter „Mehr“): ${JSON.stringify(r.woerter)}`);
   if (/überfällig/i.test(r.pinnwand)) probleme.push("Pinnwand zeigt weiter „Bewertung überfällig“ (dritte Stelle)");
   if (fehler.length) probleme.push(...fehler.slice(0, 3));
   zeilen.push(`Karussell Home ${r.homeKarussell} · Termine ${r.termineKarussell} · Funktion ${r.karussellFn}`);

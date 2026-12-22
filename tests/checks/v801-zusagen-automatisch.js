@@ -24,7 +24,7 @@ module.exports = async function (h) {
        sicher, dass kein Schreibvorgang mehr folgt (d und e prüfen genau das). Obergrenze je 8 s. */
     let zuletzt = Date.now(); s.page.on("request", () => { zuletzt = Date.now(); });
     const lies = () => s.page.evaluate(() => [...document.querySelectorAll("#home-woche .woche-zeile")].map(x => x.textContent.replace(/\s+/g, " ")).find(x => /Kinderfestival|Turnier/.test(x)) || "");
-    await s.page.evaluate(async () => { await loadKader(); document.getElementById("pin-gate")?.remove(); go("home"); });
+    await s.page.evaluate(async () => { await loadKader(); document.getElementById("pin-gate")?.remove(); window.thHeldHtml = null; /* v1055: gemessen wird die Zeile, wie sie jeder folgende Termin trägt; den großen Kopf prüft v1055 */ go("home"); });
     const erwartet = opts.erwartet || (x => /dabei/.test(x));
     for (let i = 0; i < 160 && !erwartet(await lies()); i++) await new Promise(x => setTimeout(x, 50));
     for (let i = 0; i < 160 && Date.now() - zuletzt < 500; i++) await new Promise(x => setTimeout(x, 50));

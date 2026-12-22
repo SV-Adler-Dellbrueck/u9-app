@@ -29,7 +29,7 @@ module.exports = async function (h) {
     /* v937: Unter der Kachel stehen keine Knöpfe mehr. Die Kachel des nächsten Spiels ist selbst der Weg zum Spieltag
        (wocheOpen → spieltagZuTermin); „Neuer Termin“ steht unter Orga (#orga-termin-neu). */
     out.matchday = /Matchday/.test(document.getElementById("home-woche").textContent);
-    const sk = [...document.querySelectorAll("#home-termine .termin-kachel")].find(k => /wocheOpen\(\d+,'[^']+','(spiel|turnier)'\)/.test(k.getAttribute("onclick") || ""));
+    const sk = [...document.querySelectorAll("#home-termine .termin-kachel,#home-held button,#home-woche .woche-zeile")].find(k => /wocheOpen\(\d+,'[^']+','(spiel|turnier)'\)|spieltagZuTermin\(/.test(k.getAttribute("onclick") || ""));   // v1055: Kopf oder Liste
     out.zumSpieltag = sk ? { t: "Kachel", oc: (String(wocheOpen).match(/spieltagZuTermin\(datum\)/) || [""])[0] } : null;
     go("ue-orga"); await w(1500);
     out.terminKnopf = (() => { const b = document.getElementById("orga-termin-neu"); return b ? Math.round(b.getBoundingClientRect().height) : 0; })();

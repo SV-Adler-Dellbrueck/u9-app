@@ -35,7 +35,7 @@ module.exports = async function (h) {
     // „Diese Woche" auf der Startseite
     let slot = document.getElementById("home-woche");
     if (!slot) { slot = document.createElement("div"); slot.id = "home-woche"; document.body.appendChild(slot); }
-    await homeWocheLoad(); await warte(250);
+    window.thHeldHtml = null; /* v1055: gemessen wird die Zeile, wie sie jeder folgende Termin trägt; den großen Kopf prüft v1055 */ await homeWocheLoad(); await warte(250);
     const zeile = slot.querySelector(".woche-zeile");
     const woche = {
       schild: !!zeile && /Fällt aus/.test(zeile.textContent),

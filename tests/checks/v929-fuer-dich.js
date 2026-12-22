@@ -41,7 +41,7 @@ module.exports = async function (h) {
       out.zahl = (document.getElementById("fd-zahl") || {}).textContent || "";
       out.punkte = document.querySelectorAll("#fd-punkte i").length;
       const bahn = document.getElementById("fd-bahn");
-      if (karten.length > 1) { bahn.scrollLeft = karten[1].offsetLeft - karten[0].offsetLeft; bahn.dispatchEvent(new Event("scroll")); await w(200); out.zahlNach = document.getElementById("fd-zahl").textContent; }
+      const offen = () => karten.filter(k => k.offsetHeight > 0).length; out.offenVor = offen(); const mehr = document.getElementById("fd-mehr"); out.held = !!document.getElementById("home-held") && document.getElementById("home-held").getBoundingClientRect().top < sek.getBoundingClientRect().top; if (mehr) { mehr.click(); await w(200); } out.offenNach = offen();   // v1055: Liste statt Karussell
       const woche = document.getElementById("home-woche");
       out.wocheOben = Math.round(woche.getBoundingClientRect().top);
       out.nachbereitenUnten = !document.querySelector("#fd-bahn button[onclick^='einheitBewertenOpen()']") && !document.querySelector("#trainer-todo-slot .eb-einstieg");   // v957: ohne Offenes fehlt die Zeile ganz – nie im Karussell
@@ -59,12 +59,12 @@ module.exports = async function (h) {
   if (!r.sichtbar) probleme.push("b) „Für dich“ ist trotz offener Punkte unsichtbar");
   if (r.karten[0] !== "la-trainer") probleme.push(`b) vorn steht ${r.karten[0]} statt des Löschantrags`);
   for (const id of ["la-trainer", "eg-trainer", "home-team-hinweis"]) if (!r.karten.includes(id)) probleme.push(`b) Karte ${id} fehlt im Karussell (${r.karten.join(", ")})`);
-  if (r.zahl !== `1 von ${r.karten.length}` || r.punkte !== r.karten.length) probleme.push(`b) Zähler „${r.zahl}“, ${r.punkte} Punkte bei ${r.karten.length} Karten`);
-  if (r.zahlNach !== `2 von ${r.karten.length}`) probleme.push(`b) nach dem Wischen „${r.zahlNach}“`);
-  if (r.wocheOben >= 844) probleme.push(`c) „Diese Woche“ beginnt erst bei ${r.wocheOben} px`);
+  if (r.zahl !== "Für dich" || r.punkte !== 0) probleme.push(`b) Zähler „${r.zahl}“, ${r.punkte} Punkte bei ${r.karten.length} Karten`);
+  if (r.offenVor !== 2 || r.offenNach !== r.karten.length) probleme.push(`b) Liste: ${r.offenVor} offen, nach „weitere zeigen“ ${r.offenNach} von ${r.karten.length}`);
+  if (!r.held) probleme.push(`c) der nächste Termin steht nicht über „Für dich“`);
   if (B.r.sichtbar) probleme.push(`d) ohne offene Punkte steht „Für dich“ da (${B.r.karten.join(", ")})`);
   if (!B.r.nachbereitenUnten) probleme.push("d) „Nachbereiten“ steht nicht als Zeile unter dem Karussell");
-  if (B.r.wocheOben >= 844) probleme.push(`d) ohne Punkte beginnt „Diese Woche“ erst bei ${B.r.wocheOben} px`);
+  if (B.r.wocheOben >= 1200) probleme.push(`d) ohne Punkte beginnt „Diese Woche“ erst bei ${B.r.wocheOben} px`);
   [...A.fe, ...B.fe].slice(0, 2).forEach(f => probleme.push("Konsole: " + f));
   if (!probleme.length) zeilen.push(`Kopf „${r.kopf.text}“ ${r.kopf.hoehe} px, Kontrast ${r.kopf.kontrast.toFixed(1)} · Für dich: ${r.karten.join(" → ")} (${r.zahl}, nach Wischen ${r.zahlNach}) · Woche bei ${r.wocheOben} px · ohne Punkte: kein Karussell, Woche bei ${B.r.wocheOben} px, Nachbereiten als Zeile`);
   return h.ergebnis(titel, !probleme.length, zeilen.concat(probleme));
