@@ -1272,7 +1272,7 @@ async function elternDashLoad(){
       ${(typeof teeTermin==="function"&&teeTermin(termin))?'<div id="tee-card"></div>':""}<!-- v1028 -->
       <div id="helfer-card"></div><!-- PO: Hilfe wird kurzfristig entschieden, nicht im Voraus; v1054: steht offen, der Rest darunter zum Aufklappen -->
       ${(termin.typ==="training"&&!faelltAus)?'<div id="betreuung-card"></div>':""}
-      <details class="es-alles"${termin.datum===heute||termin.typ==="spiel"||termin.typ==="turnier"||window._esAlles?" open":""} ontoggle="window._esAlles=this.open"><summary>Alles zum Termin</summary>
+      <details class="es-alles"${termin.datum===heute||termin.typ!=="training"||window._esAlles?" open":""} ontoggle="window._esAlles=this.open"><summary>Alles zum Termin</summary>
       <div class="el-chips" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px"><div id="wetter-eltern"></div>${trainerJa.length?`<span class="el-trainer-chip" style="display:inline-flex;align-items:center;gap:5px;font-size:var(--s-klein);color:var(--text);background:var(--surface2);border:var(--border);border-radius:20px;padding:3px 10px;margin-top:6px">👤 ${trainerJa.map(esc).join(", ")}</span>`:""}</div>
       ${elternOrtZeileHtml(termin)}
       ${elternWegKnoepfeHtml(termin)}
