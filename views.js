@@ -3200,7 +3200,10 @@ function go(key){
   if(key==="planung"||key==="anwesenheit")setTimeout(()=>{ try{kopfKlappInit();}catch(e){} },50);   // v937
   if(typeof nutzungLog==="function")nutzungLog("bereich",key);
   document.querySelectorAll("#main-nav .nb").forEach(b=>{b.classList.remove("active");b.removeAttribute("aria-current");b.style.background="";});
-  const nbAktiv=document.getElementById("nb-"+tabId);
+  /* v1055: fünf Plätze unten – Taktik, Eltern und Orga liegen unter „Mehr“, dort bleibt der Knopf markiert */
+  navMehr(false);
+  const nbAktiv=document.getElementById("nb-"+tabId), nbMehr=document.getElementById("nb-mehr");
+  if(nbMehr&&["taktik","elki","orga"].includes(tabId))nbMehr.classList.add("active");
   if(nbAktiv){
     nbAktiv.classList.add("active");
     nbAktiv.setAttribute("aria-current","page"); // sonst ist der aktive Bereich nur farblich erkennbar
@@ -3314,6 +3317,13 @@ async function spieltagPhaseVorwaehlen(){
    Genau das war aber der Grund, warum die Leiste unberechenbar wurde – derselbe Knopf
    führte je nach Vorgeschichte woanders hin. Ein Navigationsziel, das sich merkt, wo man
    war, ist kein Ziel mehr. Bereiche ohne Kachel-Ebene (Home) verhalten sich wie bisher. */
+function navMehr(auf){
+  const p=document.getElementById("nav-mehr"), k=document.getElementById("nb-mehr"); if(!p||!k)return;
+  if(auf==null)auf=p.hidden; if(p.hidden===!auf)return;
+  p.hidden=!auf; k.setAttribute("aria-expanded",String(auf)); if(auf){ const b=p.querySelector("button"); if(b)b.focus({preventScroll:true}); }
+}
+document.addEventListener("click",e=>{ if(!e.target.closest||!e.target.closest("#main-nav"))navMehr(false); });
+document.addEventListener("keydown",e=>{ if(e.key==="Escape"&&document.getElementById("nav-mehr")&&!document.getElementById("nav-mehr").hidden){ navMehr(false); document.getElementById("nb-mehr").focus(); } });
 function openTab(tabId){
   if(!TABS[tabId])return;
   const erste=TABS[tabId].sections[0].key;
@@ -5416,13 +5426,13 @@ const TOUR=[
   {emo:"🦅", t:"Willkommen im Trainerbereich", vor:()=>openTab("home"),
    d:"Diese Tour zeigt dir in ein paar Schritten, wo was ist. Du kannst jederzeit mit „Überspringen“ aufhören und sie über ❓ oben neu starten."},
   {emo:"📌", t:"Für dich", sel:["#fuer-dich","#home-nachbereiten"], vor:()=>openTab("home"),
-   d:"Ganz oben steht, was für dich offen ist – „Wie war's?“, „Bist du dabei?“, To-dos, Löschanträge, Elterngespräche. Zur Seite wischen für die nächste Karte, ein Tipp führt direkt dorthin."},
-  {emo:"📅", t:"Diese Woche", sel:["#home-woche"],
-   d:"Oben die nächsten Termine zum Wischen, darunter die Woche als Liste. Tippe einen Termin an. Oben rechts im Kopf: „💬 Chats“."},
+   d:"Unter dem nächsten Termin steht, was für dich offen ist – „Wie war's?“, „Bist du dabei?“, To-dos, Löschanträge, Elterngespräche. Zwei Karten stehen offen, „weitere zeigen“ öffnet den Rest."},
+  {emo:"📅", t:"Der nächste Termin", sel:["#home-held","#home-woche"],
+   d:"Oben der nächste Termin mit eurem Kader: Trikots auf dem Feld sind dabei, darunter wer offen ist und wer fehlt. Was noch fehlt, erledigt der Knopf daneben. Weiter unten steht, was danach kommt. Oben rechts im Kopf: „💬 Chats“."},
   {emo:"🧩", t:"Sechs Bereiche", sel:['#home-content button[onclick="kachelOpen(\'training\')"]'],
    d:"Training, Spieltag, Team, Taktik, Eltern & Kinder und Orga. Hinter jeder Kachel wartet eine Seite mit weiteren Kacheln."},
   {emo:"🧭", t:"Die Leiste unten", sel:["#main-nav"],
-   d:"Dieselben Bereiche für den Daumen. Leiste und Kacheln führen auf dieselben Seiten."},
+   d:"Heute, Training, Spieltag und Team. Unter „Mehr“ liegen Taktik, Eltern und Orga."},
   {emo:"⚡", t:"Trainingsplan: der fertige Plan", sel:["#tps-haupt","#tp-start"], vor:()=>go("planung"), warte:700,
    d:"Oben baut die App das Training – nach der Leitfrage eures Trainingsblocks oder der Leitfrage des Monats. Ein Tipp auf „Training bauen“ oder „Plan übernehmen“ genügt. Wer es anders will: selbst bauen oder mit KI. Sagen Kinder ab oder zu, passt sich der Plan selbst an – mit „Rückgängig“."},
   {emo:"🗓️", t:"Trainingsplan: Termin und Trainer", sel:["#tp-klapp-zeile"], vor:()=>go("planung"), warte:500,
@@ -5968,7 +5978,7 @@ async function homeWocheLoad(ziel){
   /* v801: gespeicherte Einteilung mit den Zusagen abgleichen, bevor sie gezählt wird (Welle 2 – geprüft) */
   if(typeof nomAutoAbgleich==="function"){ try{ await nomAutoAbgleich(gezeigt); }catch(e){} }
   const [rsvp,plaene,gruppen,noms]=await Promise.all([
-    hole(`rueckmeldungen?select=termin_id,status&termin_id=${inList(ids)}`),
+    hole(`rueckmeldungen?select=termin_id,spieler_id,status&termin_id=${inList(ids)}`),
     hole(`trainingsplan?select=datum,plan&datum=${inList(tage)}`),
     hole(`trainingsgruppen?select=datum&datum=${inList(tage)}`),
     hole(`nominierungen?select=datum,data&datum=${inList(tage.map(d=>d+"__nom"))}`)
@@ -6111,7 +6121,16 @@ async function homeWocheLoad(ziel){
     /* v939: „Alle N Termine“ steht unten in der Karte und klappt die Liste auf (vorher ein eigener Knopf unter den
        Geburtstagen, der die Trainer-Rückmeldungen öffnete). */
     const mehr=(alle||alleAb.length>termine.length)?`<button type="button" class="btn" id="woche-alle" aria-expanded="${alle}" onclick="wocheAlleUmschalten()" style="width:100%;min-height:44px;margin-top:8px;justify-content:center;gap:6px;font-size:var(--s-text)">🗓️ ${alle?"Weniger anzeigen":`Alle ${alleAb.length} Termine`}<span style="color:var(--text3)" aria-hidden="true">${alle?"‹":"›"}</span></button>`:"";
-    slot.innerHTML=bahn+(termine.length?karte(`<div style="margin:0 -4px">${termine.map((t,i)=>bauen(t,false,i)).join("")}</div>`,mehr)
+    /* v1055: Der nächste Termin steht groß über „Für dich“ (md-trainer-start.js, Welle 2) – die Liste zeigt, was danach kommt. */
+    const held=n&&typeof thHeldHtml==="function"?document.getElementById("home-held-slot"):null;
+    if(held){
+      const t0=kachelTermine[0], nz=noms.find(x=>x.datum===t0.datum+"__nom"), nd=nz&&nz.data&&Object.keys(nz.data).some(k=>k.charAt(0)!=="_"&&nz.data[k]==="dabei")?nz.data:null;
+      const me=typeof trainerMe==="function"?await trainerMe():"";
+      held.innerHTML=thHeldHtml(t0,{rsvp,me,plan:plaene.some(p=>p.datum===t0.datum&&Array.isArray(p.plan)&&p.plan.length),nom:t0.typ==="spiel"||t0.typ==="turnier"?nd:null,
+        aus:typeof terminFaelltAus==="function"&&terminFaelltAus(t0),nah:Math.round((new Date(t0.datum+"T00:00:00")-new Date(heute+"T00:00:00"))/864e5)<=WOCHE_ROT_AB})+`<div id="wetter-home" hidden></div><div id="wetter-warn-home"></div>`;
+      const danach=termine.filter(t=>t.id!==t0.id);
+      slot.innerHTML=danach.length||mehr?karte(`<div style="margin:0 -4px">${danach.map((t,i)=>bauen(t,false,i)).join("")}</div>`,mehr).replace("🗓️ Diese Woche","🗓️ Danach").replace("🗓️ Als Nächstes","🗓️ Danach"):"";
+    }else slot.innerHTML=bahn+(termine.length?karte(`<div style="margin:0 -4px">${termine.map((t,i)=>bauen(t,false,i)).join("")}</div>`,mehr)
       :karte(`<div style="font-size:var(--s-text);color:var(--text2)">Kein Termin geplant. <a href="#" onclick="go('termine');return false" style="color:var(--blue-text);font-weight:700">Zu den Terminen ›</a></div>`));
   }
   { const tb=slot.querySelector(".tk-bahn"); if(tb){ terminKachelnPos(tb); setTimeout(()=>terminKachelnPos(tb),400); } }   // Höhe an die erste Kachel
@@ -6291,6 +6310,7 @@ async function renderHome(){
      Benachrichtigungen. „Diese Woche“ bleibt darunter eine Liste im ersten Bildschirm. */
   box.innerHTML=`
     ${onboardHtml}
+    <div id="home-held-slot"></div>
     <section id="fuer-dich" class="fe" aria-label="Für dich" hidden>
       <div class="fe-kopf"><span class="fe-titel">📌 Für dich</span><span id="fd-zahl" class="fe-zahl" aria-live="polite"></span></div>
       <div id="fd-bahn" class="fe-bahn" tabindex="-1"><div id="home-turnier"></div><div id="home-nominierung"></div><div id="la-trainer"></div><div id="home-wiewars"></div><div id="trainer-termine-slot"></div><div id="home-heimspiel"></div><div id="home-nest-heimspiel"></div><div id="trainer-todo-slot"></div><div id="eg-trainer"></div><div id="home-kindideen"></div><div id="home-team-hinweis"></div><div id="push-hinweis-slot-trainer"></div></div>
@@ -6565,6 +6585,7 @@ function fuerDichSync(){
   // Kommt eine Karte dazu oder fällt eine weg: zurück an den Anfang, damit die wichtigste (vorn) sichtbar ist
   const sig=karten.map(k=>k.parentElement&&k.parentElement.id).join("|");
   if(b._fdSig!==sig){ b._fdSig=sig; b.scrollLeft=0; }
+  if(typeof thFuerDich==="function"){ thFuerDich(karten); return; }   // v1055: Liste statt Karussell
   let akt=0; if(n>1){ akt=Math.min(n-1,Math.round(b.scrollLeft/((karten[0].offsetWidth+10)||b.clientWidth||1))); }
   const zahl=document.getElementById("fd-zahl"), punkte=document.getElementById("fd-punkte");
   if(zahl)zahl.textContent=n>1?`${akt+1} von ${n}`:"";

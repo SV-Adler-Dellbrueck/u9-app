@@ -15,6 +15,7 @@ const PRECACHE=[
   "./views.js",
   "./quiz.js",
   "./md-eltern-portal.js",
+  "./md-trainer-start.js",   // v1055: Kopf der Trainer-Startseite, „Für dich“ als Liste
   "./md-eltern-start.js",   // v1054: Kopf-Szene, Kind-Zeile, Leiste der Eltern-Startseite
   "./vendor/qrcode.js",   // v604: QR-Codes fuer Einladungskarten und Aushang, erst beim Drucken geladen
   "./md-abzeichen.js",
