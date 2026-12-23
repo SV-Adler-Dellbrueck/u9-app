@@ -44,6 +44,7 @@ module.exports = async function (h) {
     await w(50); window.scrollTo(0, 0);
     const woche = document.getElementById("home-woche");
     out.kacheln = !!document.getElementById("home-bereiche");
+    const held = document.getElementById("home-held"); out.held = held ? Math.round(held.getBoundingClientRect().top) : -1;   // v1055: der nächste Termin groß ganz oben
     out.wocheOben = woche ? Math.round(woche.getBoundingClientRect().top) : -1;
     out.wocheHoehe = woche ? Math.round(woche.getBoundingClientRect().height) : 0;
     out.leiste = [...document.querySelectorAll("nav button, .tabbar button, .bottom-nav button, [role=tablist] button")].filter(sichtbar).map(b => b.textContent.trim());
@@ -78,8 +79,8 @@ module.exports = async function (h) {
   if (r.kacheln) probleme.push("c) die Bereichs-Kacheln stehen wieder auf der Startseite");
   /* v929: Darüber steht jetzt das Karussell „Für dich“ (Charles 21.11., Bild freigegeben) – „Diese Woche“ muss weiter im
      ersten Bildschirm beginnen, mit Platz für ihre erste Zeile (844 px Höhe, Leiste unten). */
-  if (r.wocheOben < 0 || r.wocheOben > 560 || r.wocheHoehe < 60) probleme.push(`c) „Diese Woche“ beginnt bei ${r.wocheOben} px (Höhe ${r.wocheHoehe})`);
-  for (const n of ["Training", "Spieltag", "Team", "Taktik", "Eltern", "Orga"]) if (!r.leiste.some(t => t.indexOf(n) >= 0)) probleme.push("c) Leiste unten ohne „" + n + "“");
+  if (r.wocheOben < 0 || r.held < 0 || r.held > 300) probleme.push(`c) der nächste Termin beginnt bei ${r.held} px`);
+  for (const n of ["Training", "Spieltag", "Team", "Mehr"]) if (!r.leiste.some(t => t.indexOf(n) >= 0)) probleme.push("c) Leiste unten ohne „" + n + "“");
   if (!r.schriftAllein) probleme.push("d) Schriftfrage erscheint nicht, obwohl kein anderer Hinweis steht");
   if (!r.beide.push || r.beide.schrift) probleme.push(`d) Push-Karte ${r.beide.push}, Schriftfrage daneben ${r.beide.schrift}`);
   if (r.schriftNeben) probleme.push("d) Schriftfrage erscheint neben der Push-Karte");

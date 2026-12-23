@@ -38,7 +38,7 @@ module.exports = async function (h) {
     const k6 = nm(fstFelderKuerzen(FST_STANDARD_FELDER, t6klein)), k6g = nm(fstFelderKuerzen(FST_STANDARD_FELDER, t6gross)), k8 = nm(fstFelderKuerzen(FST_STANDARD_FELDER, t8));
     // 2) Startseite
     /* v890: statt fester 900 ms auf die Zeilen der Woche warten (Festival „N dabei“, Training „N dabei“, Quellenzeile); Obergrenze 8 s */
-    go("home");
+    window.thHeldHtml = null; /* v1055: gemessen wird die Zeile, wie sie jeder folgende Termin trägt; den großen Kopf prüft v1055 */ go("home");
     for (let i = 0; i < 160; i++) {
       const z = [...document.querySelectorAll("#home-woche .woche-zeile")].map(z => z.textContent);
       if (z.some(x => /Kinderfestival|Turnier/.test(x) && /dabei/.test(x)) && z.some(x => /Training/.test(x) && /dabei/.test(x))) break;

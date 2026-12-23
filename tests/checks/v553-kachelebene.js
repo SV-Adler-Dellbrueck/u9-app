@@ -38,7 +38,7 @@ module.exports = async function (h) {
     const warte = async ms => { let letzte = null, n = 0; await warte0(ms); for (let i = 0; i < 60 && n < 3; i++) { const j = sichtbar().join(); if (j === letzte) n++; else { n = 0; letzte = j; } await warte0(50); } };
     const kacheln = () => [...document.querySelectorAll(".view.active button")]
       .map(b => b.textContent.replace(/\s+/g, " ").trim()).filter(Boolean);
-    const aktiverKnopf = () => (document.querySelector("#main-nav .nb.active") || {}).id || "";
+    const aktiverKnopf = () => { const l = [...document.querySelectorAll("#main-nav .nb.active")].map(x => x.id); return l.filter(x => x !== "nb-mehr")[0] || l[0] || ""; };   // v1055: Taktik, Eltern, Orga liegen unter „Mehr“, das mitleuchtet
     const out = { bereiche: {} };
 
     for (const key of ["team", "training", "spieltag", "taktik", "elki", "orga"]) {

@@ -33,7 +33,7 @@ module.exports = async function (h) {
     const r = await s.page.evaluate(async helfer => {
       await loadKader();
       let slot = document.getElementById("home-woche"); if (!slot) { slot = document.createElement("div"); slot.id = "home-woche"; document.getElementById("home-content").appendChild(slot); }
-      await homeWocheLoad();
+      window.thHeldHtml = null; /* v1055: gemessen wird die Zeile, wie sie jeder folgende Termin trägt; den großen Kopf prüft v1055 */ await homeWocheLoad();
       eval(helfer);
       const rows = [...slot.querySelectorAll(".woche-zeile")];
       return {
@@ -77,7 +77,7 @@ module.exports = async function (h) {
   // Ferien: nichts in 7 Tagen, aber ein Termin am Tag 9 → „Als Nächstes" mit genau dieser Zeile
   const f = await h.starten({ supabase: h.supabaseAttrappe({ kader: h.kaderZeilen(), termine: u => { const g = u.searchParams.getAll("datum"); return termine.filter(t => t.datum === T9 && g.every(x => x.startsWith("gte.") ? t.datum >= x.slice(4) : x.startsWith("lt.") ? t.datum < x.slice(3) : true)); } }), hoehe: 1600 });
   await h.sichtbarMachen(f.page, "#home-content");
-  const fern = await f.page.evaluate(async () => { await loadKader(); let slot = document.getElementById("home-woche"); if (!slot) { slot = document.createElement("div"); slot.id = "home-woche"; document.getElementById("home-content").appendChild(slot); } await homeWocheLoad(); return { text: slot.textContent.replace(/\s+/g, " ").trim(), zeilen: slot.querySelectorAll(".woche-zeile").length, erweitert: !!slot.querySelector(".woche-erweitert") }; });
+  const fern = await f.page.evaluate(async () => { await loadKader(); let slot = document.getElementById("home-woche"); if (!slot) { slot = document.createElement("div"); slot.id = "home-woche"; document.getElementById("home-content").appendChild(slot); } window.thHeldHtml = null; /* v1055: gemessen wird die Zeile, wie sie jeder folgende Termin trägt; den großen Kopf prüft v1055 */ await homeWocheLoad(); return { text: slot.textContent.replace(/\s+/g, " ").trim(), zeilen: slot.querySelectorAll(".woche-zeile").length, erweitert: !!slot.querySelector(".woche-erweitert") }; });
   await f.schliessen();
   if (fern.zeilen !== 1 || !/Als Nächstes/.test(fern.text) || !/Nächste Termine/.test(fern.text)) probleme.push("Ferien-Fall: " + JSON.stringify(fern));
   if (fehler.length) probleme.push(...fehler.slice(0, 3));

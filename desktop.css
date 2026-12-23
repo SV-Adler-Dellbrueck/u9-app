@@ -14,6 +14,13 @@
     padding:96px 12px 12px;border-top:0;border-right:1px solid var(--border,#e2e8f0);box-sizing:border-box}
   #main-nav .nb{flex-direction:row;justify-content:flex-start;gap:12px;width:100%;min-height:48px;padding:0 14px;border-radius:12px}
   #main-nav .nb span{font-size:var(--s-text)}
+  /* v1055: Am Desktop ist Platz – alle Bereiche stehen offen, „Mehr“ entfällt */
+  #nb-mehr{display:none!important}
+  #nav-mehr,#nav-mehr[hidden]{display:contents!important}
+  /* Kopf der Startseite: Text und Feld nebeneinander statt eines riesigen Felds */
+  .th-held{display:grid;grid-template-columns:minmax(320px,1fr) minmax(360px,560px);grid-template-areas:"kopf feld" "zahlen feld" "zeilen feld";grid-template-rows:auto auto 1fr}
+  .th-held .th-kopf{grid-area:kopf} .th-held .th-feld{grid-area:feld;height:100%;background:#0f2a6b} .th-held .th-zahlen{grid-area:zahlen} .th-held .th-zeilen{grid-area:zeilen}
+  #fd-bahn.th-liste{display:grid!important}
   #main-nav .nb i{font-size:var(--s-teil);width:24px;text-align:center}
   #main-app.app{max-width:1560px;margin-left:max(240px,calc((100vw - 1560px) / 2 + 120px));margin-right:auto;padding-bottom:32px}
 
@@ -21,6 +28,8 @@
   #home-content{column-count:auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;align-items:start}
   #home-content>*{grid-column:1 / -1}
   #home-woche{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:18px;align-items:start}
+
+  #home-woche:not(:has(#home-termine)){display:block}   /* v1055: ohne Kachelbahn nur die Liste */
 
   /* ── Karussells als Raster (beide Apps) ── */
   /* !important: die Bahn der Trainer-App trägt ihre Karussell-Regeln als Inline-Stil (views.js, Terminkacheln) */

@@ -20,9 +20,9 @@ module.exports = async function (h) {
       const w = ms => new Promise(x => setTimeout(x, ms));
       await loadKader(); go("home"); await w(1500);
       const nav = document.getElementById("main-nav").getBoundingClientRect(), app = document.getElementById("main-app").getBoundingClientRect();
-      const b = document.querySelector("#home-termine .tk-bahn"); const bb = b ? b.getBoundingClientRect() : null;
+      go("ue-orga"); await w(1500); const b = document.querySelector("#orga-termine-kacheln .tk-bahn");   /* v1055: auf der Startseite steht der nächste Termin groß; das Raster zeigt die Orga-Seite */ const bb = b ? b.getBoundingClientRect() : null;
       const karten = b ? [...b.children].map(k => k.getBoundingClientRect()) : [];
-      const pos = document.querySelector("#home-termine .tk-pos");
+      const pos = document.querySelector("#orga-termine-kacheln .tk-pos");
       return { nav: { l: nav.left, w: nav.width, h: nav.height, t: nav.top }, appL: app.left, anzeige: b ? getComputedStyle(b).display : null,
         karten: karten.length, innen: bb ? karten.every(k => k.right <= bb.right + 1 && k.left >= bb.left - 1) : false,
         reihe1: karten.filter(k => Math.abs(k.top - (karten[0] || {}).top) < 2).length, pos: pos ? getComputedStyle(pos).display : "fehlt",

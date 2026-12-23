@@ -38,7 +38,7 @@ module.exports = async function (h) {
   const r = await s.page.evaluate(async (termine) => {
     const w = ms => new Promise(x => setTimeout(x, ms));
     const txt = e => e ? e.textContent.replace(/\s+/g, " ").trim() : "";
-    await loadKader(); go("home"); await w(2200);
+    await loadKader(); window.thHeldHtml = null; /* v1055: gemessen wird die Zeile, wie sie jeder folgende Termin trägt; den großen Kopf prüft v1055 */ go("home"); await w(2200);
     const out = {};
     const bahn = document.querySelector("#home-termine .tk-bahn");
     const k = bahn ? [...bahn.querySelectorAll(".termin-kachel")] : [];

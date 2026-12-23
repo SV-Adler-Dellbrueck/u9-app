@@ -137,7 +137,7 @@ body{font-family:'Inter',system-ui,sans-serif;background:var(--bg);color:var(--t
 /* Die Leiste trug ihre Stile frueher inline im shell.html. Seit sie sieben statt sechs
    Plaetze hat, muss sie auf sehr schmalen Geraeten nachgeben koennen – und ein Inline-Stil
    laesst sich per Medienabfrage nicht ueberschreiben. */
-#main-nav{position:fixed;left:0;right:0;bottom:0;z-index:50;display:grid;grid-template-columns:repeat(7,1fr);gap:2px;background:var(--surface);padding:6px 6px calc(6px + env(safe-area-inset-bottom));border-top:var(--border);box-shadow:0 -2px 12px rgba(0,0,0,.08)}
+#main-nav{position:fixed;left:0;right:0;bottom:0;z-index:50;display:grid;grid-template-columns:repeat(5,1fr);gap:2px;background:var(--surface);padding:6px 6px calc(6px + env(safe-area-inset-bottom));border-top:var(--border);box-shadow:0 -2px 12px rgba(0,0,0,.08)}
 /* Bei 320px blieben sonst 42px je Feld – unter der 44er-Regel. Weniger Rand, weniger Fuge. */
 @media(max-width:360px){ #main-nav{gap:1px;padding-left:2px;padding-right:2px} }
 /* Farbe als Variable statt #64748b: im hellen Modus derselbe Ton wie bisher, im dunklen
