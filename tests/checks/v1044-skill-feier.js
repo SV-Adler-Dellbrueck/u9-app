@@ -56,7 +56,7 @@ module.exports = async function (h) {
   const fe = s.fehler(); await s.schliessen();
   if (r.fehlt || r.fehler) return h.ergebnis(titel, false, [r.fehlt || r.fehler]);
   const ep = fs.readFileSync(path.join(h.REPO, "md-eltern-portal.js"), "utf8");
-  const vorn = /<div id="fe-bahn"[^>]*>[\s\S]{0,400}<div id="skill-feier-slot"><\/div><div id="feier-slot"><\/div>/.test(ep) && /skillFeierEltern\(kids\)/.test(ep);
+  const vorn = /<div id="fe-bahn"[^>]*><div id="feier-slot"><\/div>[\s\S]{0,400}<div id="skill-feier-slot"><\/div>/.test(ep) /* v1054: davor steht die Weihnachtsfeier */ && /skillFeierEltern\(kids\)/.test(ep);
   pruef(vorn && /Alle Adler können die Cruyff-Drehung!/.test(r.a.text) && /14 von 14 · 18\.12\./.test(r.a.text) && r.a.knopf && /Cruyff-Drehung-Karte von Kind ansehen/.test(r.a.knopf[0]) && r.a.knopf[1] >= 44
       && r.gross && r.gross.rolle === "dialog" && r.gross.buehne && r.gross.folie && r.gross.rueck,
     `a) Eltern: „${r.a.text.slice(0, 60)}…“ ganz vorn, Knopf ${r.a.knopf && r.a.knopf[1]} px → Karte mit Dreh-Bühne und Folie`, "a) " + JSON.stringify(r));

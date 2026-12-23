@@ -163,7 +163,7 @@ module.exports = async function (h) {
     // Kopfband: bleibt Vereinsblau (Charles 19.11.); Titel 4,5:1, Kopfknöpfe (Bedienelemente) 3:1, Fokusrand 3:1 gegen das Band
     const band = await ev(() => {
       const b = document.getElementById("ep-kopf"); if (!b) return null;
-      const titel = [...b.querySelectorAll("div")].find(d => d.textContent.trim() === "Eltern-Bereich");
+      const titel = document.getElementById("ep-gruss2")   /* v1054: der große Termin statt „Eltern-Bereich“ */;
       const k = document.getElementById("ep-menue-knopf"); k.focus({ focusVisible: true });
       const fr = getComputedStyle(k).outlineColor, bg = getComputedStyle(b).backgroundColor;
       const p = x => (x.match(/[\d.]+/g) || []).map(Number);

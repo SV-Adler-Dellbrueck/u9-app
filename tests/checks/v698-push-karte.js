@@ -46,6 +46,7 @@ module.exports = async function (h) {
     const txt = e => e ? e.textContent.replace(/\s+/g, " ").trim() : "";
     // b) kann es
     await elternPushHinweis(); await w(50);
+    window._feAlle = true; if (typeof fuerEuchSync === "function") fuerEuchSync();   // v1054: „Für euch“ ist eine Liste, ab der dritten Karte auf einen Tipp
     out.b = { fall: karte()?.dataset.fall, text: txt(karte()), knopf: h("push-hinweis-an"), sogehts: h("push-hinweis-anleitung") };
     document.getElementById("push-hinweis-an")?.click(); await w(700);
     Object.assign(out.b, { weg: !karte(), an: _z.an, rolle: _z.rolle, test: _z.test });

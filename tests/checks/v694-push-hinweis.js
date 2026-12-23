@@ -29,6 +29,7 @@ module.exports = async function (h) {
     const out = {};
     await elternPushHinweis(); await w(50);
     const k = karte();
+    window._feAlle = true; if (typeof fuerEuchSync === "function") fuerEuchSync();   // v1054: „Für euch“ ist eine Liste, ab der dritten Karte auf einen Tipp
     out.a = k ? { text: k.textContent.replace(/\s+/g, " ").trim(), knopf: Math.round(document.getElementById("push-hinweis-an").getBoundingClientRect().height),
       zu: Math.round(k.querySelector('[aria-label="Hinweis ausblenden"]').getBoundingClientRect().height) } : null;
     document.getElementById("push-hinweis-an")?.click(); await w(100);

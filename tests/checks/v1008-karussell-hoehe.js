@@ -33,7 +33,7 @@ module.exports = async function (h) {
     o.auf = { vor, nach: Math.round(b.getBoundingClientRect().height), luecke: luecke(karten[1]) };
     // c) Für euch
     const fb = document.getElementById("fe-bahn"), fk = typeof fuerEuchKarten === "function" ? fuerEuchKarten() : [];
-    o.fe = fk.length ? { luecke: Math.round(fb.getBoundingClientRect().bottom - fk[0].getBoundingClientRect().bottom), n: fk.length } : null;
+    o.fe = fk.length ? { luecke: Math.round(fb.getBoundingClientRect().bottom - fk.filter(x => x.offsetHeight > 0).pop().getBoundingClientRect().bottom), n: fk.length } : null;
     return o;
   }).catch(x => ({ fehler: String(x) }));
   const fe = e.fehler(); await e.schliessen();

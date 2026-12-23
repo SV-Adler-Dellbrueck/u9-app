@@ -134,7 +134,7 @@ module.exports = async function (h) {
   if (konsole.length) probleme.push("Konsole: " + konsole.slice(0, 2).join(" | "));
 
   // ── e) Plan aus L5-9 ────────────────────────────────────────────────────────
-  const datum = h.tagePlus(5);
+  const datum = h.tagePlusOhneMontag(5);   // 23.12.2026: montags kommt der Torwart-Block dazu – die Rechnung hier gilt ohne ihn
   let gespeichert = null;
   const zeileV = vorlagen.find(x => x.name === v.name);
   const p = await h.starten({ hoehe: 2400, supabase: h.supabaseAttrappe({

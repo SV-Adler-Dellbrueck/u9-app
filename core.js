@@ -884,6 +884,7 @@ async function wetterInto(elId,dateStr,place,timeStr,opt){
   el.innerHTML=`<span style="display:inline-flex;align-items:center;gap:5px;font-size:var(--s-klein);color:var(--text2);background:var(--surface2);border:var(--border);border-radius:20px;padding:3px 10px;margin-top:6px">${w.emoji} ${w.text} · ${temp}${rain}</span>`
     +(tip?`<div style="font-size:var(--s-klein);color:var(--text2);margin-top:4px">🎒 ${tip}</div>`:"")
     +((opt&&opt.spruch&&wetterSpruch(w))?`<div class="wetter-spruch" style="font-size:var(--s-text);font-weight:700;color:var(--text);margin-top:6px">${wetterSpruch(w)}</div>`:"");
+  return w;
 }
 
 /* v821 · Terminkarte: das farbige Band für den nächsten Termin – bei Eltern und Trainern dieselbe Bildsprache.

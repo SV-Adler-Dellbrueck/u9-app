@@ -11,7 +11,7 @@ module.exports = async function (h) {
   const K = h.KINDER, probleme = [], zeilen = [];
   const heute = h.heute(), morgen = h.tagePlus(1), gestern = h.tagePlus(-1);
   const jetzt = new Date(); const hh = n => String(n).padStart(2, "0");
-  const vorbeiEnde = `${hh((jetzt.getHours() + 23) % 24)}:00`;   // Training heute, seit einer Stunde vorbei
+  const vorbeiEnde = `${hh(Math.max(0, jetzt.getHours() - 1))}:00`;   /* 23.12.2026: kurz nach Mitternacht wurde daraus 23:00 – also noch nicht vorbei */   // Training heute, seit einer Stunde vorbei
   const serverRows = [
     { datum: heute, data: { "1": { da: true }, _trainers: ["Finn", "Kenneth", "Markus"] }, updated_at: new Date(Date.now() + 60000).toISOString() },   // Server juenger
     { datum: gestern, data: { "1": { da: false }, _trainers: ["Peter"] }, updated_at: new Date(Date.now() - 7200000).toISOString() }              // Server aelter

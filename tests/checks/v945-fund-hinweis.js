@@ -34,6 +34,7 @@ module.exports = async function (h) {
     window.sbUserId = () => "u1"; await fundHinweisKarten(); await w(200);
     const out = {}, f = document.querySelector("#fe-bahn .fh-fund"), b = document.querySelector("#fe-bahn .fh-boerse");
     out.fund = txt(f); out.boerse = txt(b); out.zahl = txt(document.getElementById("fe-zahl"));
+    window._feAlle = true; if (typeof fuerEuchSync === "function") fuerEuchSync();   // v1054: Liste, ab der dritten Karte auf einen Tipp
     const x = f && f.querySelector(".fe-x"); out.x = x ? Math.round(Math.min(x.offsetWidth, x.offsetHeight)) : 0;
     const los = f && f.querySelector(".fh-los"); if (los) { los.click(); await w(400); }
     out.fundbuero = !!document.getElementById("fb-modal"); document.getElementById("fb-modal")?.remove();

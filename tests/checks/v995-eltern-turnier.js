@@ -116,7 +116,8 @@ module.exports = async function (h) {
   if (el.r.fehler || tr.r.fehler) return h.ergebnis(titel, false, ["Ablauf: " + (el.r.fehler || tr.r.fehler)]);
   const e = el.r, t = tr.r;
   // ohne Anmeldung steht das Dashboard nicht – der Platz in „Für euch“ wird deshalb am Quelltext geprüft
-  e.imSlotDerBahn = /id="fe-bahn"[^\n]*<div id="feier-slot"><\/div><div id="mitspielen-slot"><\/div>/.test(fs.readFileSync(path.join(h.REPO, "md-eltern-portal.js"), "utf8"));
+  /* v1054: die Weihnachtsfeier steht ganz vorn, „Spielt ihr mit?“ bleibt in der Liste */
+  e.imSlotDerBahn = /id="fe-bahn"[^\n]*<div id="feier-slot"><\/div>[^\n]*<div id="mitspielen-slot"><\/div>/.test(fs.readFileSync(path.join(h.REPO, "md-eltern-portal.js"), "utf8"));
   const ms = el.g.filter(x => /event_mitspieler$/.test(x.pfad) && x.methode === "POST").map(x => x.body);
   // a)
   if (e.optionen.length !== 11 || !e.optionen.includes("Oma") || !e.zeilen.some(x => /Erwachsener O · Oma/.test(x)) || !e.zeilen.some(x => /Erwachsener E · Elternteil/.test(x))

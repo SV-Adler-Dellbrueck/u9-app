@@ -434,35 +434,27 @@ function epIcon(emoji){
   const d=EP_ICONS[emoji]; if(!d)return emoji;
   return '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">'+d+'</svg>';
 }
-function elternGrussSetzen(kids,termin){
-  const g=document.getElementById("ep-gruss"), g2=document.getElementById("ep-gruss2"); if(!g)return;
-  const namen=(kids||[]).map(k=>(k.kader&&k.kader.name)||"").filter(Boolean);
-  if(namen.length)g.textContent="Hallo, Familie von "+namen.join(" & ");
-  if(g2&&termin&&termin.datum){
-    const t0=new Date(isoLokal()+"T00:00:00"), t1=new Date(String(termin.datum).slice(0,10)+"T00:00:00");
-    const n=Math.round((t1-t0)/864e5);
-    const wann=n<=0?"heute":n===1?"morgen":"in "+n+" Tagen";
-    const art=termin.typ==="training"?"Training":termin.typ==="spiel"?"Spiel":termin.typ==="turnier"?"Turnier":"Termin";
-    if(!isNaN(n))g2.textContent="Nächstes: "+art+" "+wann;
-  }
-}
+function elternGrussSetzen(kids,termin){ if(typeof esKopfFuellen==="function")esKopfFuellen(kids,termin); }   // v1054: Szene und großer Termin im Kopf
 function elternPortalDashboard(root){
   root.innerHTML=`<div class="ep-wrap">
-    <div id="ep-kopf" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;padding:12px 12px 12px;margin-bottom:12px;background:var(--blue);color:#fff;border-radius:18px;box-shadow:0 2px 8px rgba(26,86,219,.25)">
-      <div style="display:flex;align-items:center;gap:10px;min-width:0;flex:1 1 150px"><img src="logo.png" alt="" width="40" height="40" style="flex:none;border-radius:50%;background:#fff"><div style="min-width:0"><div style="font-size:var(--s-teil);font-weight:800;line-height:1.15">Eltern-Bereich</div><div id="ep-gruss" style="font-size:var(--s-klein);opacity:.95">SV Adler Dellbrück · U9</div><div id="ep-gruss2" style="font-size:var(--s-klein);opacity:.95"></div></div></div>
+    <div id="ep-kopf" class="es-kopf">${typeof esKopfHtml==="function"?esKopfHtml():""}
+      <div class="es-zeile"><div id="ep-gruss">SV Adler Dellbrück · U9</div>
       <div style="display:flex;align-items:center;gap:6px;margin-left:auto;flex:none">
         <button type="button" id="rufe-kopf" onclick="rufeEinstieg()" title="Chats – Nachrichten im Team" aria-label="Chats öffnen – Nachrichten im Team" class="btn btn-kopf ep-chats" style="position:relative">💬<span class="ep-chats-wort">Chats</span><span class="rufe-badge" style="display:none;position:absolute;top:-7px;right:-7px;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:#dc2626;color:#fff;font-size:var(--s-klein);font-weight:800;align-items:center;justify-content:center;border:2px solid #fff;box-sizing:border-box"></span></button>
         <button type="button" id="ep-menue-knopf" onclick="elternMenueUmschalten()" aria-expanded="false" aria-controls="ep-menue" aria-label="Mehr: Schriftgröße, Dunkelmodus, Hilfe, Mein Konto" title="Mehr" class="btn btn-kopf" style="font-size:var(--s-teil)">⋯</button>
-      </div>
+      </div></div>
       <div id="ep-menue" style="display:none;flex-basis:100%;flex-wrap:wrap;justify-content:space-around;gap:8px;padding-top:10px;margin-top:2px;border-top:1px solid rgba(255,255,255,.35)">
         <div style="display:flex;flex-direction:column;align-items:center;gap:3px;min-width:56px"><button class="schrift-toggle btn btn-kopf" onclick="schriftWechseln()" aria-label="Schriftgröße umschalten">A</button><span style="font-size:var(--s-klein);color:#fff">Schrift</span></div>
         <div style="display:flex;flex-direction:column;align-items:center;gap:3px;min-width:56px"><button id="theme-toggle" onclick="toggleTheme()" title="Hell / Dunkel umschalten" aria-label="Theme umschalten" class="btn btn-kopf">🌙</button><span style="font-size:var(--s-klein);color:#fff">Hell/Dunkel</span></div>
         <div style="display:flex;flex-direction:column;align-items:center;gap:3px;min-width:56px"><button onclick="elternTourStart()" title="Kurze Tour" aria-label="Hilfe/Tour" class="btn btn-kopf">❓</button><span style="font-size:var(--s-klein);color:#fff">Hilfe</span></div>
         <div style="display:flex;flex-direction:column;align-items:center;gap:3px;min-width:56px"><button id="ep-konto-knopf" onclick="elternKontoOpen()" title="Mein Konto" aria-label="Mein Konto: Angaben, Passwort, Benachrichtigungen, Daten, Abmelden" class="btn btn-kopf">⚙️</button><span style="font-size:var(--s-klein);color:#fff">Mein Konto</span></div>
       </div>
+      <div class="es-wann"><div id="ep-gruss2" role="heading" aria-level="1"></div><div id="es-unter" class="es-unter"></div></div>
     </div>
     <div id="ep-dash-body"><div style="text-align:center;padding:40px;color:#64748b">Lade…</div></div>
+    ${typeof esLeisteHtml==="function"?esLeisteHtml():""}
   </div>`;
+  if(typeof esKopfHtml==="function")root.querySelector(".ep-wrap").classList.add("es-an");   // v1054: neue Startseite (md-eltern-start.js)
   if(typeof applyTheme==="function")applyTheme(localStorage.getItem("adler_theme")); // Toggle-Icon + data-theme
   if(typeof applySchrift==="function"){ try{ applySchrift(localStorage.getItem("adler_schrift")); }catch(e){} }   // v632: Knopf beschriften
   let _tourFertig=false; try{ _tourFertig=!!localStorage.getItem("adler_eltern_tour"); }catch(e){}
@@ -1172,21 +1164,21 @@ async function elternDashLoad(){
   /* v924 (Charles 21.11., Bild freigegeben): „Für euch“ – ein Karussell ganz oben mit allem, was Eltern gerade tun sollen.
      Die Karten bleiben in ihren Slots (Porträt-Bogen mit Frist zuerst, dann Weihnachtsfeier, dann Steckbrief); die Slots
      sind display:contents, so werden ihre Karten zu Gliedern der Bahn. fuerEuchSync zählt, blendet ein und aus. */
-  html+='<div id="saison-slot"></div>';   // v944: Saison-Gruß mit Adler (saisonGruss), direkt unter dem Kopf
+  html+='<div id="eltern-live-slot"></div>';
+  html+='<div id="ansage-slot"></div>'; // H1: ungelesene Trainer-Ansagen als Banner
+  html+='<div id="eltern-top-slot"></div>';        // hier landet die Terminkarte (s. u.)
+  if(termin&&(termin.typ==="spiel"||termin.typ==="turnier"))html+='<div id="pause-card"></div>';
+  html+='<div id="genesung-slot"></div>'; // I-A: „X fehlt gerade" – 1-Tap-Genesungsgruß (nur mit Trainer-Freigabe)
   html+=`<section id="fuer-euch" class="fe" aria-label="Für euch" hidden>
-    <div class="fe-kopf"><span class="fe-titel">📌 Für euch</span><span id="fe-zahl" class="fe-zahl" aria-live="polite"></span></div>
-    <div id="fe-bahn" class="fe-bahn" tabindex="-1"><div id="adlername-slot"></div><div id="video-slot"></div><div id="turniere-slot"></div><div id="akademie-melde-slot"></div><div id="eltern-offen-slot"></div><div id="nest-bogen-slot"></div><div id="skill-feier-slot"></div><div id="feier-slot"></div><div id="mitspielen-slot"></div><div id="mitfahrt-slot"></div><div id="fe-todo-slot"><button id="eltern-todo-btn" class="btn btn-zeile" onclick="elternCatOpen('todo')" style="display:none;">
+    <div class="fe-kopf"><span class="fe-titel">Für euch</span><span id="fe-zahl" class="fe-zahl" aria-live="polite"></span></div>
+    <div id="fe-bahn" class="fe-bahn" tabindex="-1"><div id="feier-slot"></div><div id="adlername-slot"></div><div id="video-slot"></div><div id="turniere-slot"></div><div id="akademie-melde-slot"></div><div id="eltern-offen-slot"></div><div id="nest-bogen-slot"></div><div id="skill-feier-slot"></div><div id="mitspielen-slot"></div><div id="mitfahrt-slot"></div><div id="fe-todo-slot"><button id="eltern-todo-btn" class="btn btn-zeile" onclick="elternCatOpen('todo')" style="display:none;">
     <span aria-hidden="true" style="flex:none;width:40px;height:40px;border-radius:50%;background:var(--amber-bg);display:flex;align-items:center;justify-content:center;font-size:var(--s-teil);line-height:1">📌</span>
     <span style="flex:1;min-width:0"><span style="display:block;font-size:var(--s-karte);font-weight:800">Zu erledigen</span><span style="display:block;font-size:var(--s-klein);color:var(--text2);font-weight:400;margin-top:1px">Rückmeldungen, Mitbringen, Grillhütte, „Wie war's"</span></span>
     <span id="eltern-todo-badge" style="background:var(--amber-bg);color:var(--amber);border:1px solid var(--amber);font-weight:800;font-size:var(--s-text);border-radius:12px;padding:2px 9px"></span>
     <span style="font-size:var(--s-teil);color:var(--text3)">›</span>
   </button></div><div id="steckbrief-slot"></div><div id="lob-slot"></div><div id="fund-hinweis-slot"></div><div id="boerse-hinweis-slot"></div><div id="push-hinweis-slot"></div></div>
     <div id="fe-punkte" class="fe-punkte" aria-hidden="true"></div></section>`;
-  html+='<div id="eltern-live-slot"></div>';
-  html+='<div id="ansage-slot"></div>'; // H1: ungelesene Trainer-Ansagen als Banner
-  html+='<div id="eltern-top-slot"></div>';        // hier landet die Terminkarte (s. u.)
-  if(termin&&(termin.typ==="spiel"||termin.typ==="turnier"))html+='<div id="pause-card"></div>';
-  html+='<div id="genesung-slot"></div>'; // I-A: „X fehlt gerade" – 1-Tap-Genesungsgruß (nur mit Trainer-Freigabe)
+  html+='<div id="saison-slot"></div>';   // v944: Saison-Gruß; seit v1054 unter „Für euch“, oben fliegt der Adler in der Szene
   /* v926: „Noch offen“ ist in „📌 Für euch“ aufgegangen (Rückmeldung fehlt, Zu erledigen, Benachrichtigungen) */
   // ── 📌 ZU ERLEDIGEN: alle offenen Punkte gebündelt, ganz oben. Die Loader füllen die Slots;
   //    ist alles leer, blendet elternTodoSync() die ganze Sektion aus. ──
@@ -1230,14 +1222,10 @@ async function elternDashLoad(){
         const act=on?`elternRsvpClear(${termin.id},${k.spieler_id})`:`elternRsvp(${termin.id},${k.spieler_id},'${s}')`;
         return elternAntwortKnopf({s,on,act,name:kd.name,vorab:!st});
       }).join("");
-      return `<div style="border-top:1px solid #f1f5f9;margin-top:10px;padding-top:10px">
-        <div style="display:flex;align-items:center;gap:6px;margin-bottom:6px">
-          <span style="font-weight:700;font-size:var(--s-karte)">${esc(kd.name||"Kind")}</span>
-          ${kd.nr!=null?`<span style="color:var(--text3);font-weight:600;font-size:var(--s-text)">#${kd.nr}</span>`:""}
-          <span style="margin-left:auto;font-size:var(--s-klein);font-weight:700;color:${st?EP_RSVP[st].col:(giltZu?"#475569":"#b45309")}">${st?EP_RSVP[st].emo+" "+EP_RSVP[st].lbl:(giltZu?"✓ "+EL_GILT_TEXT:"❗ offen")}</span>
-        </div>
-        ${!st&&!giltZu?`<div class="el-keine-antwort" role="note" style="font-size:var(--s-text);font-weight:800;color:#b45309;margin:0 0 6px">❗ Noch keine Rückmeldung – bitte zu- oder absagen</div>`:""}
-        <div style="display:flex;gap:6px">${btns}</div>
+      const stand=st?EP_RSVP[st].emo+" "+EP_RSVP[st].lbl:(giltZu?"✓ "+EL_GILT_TEXT:'<span class="el-keine-antwort" role="note">❗ Noch keine Rückmeldung – bitte zu- oder absagen</span>'), farbe=st?EP_RSVP[st].col:(giltZu?"#0a6b43":"#b45309");
+      const knoepfe=`<div style="display:flex;gap:6px;margin-top:8px">${btns}</div>`;
+      return `<div class="es-reihe" style="margin-top:12px">
+        ${typeof esKindZeile==="function"?esKindZeile({termin:termin.id,kind:k.spieler_id,name:kd.name,nr:kd.nr,st,giltZu,stand,farbe,knoepfe}):knoepfe}
         ${cur&&cur.kommentar?`<div style="font-size:var(--s-klein);color:#64748b;margin-top:3px">„${esc(cur.kommentar)}"</div>`:""}
         <!-- v1001: der Knopf „🚗 Fahrgemeinschaft“ je Kind ist in die Mitfahr-Zeile der Karte gewandert (mfZeileHtml) -->
       </div>`;
@@ -1272,8 +1260,7 @@ async function elternDashLoad(){
       ${_band}
       <div style="padding:10px 8px 0">
       <div style="display:flex;align-items:center;gap:8px">
-        ${giltZu&&ohneAntwort.length?`<span id="termin-gilt-zu" style="font-size:var(--s-klein);font-weight:700;color:#475569;background:#f1f5f9;border:1px solid #cbd5e1;border-radius:20px;padding:3px 10px;line-height:1.35">✓ Gilt als zugesagt – nur absagen, wenn euer Kind fehlt</span>`:""}
-        ${offen.length?(dringend?`<span style="margin-left:auto;font-size:var(--s-klein);font-weight:800;color:#b91c1c;background:#fef2f2;border:1px solid #fca5a5;border-radius:20px;padding:2px 8px">⏰ Rückmeldung überfällig – bitte jetzt</span>`:`<span style="margin-left:auto;font-size:var(--s-klein);font-weight:800;color:#b45309;background:#fffbeb;border:1px solid #fcd34d;border-radius:20px;padding:2px 8px">❗ Rückmeldung fehlt</span>`):""}
+        ${offen.length?(dringend?`<span style="margin-left:auto;font-size:var(--s-klein);font-weight:800;color:#b91c1c;background:#fef2f2;border:1px solid #fca5a5;border-radius:20px;padding:2px 8px">⏰ Rückmeldung überfällig – bitte jetzt</span>`:""):""}
       </div>
       ${(typeof elternPlatzHinweisHtml==="function")?elternPlatzHinweisHtml(termin):""}
       ${elternErsatzHtml(termin)}<!-- v1004 -->
@@ -1281,17 +1268,19 @@ async function elternDashLoad(){
            Route und Anhang nebeneinander, Seltenes unter „Mehr“. Der Satz zur Aufstellung entfällt. -->
       ${(kids.length>=2&&!faelltAus)?`<button onclick="elternRsvpAllYes(${termin.id})" class="btn" style="width:100%;justify-content:center;margin-top:10px">👍 Alle ${kids.length} Kinder zusagen</button>`:""}
       ${faelltAus?"":rsvpRows}
+      ${typeof esPackenHtml==="function"?esPackenHtml(termin):""}
+      ${(typeof teeTermin==="function"&&teeTermin(termin))?'<div id="tee-card"></div>':""}<!-- v1028 -->
+      <div id="helfer-card"></div><!-- PO: Hilfe wird kurzfristig entschieden, nicht im Voraus; v1054: steht offen, der Rest darunter zum Aufklappen -->
+      ${(termin.typ==="training"&&!faelltAus)?'<div id="betreuung-card"></div>':""}
+      <details class="es-alles"${termin.datum===heute||termin.typ!=="training"||window._esAlles?" open":""} ontoggle="window._esAlles=this.open"><summary>Alles zum Termin</summary>
       <div class="el-chips" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px"><div id="wetter-eltern"></div>${trainerJa.length?`<span class="el-trainer-chip" style="display:inline-flex;align-items:center;gap:5px;font-size:var(--s-klein);color:var(--text);background:var(--surface2);border:var(--border);border-radius:20px;padding:3px 10px;margin-top:6px">👤 ${trainerJa.map(esc).join(", ")}</span>`:""}</div>
       ${elternOrtZeileHtml(termin)}
       ${elternWegKnoepfeHtml(termin)}
       ${typeof tlStartHtml==="function"?tlStartHtml(termin):""}<!-- v1035: Link am Vortag und am Tag -->
       ${termin.typ!=="turnier"&&!faelltAus?tdAushangHtml(termin):""}<!-- v1000: beim Turnier steht der Spielplan in der Turnierplan-Karte -->
       ${typeof mfZeileHtml==="function"?mfZeileHtml(termin):""}<!-- v1001: Mitfahrt auf jedem Auswärtstermin -->
-      ${(typeof teeTermin==="function"&&teeTermin(termin))?'<div id="tee-card"></div>':""}<!-- v1028 -->
-      ${(termin.typ==="training"&&!faelltAus)?'<div id="betreuung-card"></div>':""}
       ${(termin.typ==="event"&&termin.eltern_turnier&&!faelltAus)?'<div id="mitspieler-card"></div>':""}<!-- v825: Kinder-Eltern-Turnier -->
       ${(termin.heim===true&&(termin.typ==="spiel"||termin.typ==="turnier")&&!faelltAus)?'<div id="ht-spielplan-karte"></div>':""}<!-- v920: Spielplan-Knopf des Heimturniers -->
-      <div id="helfer-card"></div><!-- PO: Hilfe wird kurzfristig entschieden, nicht im Voraus -->
 
       ${termin.typ==="turnier"?'<div id="turnierplan-card"></div>':""}
       ${(termin.datum===heute&&(termin.typ==="spiel"||termin.typ==="turnier"))?elternTickerHtml(termin):""}
@@ -1301,6 +1290,7 @@ async function elternDashLoad(){
         <!-- „Alle Termine" entfernt: die Kachel „Alle Termine & Kalender-Abo" darunter kann dasselbe + mehr (PO) -->
       </div>
       ${elternMehrHtml(termin)}
+      </details>
       </div>
     </div>`;
   }
@@ -1340,6 +1330,7 @@ async function elternDashLoad(){
      Vorher stand „Für die Kinder“ vor dem Weg zum Trainerteam. */
   /* v926 (Charles 21.11., Bild freigegeben): erst „Für die Kinder“, dann „Fürs Team“ – Kacheln zu zweit statt neun langer
      Zeilen. Mannschaftskasse steht unter „Mehr vom Team“, „Regeln“ und „Freigaben & Notfallkarte“ sind eine Kachel. */
+  html+='<div id="es-mehr-ab" tabindex="-1" style="outline:none;scroll-margin-top:8px"></div>';   // v1054: Ziel von „Mehr“ in der Leiste
   html+=sec("🎮 Für die Kinder");
   html+='<div class="el-gitter">';
   html+=kids.map(k=>{const kd=k.kader||{};
@@ -1455,14 +1446,14 @@ async function elternDashLoad(){
   try{ if(window._epPop){ window._epPop=0; const tk=document.getElementById("termin-card"); if(tk){ tk.classList.remove("ep-pop"); void tk.offsetWidth; tk.classList.add("ep-pop"); } } }catch(e){}
   /* v778: Trainer, die hier ihr eigenes Kind sehen, kommen mit einem Tipp zurück in die Trainer-App. */
   try{ if((localStorage.getItem("adler_rolle")||"")==="trainer"&&typeof appRoot==="function"){
-    body.insertAdjacentHTML("afterbegin",`<a id="zur-trainer-app" href="${appRoot()}trainer/" style="display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;margin-bottom:12px;border:1.5px solid #1e3a8a;border-radius:12px;background:#fff;color:#1e3a8a;font-size:var(--s-text);font-weight:800;text-decoration:none">🧢 Zur Trainer-App</a>`);
+    (document.getElementById("termine-karussell")||body.firstElementChild).insertAdjacentHTML("afterend",`<a id="zur-trainer-app" href="${appRoot()}trainer/" style="display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;margin-bottom:12px;border:1.5px solid #1e3a8a;border-radius:12px;background:#fff;color:#1e3a8a;font-size:var(--s-text);font-weight:800;text-decoration:none">🧢 Zur Trainer-App</a>`);
   } }catch(e){}
   _epAnkerHalten(ankerVor,body);
   try{ const tb=document.getElementById("cat-todo"); if(tb){ new MutationObserver(elternTodoSync).observe(tb,{childList:true,subtree:true}); elternTodoSync(); } }catch(e){}
   elternThemeInit();          // Observer für Modals/Slots (einmalig)
   elternThemeSweep(body);     // Dashboard bei Dark-Theme einfärben
   if(termin&&termin.eltern_turnier&&document.getElementById("mitspieler-card"))mitspielerLoad(termin.id,"mitspieler-card");   // v825
-  if(termin&&!_elAbgesagt(termin)&&termin.datum){ if(elternHalle(termin))elternHalleHinweis("wetter-eltern",termin); else wetterInto("wetter-eltern",termin.datum,termin.ort,termin.uhrzeit,{spruch:true}); } // Wetter am Termin-Ort + Uhrzeit; v1022: Halle statt Wetter
+  if(termin&&!_elAbgesagt(termin)&&termin.datum){ if(elternHalle(termin))elternHalleHinweis("wetter-eltern",termin); else wetterInto("wetter-eltern",termin.datum,termin.ort,termin.uhrzeit,{spruch:true}).then(w=>{ if(typeof esWetter==="function")esWetter(w); }).catch(()=>{}); } // Wetter am Termin-Ort + Uhrzeit; v1022: Halle statt Wetter
   if(termin&&termin.typ==="training")elternBetreuungLoad(termin.id,kids); // wer bleibt vor Ort
   if(termin&&!_elAbgesagt(termin))elternHelferKachelLoad(termin);                               // Helfer-Aufgaben kompakt
   if(termin&&!_elAbgesagt(termin)&&typeof teeKachelLoad==="function")teeKachelLoad(termin,"tee-card");   // v1028: Tee-Staffel
@@ -3568,9 +3559,9 @@ const ELTERN_TOUR=[
   {emo:"🦅", t:"Willkommen bei den Adlern", vor:_elZu,
    d:"Hier läuft alles rund um dein Kind bei der U9 zusammen. Sechs kurze Schritte zeigen dir, wo was ist – du startest sie jederzeit über ⋯ und ❓ oben neu."},
   {emo:"👍", t:"Die nächsten Termine", sel:["#termin-card"], vor:_elZu,
-   d:"Ganz oben steht der nächste Termin. Training gilt als zugesagt – sag nur ab, wenn dein Kind nicht kommt. Bei Spielen und Festivals tippst du auf Zu- oder Absage. Nochmal auf die gewählte Antwort tippen nimmt sie zurück. Ein Tipp auf den Termin zeigt Adresse, Route, „Was muss mit?“ und „Wer hilft mit?“. Unter „Alle Termine“ steht die ganze Saison als Monatskalender: jede Antwort mit Farbe und Zeichen, ein Tipp auf den Tag führt zum Termin."},
+   d:"Ganz oben steht der nächste Termin, darunter dein Kind und was mit muss. Training gilt als zugesagt – sag nur ab, wenn dein Kind nicht kommt. Bei Spielen und Festivals tippst du auf Zu- oder Absage. Nochmal auf die gewählte Antwort tippen nimmt sie zurück. Ein Tipp auf den Termin zeigt Adresse, Route, „Was muss mit?“ und „Wer hilft mit?“. Unter „Alle Termine“ steht die ganze Saison als Monatskalender: jede Antwort mit Farbe und Zeichen, ein Tipp auf den Tag führt zum Termin."},
   {emo:"📌", t:"Für euch", sel:["#fuer-euch"],
-   d:"Ganz oben steht alles, was gerade zu tun ist: eine fehlende Rückmeldung, die Mitbringliste, der Steckbrief, Aufgaben für euch. Zur Seite wischen zeigt die nächste Karte; ✕ blendet aus, was erledigt ist."},
+   d:"Unter dem Termin steht alles, was gerade zu tun ist: eine fehlende Rückmeldung, die Mitbringliste, der Steckbrief, Aufgaben für euch. Zwei Karten stehen offen, „weitere zeigen“ öffnet den Rest; ✕ blendet aus, was erledigt ist."},
   {emo:"🎮", t:"Für die Kinder", sel:['button[onclick="elternKabineStart()"]'],
    d:"In der Kabine darf dein Kind spielen: Quiz, Missionen, Sammelalbum – zurück geht es nur mit dem Kabinen-Code vom Trainerteam. Darunter: die Kinder-App fürs eigene Gerät und die Karte deines Kindes, ohne Bewertungszahlen."},
   {emo:"🗣️", t:"Trainerteam erreichen", sel:['button[onclick="elternCatOpen(\'kontakt\')"]'],
@@ -3889,6 +3880,7 @@ function fuerEuchSync(){
   const sig=karten.map(k=>k.className.split(" ")[0]+":"+(k.parentElement&&k.parentElement.id)).join("|");
   if(b._feSig!==sig){ b._feSig=sig; b.scrollLeft=0; }
   const zahl=document.getElementById("fe-zahl"), punkte=document.getElementById("fe-punkte");
+  if(typeof esFuerEuch==="function"&&sek.closest(".es-an")){ esFuerEuch(karten); return; }   // v1054: Liste statt Karussell
   let akt=0; if(n>1){ const w=b.clientWidth||1; akt=Math.min(n-1,Math.round(b.scrollLeft/(karten[0].offsetWidth+10||w))); }
   if(zahl)zahl.textContent=n>1?`${akt+1} von ${n}`:"";
   if(punkte)punkte.innerHTML=n>1?karten.map((_,i)=>`<i class="${i===akt?"an":""}"></i>`).join(""):"";
