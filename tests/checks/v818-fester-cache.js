@@ -123,7 +123,7 @@ module.exports = async function (h) {
     await w_(1500); await neuLaden();
     await page.evaluate(async () => { for (const k of await caches.keys()) await caches.delete(k); });
     await neuLaden();
-    /* v1057: warten statt einmal messen. Ohne Cache kommt die Icon-Schrift aus dem Netz, und die
+    /* v1058: warten statt einmal messen. Ohne Cache kommt die Icon-Schrift aus dem Netz, und die
        Messung wartete nicht auf sie – auf dem CI-Rechner war sie einmal schneller als die Schrift. */
     const se = await warteBis(schriftDa);
     const eOk = await warteBis(async () => { const i = await inhalt(festName); return i && i.includes("/vendor/fonts/tabler-icons.woff2") && i.includes("/vendor/tabler-icons.min.css"); }, 8000);
