@@ -21,9 +21,10 @@
      2. max_tokens 3000 fuer bis zu 3 Uebungen MIT Skizze - die Antwort brach mitten im
         JSON ab und landete im „unlesbar"-Zweig. Jetzt 8000.
      3. JSON wurde nur bei OpenAI erzwungen; bei Anthropic stand die Bitte nur im Text.
-        Jetzt Prefill (Assistant beginnt mit `{`), das erzwingt die Form.
+        Jetzt Prefill (Assistant beginnt mit `{`), das erzwingt die Form. Seit v1056 nur
+        noch beim Rueckfall Haiku 4.5; Sonnet 5 nimmt keinen Prefill an.
      4. Keine Temperatur gesetzt (Vorgabe 1.0) - maximale Streuung bei einer Aufgabe,
-        die Genauigkeit braucht. Jetzt 0.3.
+        die Genauigkeit braucht. Jetzt 0.3 (seit v1056 nur noch Haiku 4.5, Sonnet 5 lehnt sie ab).
      5. Kein einziges Beispiel. Gerade Koordinaten lernt ein Modell am Muster, nicht an
         der Beschreibung. Jetzt eine vollstaendig ausgearbeitete Beispiel-Uebung.
    Dazu neu: der Client darf Kontext mitgeben (Kadergroesse), damit „6-12 Spieler"
@@ -172,8 +173,7 @@ function sanSkizze(s: any) {
   return inhalt.length ? out : null;
 }
 
-/* Ein Aufruf beim Anbieter. Anthropic bekommt einen Prefill: die Antwort MUSS mit "{"
-   weitergehen, damit kein Fliesstext davor landet. */
+/* Ein Aufruf beim Anbieter. */
 async function llmRuf(provider: string, key: string, model: string, sys: string, user: string) {
   if (provider === "openai") {
     const r = await fetch("https://api.openai.com/v1/chat/completions", {
@@ -185,17 +185,26 @@ async function llmRuf(provider: string, key: string, model: string, sys: string,
     const d = await r.json();
     return { ok: true, status: 200, text: d?.choices?.[0]?.message?.content || "" };
   }
+  /* v1056: Ab der Generation 4.6 – also auch claude-sonnet-5 – lehnt die Schnittstelle einen Prefill mit 400 ab,
+     Sonnet 5 zusätzlich temperature. Nur die 4.5-Modelle (der Rückfall Haiku 4.5) bekommen beides noch. Alle anderen
+     denken mit; dieses Denken zählt in max_tokens und steht als eigener Block vor dem Text. */
+  const alt = /-4-5(-|$)/.test(model);
   const r = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
     headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "Content-Type": "application/json" },
-    body: JSON.stringify({
-      model, max_tokens: 8000, temperature: 0.3, system: sys,
-      messages: [{ role: "user", content: user }, { role: "assistant", content: "{" }],
-    }),
+    body: JSON.stringify(alt
+      ? { model, max_tokens: 8000, temperature: 0.3, system: sys,
+          messages: [{ role: "user", content: user }, { role: "assistant", content: "{" }] }
+      : { model, max_tokens: 12000, thinking: { type: "adaptive" }, output_config: { effort: "low" }, system: sys,
+          messages: [{ role: "user", content: user }] }),
   });
-  if (!r.ok) return { ok: false, status: r.status, text: "" };
+  if (!r.ok) {
+    console.warn("KI-Aufruf abgelehnt:", model, r.status);   // nur Modell und Status, nie Inhalte
+    return { ok: false, status: r.status, text: "" };
+  }
   const d = await r.json();
-  return { ok: true, status: 200, text: "{" + (d?.content?.[0]?.text || "") };  // Prefill wieder anfuegen
+  const text = (Array.isArray(d?.content) ? d.content : []).filter((b: any) => b?.type === "text").map((b: any) => b.text || "").join("");
+  return { ok: true, status: 200, text: (alt ? "{" : "") + text };   // Prefill wieder anfügen
 }
 
 Deno.serve(async (req) => {

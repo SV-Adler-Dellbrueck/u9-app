@@ -1,4 +1,4 @@
-/* v1056 – Beim Wechsel wandern die Spieler sichtbar, statt umzuspringen.
+/* v1057 – Beim Wechsel wandern die Spieler sichtbar, statt umzuspringen.
    Geprueft: Feld gegen Bank laesst je eine Kopie fliegen, die danach weg ist; ein Positionstausch bewegt die Chips selbst;
    blosses Auswaehlen bewegt nichts; nach dem Ziehen startet die Bewegung am Ablagepunkt; mit „Bewegung reduzieren“ passiert
    nichts davon; Feld und Bank stimmen in jedem Fall sofort. */

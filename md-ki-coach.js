@@ -197,8 +197,8 @@ async function kiCoachGenerate(){
   const out=document.getElementById("ki-result"), btn=document.getElementById("ki-gen-btn");
   if(out)out.innerHTML=`<div style="text-align:center;padding:20px;color:var(--text3);font-size:var(--s-text)">🧠 ${KI_MODUS==="text"?"Adler-Coach liest den Text…":"Adler-Coach denkt nach…"}</div>`;
   if(btn)btn.disabled=true;
-  // Ein größeres Modell braucht länger als das alte kleine – 30 s waren dafür zu knapp.
-  const ctrl=new AbortController(), to=setTimeout(()=>ctrl.abort(),60000);
+  // v1056: 120 s wie an allen KI-Knöpfen mit Übung oder Plan – Sonnet 5 denkt mit und schreibt länger als Haiku.
+  const ctrl=new AbortController(), to=setTimeout(()=>ctrl.abort(),120000);
   // Kadergröße mitgeben: „6-12 Spieler" geht sonst an einer Mannschaft mit 15 Kindern vorbei.
   const kinder=(typeof KADER!=="undefined"&&Array.isArray(KADER))?KADER.filter(k=>k&&k.aktiv!==false).length:0;
   // Auswahlfelder (nur im Idee-Modus) vor den Freitext setzen – sie sind die Angabe,

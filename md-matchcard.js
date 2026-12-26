@@ -514,7 +514,7 @@ function rotFieldSpatialHtml(){
   h+='</div>';
   return h;
 }
-/* v1056: Wechsel sichtbar machen – wer den Platz tauscht, wandert dorthin, statt umzuspringen. Gemessen wird je Ansicht
+/* v1057: Wechsel sichtbar machen – wer den Platz tauscht, wandert dorthin, statt umzuspringen. Gemessen wird je Ansicht
    (① und ②) vor und nach dem Zeichnen. Zwischen Feld und Bank fliegt eine Kopie über beiden (das Feld schneidet ab);
    wer neu auf dem Feld steht, bekommt kurz einen Ring. Der Stand selbst gilt sofort, die Bewegung ist nur Anzeige. */
 let _rotLos=null;   // Ablagepunkt nach dem Ziehen: von dort geht es weiter, nicht vom alten Platz

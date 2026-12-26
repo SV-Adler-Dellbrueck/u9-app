@@ -839,7 +839,7 @@ async function tfKiAuswerten(){
   const zurueck=m?(t=>t.replace(/Kind (\d+)/g,(x,k)=>(m.zurueck&&m.zurueck["Kind "+k])||x)):null;
   if(los){ los.disabled=true; los.innerHTML='<i class="ti ti-loader-2"></i>Wertet aus …'; }
   if(st)st.textContent=variante?"🧠 Die KI arbeitet deine Änderung in die Übung ein …":"🧠 Die KI liest deine Beschreibung und zeichnet die Skizze …";
-  const ctrl=new AbortController(), zu=setTimeout(()=>ctrl.abort(),60000);
+  const ctrl=new AbortController(), zu=setTimeout(()=>ctrl.abort(),120000);
   try{
     const kinder=(typeof KADER!=="undefined"&&Array.isArray(KADER))?KADER.filter(k=>k&&k.aktiv!==false).length:0;
     /* v722: Bei einer Variante geht die Übung so mit, wie sie gerade im Formular steht – auch was
@@ -1567,7 +1567,7 @@ function skzKiDiktat(){
    Text hinein, Spec heraus. Sie wirft, was schiefging, als Text — beide Aufrufer schreiben
    ihn dorthin, wo er bei ihnen hingehört. */
 async function skzKiSpec(text){
-  const ctrl=new AbortController(), zu=setTimeout(()=>ctrl.abort(),60000);
+  const ctrl=new AbortController(), zu=setTimeout(()=>ctrl.abort(),120000);
   try{
     const kinder=(typeof KADER!=="undefined"&&Array.isArray(KADER))?KADER.filter(k=>k&&k.aktiv!==false).length:0;
     const r=await fetch(`${SB_URL}/functions/v1/ki-uebung`,{method:"POST",headers:sbAuthHeaders(),
