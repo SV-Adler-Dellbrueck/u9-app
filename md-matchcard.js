@@ -514,6 +514,41 @@ function rotFieldSpatialHtml(){
   h+='</div>';
   return h;
 }
+/* v1056: Wechsel sichtbar machen – wer den Platz tauscht, wandert dorthin, statt umzuspringen. Gemessen wird je Ansicht
+   (① und ②) vor und nach dem Zeichnen. Zwischen Feld und Bank fliegt eine Kopie über beiden (das Feld schneidet ab);
+   wer neu auf dem Feld steht, bekommt kurz einen Ring. Der Stand selbst gilt sofort, die Bewegung ist nur Anzeige. */
+let _rotLos=null;   // Ablagepunkt nach dem Ziehen: von dort geht es weiter, nicht vom alten Platz
+function rotLagen(){
+  const m=new Map();
+  ["auf-panel","rot-live"].forEach(id=>{ const box=document.getElementById(id); if(!box)return;
+    box.querySelectorAll("[data-rot-name]").forEach(el=>{ const r=el.getBoundingClientRect(); if(r.width)m.set(id+"|"+el.dataset.rotName,{x:r.left+r.width/2,y:r.top+r.height/2,bank:!!el.closest("[data-rot-bank]")}); }); });
+  return m;
+}
+function rotWandern(vorher){
+  const los=_rotLos; _rotLos=null;
+  document.querySelectorAll("body > .rot-flug").forEach(x=>x.remove());
+  if(_frRuhig()||!document.body.animate)return;
+  const zeit={duration:480,easing:"cubic-bezier(.3,.8,.3,1)"};
+  rotLagen().forEach((n,key)=>{
+    const [id,name]=[key.slice(0,key.indexOf("|")),key.slice(key.indexOf("|")+1)];
+    const el=[...document.getElementById(id).querySelectorAll("[data-rot-name]")].find(x=>x.dataset.rotName===name);
+    let v=vorher.get(key); if(!v||!el)return;
+    const wechsel=v.bank!==n.bank;
+    if(los&&los.name===name&&los.box===id)v={x:los.x,y:los.y};
+    const dx=v.x-n.x, dy=v.y-n.y; if(Math.hypot(dx,dy)<3)return;
+    if(!wechsel){ el.animate([{translate:`${dx}px ${dy}px`},{translate:"0px 0px"}],zeit); return; }
+    const flug=el.cloneNode(true);
+    ["data-rot-name","onclick","title","aria-pressed"].forEach(a=>flug.removeAttribute(a));
+    flug.querySelectorAll("[data-rot-sec]").forEach(x=>x.removeAttribute("data-rot-sec"));
+    flug.className="rot-flug"; flug.setAttribute("aria-hidden","true"); flug.tabIndex=-1;
+    flug.style.cssText+=`;position:fixed;left:${n.x}px;top:${n.y}px;transform:translate(-50%,-50%);margin:0;z-index:10080;pointer-events:none`;
+    document.body.appendChild(flug);
+    el.animate([{opacity:0},{opacity:0}],{duration:zeit.duration});
+    const a=flug.animate([{translate:`${dx}px ${dy}px`},{translate:"0px 0px"}],zeit);
+    a.onfinish=a.oncancel=()=>flug.remove();
+    if(!n.bank)el.animate([{outline:"0 solid #22c55e",outlineOffset:"0px"},{outline:"4px solid #22c55e",outlineOffset:"3px",offset:.3},{outline:"0 solid #22c55e",outlineOffset:"8px"}],{duration:900,delay:zeit.duration});
+  });
+}
 /* Zwei Tipps: der erste wählt, der zweite entscheidet. */
 let _rotKlickBis=0;   // bis dahin ist ein Klick der Nachläufer eines Ziehens
 function rotTap(name){
@@ -578,6 +613,7 @@ function rotDragInit(){
     const el=document.elementFromPoint(e.clientX,e.clientY);
     const ziel=el&&el.closest&&el.closest("[data-rot-name],[data-rot-leer],[data-rot-bank]");
     if(!ziel)return;
+    const box=ziel.closest("#auf-panel,#rot-live"); if(box)_rotLos={name:d.name,x:e.clientX,y:e.clientY,box:box.id};
     if(ziel.hasAttribute("data-rot-name")){ const n=ziel.dataset.rotName; if(n&&n!==d.name)rotDropAuf(d.name,n); return; }
     if(ziel.hasAttribute("data-rot-leer")){ rotDropAuf(d.name,"leer"); return; }
     rotDropAuf(d.name,"bank");
@@ -782,7 +818,7 @@ function aufBild(drucken){
   },"image/png");
 }
 /* Ein Tipp an einer Stelle zeichnet beide Ansichten neu (① und ②). */
-function rotRenderAll(){ rotRenderLive(); aufRender(); aufSichern(); }
+function rotRenderAll(){ const vorher=rotLagen(); rotRenderLive(); aufRender(); rotWandern(vorher); aufSichern(); }
 /* ── v793 · Die Aufstellung am Spieltag bleibt stehen ─────────────────────────────────────────────
    Charles 06.11.: „Wenn ich die Aufstellung änder, soll das direkt gespeichert werden, wenn ich die Seite schließe.“
    Torwart, Feld und Bank (rotTW, rotField, rotBench) lagen nur im Speicher und waren nach dem Neuladen weg – die App
