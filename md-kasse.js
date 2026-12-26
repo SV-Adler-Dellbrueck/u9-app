@@ -225,7 +225,7 @@ async function skillWocheOpen(){
   c.innerHTML=`${mdlHead("skw-modal","⭐","Skill des Monats","Steht oben auf dem Trainingsplatz der Akademie · Eltern geben 50 Federn frei","#ea580c")}
     ${cur?`<div style="font-size:var(--s-klein);color:var(--text2);background:var(--surface2);border-radius:8px;padding:8px 10px;margin-bottom:10px">Aktuell: <b>${esc(cur.titel)}</b></div>`:""}
     <label style="font-size:var(--s-klein);color:var(--text2)">Titel<input id="skw-titel" value="${esc(cur?.titel||"")}" placeholder="z. B. 10× Ball hochhalten" style="${fld}"></label>
-    <label style="font-size:var(--s-klein);color:var(--text2);display:block;margin-top:8px">Video: YouTube-Link oder eigener Clip<input id="skw-url" value="${esc(cur?.video_url||"")}" placeholder="https://youtu.be/… oder video/skill-name.mp4" style="${fld}"></label>
+    <label style="font-size:var(--s-klein);color:var(--text2);display:block;margin-top:8px">Video: YouTube-Link oder eigener Clip – mehrere mit Leerzeichen trennen (höchstens drei)<input id="skw-url" value="${esc(cur?.video_url||"")}" placeholder="https://youtu.be/… oder video/skill-name.mp4" style="${fld}"></label>
     <div style="font-size:var(--s-klein);color:var(--text2);margin-top:4px">YouTube lädt erst, wenn das Kind auf „Video ansehen“ tippt. Vorher selbst ansehen – am besten ein Kanal ohne Werbung. Eigene Clips (ohne erkennbare Kinder) kommen verkleinert nach video/ im Repo.</div>
     <label style="font-size:var(--s-klein);color:var(--text2);display:block;margin-top:8px">Passendes Abzeichen (optional)<select id="skw-abz" style="${fld}"><option value="">– keins –</option>${abzOpt}</select></label>
     <label style="font-size:var(--s-klein);color:var(--text2);display:block;margin-top:8px">Beschreibung (optional)<textarea id="skw-besch" rows="2" style="${fld};resize:vertical">${esc(cur?.beschreibung||"")}</textarea></label>
@@ -239,7 +239,9 @@ async function skillWocheSave(btn){
   const titel=(document.getElementById("skw-titel")?.value||"").trim();
   if(!titel){toast("Bitte einen Titel","err");return;}
   const url=(document.getElementById("skw-url")?.value||"").trim();
-  if(url&&!/^https:\/\//i.test(url)&&!/^video\/[A-Za-z0-9._-]+\.mp4$/.test(url)){toast("Bitte einen vollständigen Link (https://…) oder einen Clip wie video/skill-name.mp4","err");return;}
+  const links=url.split(/\s+/).filter(Boolean);
+  if(links.length>3){toast("Höchstens drei Videos","err");return;}
+  if(links.some(u=>!/^https:\/\//i.test(u)&&!/^video\/[A-Za-z0-9._-]+\.mp4$/.test(u))||(links.length>1&&!/^https:/i.test(links[0]))){toast("Bitte einen vollständigen Link (https://…) oder einen Clip wie video/skill-name.mp4 – bei mehreren den Link zuerst","err");return;}
   const abz=(document.getElementById("skw-abz")?.value||"")||null;
   const besch=(document.getElementById("skw-besch")?.value||"").trim()||null;
   if(btn)btn.disabled=true;
@@ -267,7 +269,7 @@ async function elternSkillLoad(kids){
     <div style="font-weight:700;margin-bottom:2px">⭐ Skill des Monats</div>
     <div style="font-size:var(--s-karte);font-weight:700;color:#6d28d9;margin:2px 0">${esc(sk.titel)}</div>
     ${sk.beschreibung?`<div style="font-size:var(--s-text);color:#475569;margin-bottom:8px">${esc(sk.beschreibung)}</div>`:""}
-    ${(typeof skillVideoHtml==="function"&&skillVideoHtml(sk,"skm-video-eltern"))||(sk.video_url&&/^https:/.test(sk.video_url)?`<a href="${esc(sk.video_url)}" target="_blank" rel="noopener noreferrer" style="display:block;text-align:center;padding:11px;border:1.5px solid #7c3aed;border-radius:10px;background:#faf5ff;color:#6d28d9;font-weight:700;font-size:var(--s-text);text-decoration:none;margin-bottom:8px">▶️ Video ansehen</a>`:"")}
+    ${(typeof skillVideoHtml==="function"&&skillVideoHtml(sk,"skm-video-eltern"))||(sk.video_url&&/^https:/.test(sk.video_url)?`<a href="${esc(sk.video_url.split(/\s+/)[0])}" target="_blank" rel="noopener noreferrer" style="display:block;text-align:center;padding:11px;border:1.5px solid #7c3aed;border-radius:10px;background:#faf5ff;color:#6d28d9;font-weight:700;font-size:var(--s-text);text-decoration:none;margin-bottom:8px">▶️ Video ansehen</a>`:"")}
     <div style="font-size:var(--s-text);color:#475569;margin-top:8px">${abz?`Euer Kind übt es in der Adler-Akademie (${abz.emo} ${esc(abz.name)}). Abgenommen wird beim Training von einem Trainer – dann gibt es das Abzeichen und die Federn.`:"Euer Kind übt es zu Hause. Abgenommen wird beim Training von einem Trainer – dann gibt es 50 Federn."}</div>
   </div>`;
 }

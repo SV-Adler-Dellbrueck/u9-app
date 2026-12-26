@@ -180,18 +180,27 @@ function skillVideoArt(url){
 /* v963 · Charles 24.11.: „Ist es auch möglich, das Video komplett embedded zu haben, so dass ich das direkt sehe und nur noch auf die
    Play-Taste drücken muss?“ – freigegeben: eine Player-Fläche im 16:9-Format mit großem ▶; ein Tipp lädt YouTube und startet sofort
    (autoplay). Vorher geht nichts an Google (wie v645 in der Kabine). Eigene Clips stehen direkt als Video mit Steuerung da. */
+/* v1056 · Charles 26.12.: zwei Videos zum Übersteiger. Das Feld video_url darf mehrere Links tragen, durch Leerzeichen getrennt (höchstens drei);
+   ältere Fassungen der App zeigen davon das erste. Bei mehreren steht „Video 1“, „Video 2“ dabei, der Hinweis zu YouTube nur einmal. */
 function skillVideoHtml(sk,id){
-  const v=sk&&skillVideoArt(sk.video_url); if(!v)return "";
+  const liste=String((sk&&sk.video_url)||"").split(/\s+/).map(skillVideoArt).filter(Boolean).slice(0,3), n=liste.length;
   const basis=(typeof kfBasis==="function")?kfBasis():"";
-  if(v.art==="clip")return `<div class="skm-video" id="${esc(id)}"><video src="${esc(basis+v.src)}#t=0.1" controls playsinline preload="metadata" class="skm-frame" aria-label="${esc("Video: "+(sk.titel||"Skill des Monats"))}"></video>
-    <div class="skm-quelle">Ein Video von deinen Trainern.</div></div>`;
-  return `<div class="skm-video" id="${esc(id)}" data-src="${esc(v.src)}" data-titel="${esc("Video: "+(sk.titel||"Skill des Monats"))}">
-    <button type="button" class="skm-player" onclick="skillVideoLaden('${esc(id)}')" aria-label="${esc("Video abspielen: "+(sk.titel||""))}">
-      <span class="skm-player-play" aria-hidden="true">▶</span><span class="skm-player-titel">${esc(sk.titel||"")}</span></button>
-    <div class="skm-quelle">Das Video kommt von YouTube und startet beim Tippen.</div></div>`;
+  return liste.map((v,i)=>{
+    const vid=id+(i?"-"+(i+1):""), nr=n>1?`Video ${i+1}`:"", name="Video"+(n>1?" "+(i+1):"")+": "+(sk.titel||"Skill des Monats");
+    if(v.art==="clip")return `<div class="skm-video" id="${esc(vid)}"><video src="${esc(basis+v.src)}#t=0.1" controls playsinline preload="metadata" class="skm-frame" aria-label="${esc(name)}"></video>
+    <div class="skm-quelle">${nr?nr+" · ":""}Ein Video von deinen Trainern.</div></div>`;
+    const letztes=!liste.slice(i+1).some(x=>x.art==="youtube");
+    return `<div class="skm-video" id="${esc(vid)}" data-src="${esc(v.src)}" data-titel="${esc(name)}">
+    <button type="button" class="skm-player" onclick="skillVideoLaden('${esc(vid)}')" aria-label="${esc(name.replace(/^Video/,"Video abspielen"))}">
+      <span class="skm-player-play" aria-hidden="true">▶</span><span class="skm-player-titel">${esc(sk.titel||"")}${nr?" · "+nr:""}</span></button>
+    ${letztes?`<div class="skm-quelle">${n>1?"Die Videos kommen von YouTube und starten":"Das Video kommt von YouTube und startet"} beim Tippen.</div>`:""}</div>`;
+  }).join("");
 }
 function skillVideoLaden(id){
   const h=document.getElementById(id); if(!h||!h.dataset.src)return;
+  /* v1056: Startet ein zweites Video, hält das erste an – es zeigt wieder seine Abspielfläche. Sonst liefen zwei Töne gleichzeitig. */
+  document.querySelectorAll(".skm-video").forEach(x=>{ if(x!==h&&x._vorher&&x.querySelector("iframe")){ x.innerHTML=x._vorher; } });
+  if(!h.querySelector("iframe"))h._vorher=h.innerHTML;
   const f=document.createElement("iframe"); f.title=h.dataset.titel||""; f.src=h.dataset.src+"&autoplay=1"; f.className="skm-frame";
   f.setAttribute("allow","autoplay; encrypted-media; picture-in-picture; fullscreen"); f.setAttribute("allowfullscreen",""); f.setAttribute("referrerpolicy","strict-origin-when-cross-origin");
   h.replaceChildren(f);
