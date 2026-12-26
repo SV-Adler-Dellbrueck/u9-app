@@ -180,7 +180,7 @@ function skillVideoArt(url){
 /* v963 · Charles 24.11.: „Ist es auch möglich, das Video komplett embedded zu haben, so dass ich das direkt sehe und nur noch auf die
    Play-Taste drücken muss?“ – freigegeben: eine Player-Fläche im 16:9-Format mit großem ▶; ein Tipp lädt YouTube und startet sofort
    (autoplay). Vorher geht nichts an Google (wie v645 in der Kabine). Eigene Clips stehen direkt als Video mit Steuerung da. */
-/* v1056 · Charles 26.12.: zwei Videos zum Übersteiger. Das Feld video_url darf mehrere Links tragen, durch Leerzeichen getrennt (höchstens drei);
+/* v1057 · Charles 26.12.: zwei Videos zum Übersteiger. Das Feld video_url darf mehrere Links tragen, durch Leerzeichen getrennt (höchstens drei);
    ältere Fassungen der App zeigen davon das erste. Bei mehreren steht „Video 1“, „Video 2“ dabei, der Hinweis zu YouTube nur einmal. */
 function skillVideoHtml(sk,id){
   const liste=String((sk&&sk.video_url)||"").split(/\s+/).map(skillVideoArt).filter(Boolean).slice(0,3), n=liste.length;
@@ -198,7 +198,7 @@ function skillVideoHtml(sk,id){
 }
 function skillVideoLaden(id){
   const h=document.getElementById(id); if(!h||!h.dataset.src)return;
-  /* v1056: Startet ein zweites Video, hält das erste an – es zeigt wieder seine Abspielfläche. Sonst liefen zwei Töne gleichzeitig. */
+  /* v1057: Startet ein zweites Video, hält das erste an – es zeigt wieder seine Abspielfläche. Sonst liefen zwei Töne gleichzeitig. */
   document.querySelectorAll(".skm-video").forEach(x=>{ if(x!==h&&x._vorher&&x.querySelector("iframe")){ x.innerHTML=x._vorher; } });
   if(!h.querySelector("iframe"))h._vorher=h.innerHTML;
   const f=document.createElement("iframe"); f.title=h.dataset.titel||""; f.src=h.dataset.src+"&autoplay=1"; f.className="skm-frame";

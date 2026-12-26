@@ -169,15 +169,26 @@ async function llmRuf(provider: string, key: string, model: string, sys: string,
     const d = await r.json();
     return { ok: true, status: 200, text: d?.choices?.[0]?.message?.content || "" };
   }
+  /* v1056: Ab der Generation 4.6 – also auch claude-sonnet-5 – lehnt die Schnittstelle einen Prefill mit 400 ab,
+     Sonnet 5 zusätzlich temperature. Nur die 4.5-Modelle (der Rückfall Haiku 4.5) bekommen beides noch. Alle anderen
+     denken mit; dieses Denken zählt in max_tokens und steht als eigener Block vor dem Text. */
+  const alt = /-4-5(-|$)/.test(model);
   const r = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
     headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "Content-Type": "application/json" },
-    body: JSON.stringify({ model, max_tokens: 8000, temperature: 0.1, system: sys,
-      messages: [{ role: "user", content: user }, { role: "assistant", content: "{" }] }),
+    body: JSON.stringify(alt
+      ? { model, max_tokens: 8000, temperature: 0.1, system: sys,
+          messages: [{ role: "user", content: user }, { role: "assistant", content: "{" }] }
+      : { model, max_tokens: 12000, thinking: { type: "adaptive" }, output_config: { effort: "low" }, system: sys,
+          messages: [{ role: "user", content: user }] }),
   });
-  if (!r.ok) return { ok: false, status: r.status, text: "" };
+  if (!r.ok) {
+    console.warn("KI-Aufruf abgelehnt:", model, r.status);   // nur Modell und Status, nie Inhalte
+    return { ok: false, status: r.status, text: "" };
+  }
   const d = await r.json();
-  return { ok: true, status: 200, text: "{" + (d?.content?.[0]?.text || "") };
+  const text = (Array.isArray(d?.content) ? d.content : []).filter((b: any) => b?.type === "text").map((b: any) => b.text || "").join("");
+  return { ok: true, status: 200, text: (alt ? "{" : "") + text };   // Prefill wieder anfügen
 }
 
 const BAUSTEINE = ["ich", "spiel_spieler", "organisation", "system_fussball"];

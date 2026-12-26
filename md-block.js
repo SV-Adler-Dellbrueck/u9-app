@@ -303,7 +303,7 @@ async function blockKiPruefen(datum){
   if(b){ const zu=blockZuordnung(await _tbTrainings(String(b.von),String(b.bis)),b); zu.forEach(z=>{_tbZuCache[z.datum]=z;}); }
   const last=blockKiNutzlast(datum);
   if(!last.bloecke.length){ if(el())el().textContent=""; return; }
-  const ctrl=new AbortController(), t=setTimeout(()=>ctrl.abort(),60000);
+  const ctrl=new AbortController(), t=setTimeout(()=>ctrl.abort(),120000);
   try{
     const r=await fetch(`${SB_URL}/functions/v1/ki-plan-pruefen`,{method:"POST",headers:sbAuthHeaders(),body:JSON.stringify(last),signal:ctrl.signal});
     const d=await r.json().catch(()=>({}));

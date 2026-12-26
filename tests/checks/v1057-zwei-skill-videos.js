@@ -1,10 +1,10 @@
-/* v1056 · Charles 26.12.2026: „Das sind die beiden Videos für den Skill des Monats … Übersteiger.“ Zwei Links im Feld video_url, durch
+/* v1057 · Charles 26.12.2026: „Das sind die beiden Videos für den Skill des Monats … Übersteiger.“ Zwei Links im Feld video_url, durch
    Leerzeichen getrennt. a) zwei Abspielflächen (≥ 150 px) mit „Video 1“/„Video 2“, vor dem Tipp keine Anfrage an YouTube, der Hinweis einmal;
    b) Tipp lädt genau dieses Video; das zweite hält das erste an; c) ein einzelner Link sieht aus wie bisher; d) Editor: zwei Links gehen durch,
    ein kaputter zweiter nicht, höchstens drei; e) 320 px ohne Querscrollen. */
 "use strict";
 module.exports = async function (h) {
-  const titel = "v1056 Skill des Monats mit zwei Videos", probleme = [], zeilen = [], pruef = (b, ok, nein) => b ? zeilen.push(ok) : probleme.push(nein);
+  const titel = "v1057 Skill des Monats mit zwei Videos", probleme = [], zeilen = [], pruef = (b, ok, nein) => b ? zeilen.push(ok) : probleme.push(nein);
   const U = "https://www.youtube.com/watch?v=AAAAAAAAAAA https://youtu.be/BBBBBBBBBBB?is=xyz";
   const s = await h.starten({ breite: 320, hoehe: 700, warten: 800, supabase: h.supabaseAttrappe({ kader: h.kaderZeilen(), skill_woche: [] }) });
   await h.sichtbarMachen(s.page, "#main-app");
@@ -21,7 +21,7 @@ module.exports = async function (h) {
     for (const u of [U, "https://youtu.be/AAAAAAAAAAA quatsch", "https://a.de https://b.de https://c.de https://d.de"]) { document.getElementById("skw-url").value = u; await skillWocheSave(null); } o.meld = meld; return o;
   }, U).catch(x => ({ fehler: String(x) }));
   const post = s.gesendet.filter(x => x.methode === "POST" && /skill_woche/.test(x.pfad)), f = s.fehler().filter(x => !/ERR_|Failed to load/.test(x)); await s.schliessen();
-  if (r.alt) return h.ergebnis(titel, false, ["nur ein Video (Stand vor v1056)"]);
+  if (r.alt) return h.ergebnis(titel, false, ["nur ein Video (Stand vor v1057)"]);
   if (r.fehler) return h.ergebnis(titel, false, [r.fehler]);
   pruef(r.titel.join("|") === "Übersteiger · Video 1|Übersteiger · Video 2" && r.hoch.every(x => x >= 150) && r.hinweis.length === 1 && r.vor === 0 && r.quer <= 0, `a/e) ${r.titel.join(", ")} · ${r.hoch.join("/")} px bei 320 px Breite`, "a/e) " + JSON.stringify(r));
   pruef(r.eins.join() === "AAAAAAAAAAA," && r.zwei.join() === ",BBBBBBBBBBB" && r.wieder === 1, "b) ein Tipp lädt genau dieses Video, das andere hält an", "b) " + JSON.stringify([r.eins, r.zwei, r.wieder]));
