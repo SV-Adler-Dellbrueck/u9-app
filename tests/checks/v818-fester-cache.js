@@ -123,7 +123,9 @@ module.exports = async function (h) {
     await w_(1500); await neuLaden();
     await page.evaluate(async () => { for (const k of await caches.keys()) await caches.delete(k); });
     await neuLaden();
-    const se = await schriftDa();
+    /* v1058: warten statt einmal messen. Ohne Cache kommt die Icon-Schrift aus dem Netz, und die
+       Messung wartete nicht auf sie – auf dem CI-Rechner war sie einmal schneller als die Schrift. */
+    const se = await warteBis(schriftDa);
     const eOk = await warteBis(async () => { const i = await inhalt(festName); return i && i.includes("/vendor/fonts/tabler-icons.woff2") && i.includes("/vendor/tabler-icons.min.css"); }, 8000);
     zeilen.push(`e) nach dem Löschen aller Caches: Schrift geladen ${se}, fester Cache wieder ${((await inhalt(festName)) || []).length} Einträge`);
     if (!se) probleme.push("e) Icon-Schrift fehlt nach dem Reparaturweg");
