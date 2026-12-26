@@ -1,6 +1,6 @@
 # Adler-App – Übersicht der Funktionen und Features
 
-**Stand:** App-Version v1055 (v1055: Trainer-Startseite mit dem Kader als Trikots, fünf Plätze in der Leiste, gezeichneter Kopf je Bereich. Davor v1054: Eltern-Startseite mit gezeichnetem Kopf.)
+**Stand:** App-Version v1056 (v1056: KI-Funktionen rufen Sonnet 5 richtig auf, reine Fehlerbehebung. Davor v1055: Trainer-Startseite mit dem Kader als Trikots, fünf Plätze in der Leiste, gezeichneter Kopf je Bereich; v1054: Eltern-Startseite mit gezeichnetem Kopf.)
 
 Die Adler-App ist die Team-App der U9 des SV Adler Dellbrück. Sie läuft als Progressive Web App im Browser und lässt sich auf jedem Handy wie eine App installieren. Ein Codebestand bedient drei Zugänge: das **Trainerteam**, die **Eltern** und – über einen abgesicherten Kinder-Modus – die **Kinder** selbst. Dazu kommen öffentliche Seiten, die ohne Anmeldung funktionieren (Liveticker, Turnierseite). Das Adler Nest ist seit v733 nur noch nach der Anmeldung lesbar.
 
